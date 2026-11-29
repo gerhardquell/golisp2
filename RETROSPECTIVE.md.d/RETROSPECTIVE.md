@@ -1,5 +1,32 @@
 # Retrospektive golisp2
 
+## 2026-11-29 — Advocatus diaboli, WASM-Machbarkeit (abgelegt)
+
+**Ergebnis:**
+- **Advocatus** (`f20b813`, gepusht): ein Nicht-Claude-Modell über sigoREST (Default `zai-glm53`) stellt eine Spec im eigenen Terminal in Frage. Pro Runde gibt es einen Einwand, und es diskutiert direkt mit Gerhard; Claude vermittelt nicht.
+  - Treffer aus kh (Retros, Zettel, Specs) gehen als Kontext mit. Ohne kh gibt es nur eine Warnung.
+  - Protokoll: `<datei>.advocatus.md`.
+  - Quelle ist `examples/advocatus/`. Der Skill `~/.claude/skills/advocatus/` verweist per Symlink darauf.
+- **WASM:** `src/lib/` baut für wasip1 und js. Das Binary scheitert nur an `isTerminal` (`src/cli/modes.go`). Nicht verfügbar sind sigo, `system`/`exec`, Server, Postgres und der REPL.
+  - Die Spec wurde nach sechs Advocatus-Runden **abgelegt**, weil es keinen Anwendungsfall gibt.
+  - Was bleibt, ist ein reiner Messbefund in `docs/superpowers/specs/2026-11-29-wasm-design.md`, ohne Rezept zum Nachbauen.
+
+**Was gut lief**
+- **Echte Unabhängigkeit wirkt.** Ein anderes Modell ohne Claude-Kontext hat gleich im ersten Einwand den fehlenden Anwendungsfall gefunden, und der hat die ganze Spec gekippt. Claude hatte ihn nur als „offene Frage 1“ notiert, statt ihn zur Vorbedingung zu machen. Gerhard: „ich fühle mich richtig gegrillt“.
+- **Eine halbe Stunde Messung statt Spekulation.** Ob WASM passt, entschied ein echter Build mit Lauf unter Node, kein Nachdenken darüber.
+- **Eine Quelle.** Das Skript liegt im Repo, der Skill hat nur einen Symlink. So gibt es keine zweite Kopie, die auseinanderläuft.
+
+**Was schief lief / Lehren**
+- **Agentenbehauptung ungeprüft weitergegeben.** Der Agent schrieb, Kimi sei wegen `temperature` nicht aufrufbar. Claude hat das an Gerhard weitergereicht, ein Probelauf hat es widerlegt, denn sigoREST setzt die temperature selbst in den erlaubten Bereich. Das steht sogar in `docs/sigo.md`. Lehre (nicht neu): Grenzen, die ein Agent meldet, vor dem Weitergeben mit einem Aufruf prüfen.
+- **Falsches Modell beauftragt.** Die WASM-Untersuchung lief auf Sonnet statt auf Opus oder Haiku, wie es die Vorgabe verlangt.
+- **kh-Kontext bringt Rauschen.** Im Test hat das Modell eine unpassende Retro (SWANK-Op-Name) zu einer Alternative umgedeutet. Zitierte kh-ids vor dem Akzeptieren selbst ansehen.
+- **Die Spec hätte mit dem Anwendungsfall beginnen sollen.** Wenn ich als offene Frage schreibe, ob es überhaupt einen konkreten Nutzer gibt, kommt die Frage vor die Spec und nicht in sie hinein.
+
+**Offen**
+- Ob in den WASM-Befund ein Fazit gehört („WASM insgesamt fraglich“) oder nur Messdaten: Gerhards Antwort steht aus.
+- `docs/const.lisp` (Konstantenliste) bleibt Gerhards Notiz, unversioniert.
+- Aus der alten TODO weiter offen: die Stellenzahl der Go-Primitiven (zurückgestellt), Streaming für `sigo*`, Zellgröße 96 Byte, Lispbuch-Fragen.
+
 ## 2026-11-23 (Nachmittag) — notany/notevery, Vektor-Zyklen, Conformance in CI, md2xhtml2 1.0.0, Lispbuch-Nacharbeit
 
 **Ergebnis:**

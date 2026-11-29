@@ -82,16 +82,16 @@ func getMutex(c *Cell) (*goMutex, error) {
 
 // RegisterGoroutines fügt alle Nebenläufigkeits-Primitiven in env ein
 func RegisterGoroutines(env *Env) {
-  _ = env.Set("chan-make", makeFn(fnChanMake))
-  _ = env.Set("chan-send", makeCtxFn(fnChanSend))
-  _ = env.Set("chan-recv", makeCtxFn(fnChanRecv))
-  _ = env.Set("chan-try-recv", makeFn(fnChanTryRecv))
-  _ = env.Set("chan-try-send", makeFn(fnChanTrySend))
-  _ = env.Set("chan-select", makeCtxFn(fnChanSelect))
-  _ = env.Set("chan-close", makeFn(fnChanClose))
-  _ = env.Set("chan-closed?", makeFn(fnChanClosedP))
-  _ = env.Set("lock-make", makeFn(fnLockMake))
-  _ = env.Set("spawn", makeCtxFn(fnSpawn))
+  defPrim(env, "chan-make", 0, 1, fnChanMake)
+  defCtxPrim(env, "chan-send", 2, 2, fnChanSend)
+  defCtxPrim(env, "chan-recv", 1, 3, fnChanRecv)
+  defPrim(env, "chan-try-recv", 1, 1, fnChanTryRecv)
+  defPrim(env, "chan-try-send", 2, 2, fnChanTrySend)
+  defCtxPrim(env, "chan-select", 1, 3, fnChanSelect)
+  defPrim(env, "chan-close", 1, 1, fnChanClose)
+  defPrim(env, "chan-closed?", 1, 1, fnChanClosedP)
+  defPrim(env, "lock-make", 0, 0, fnLockMake)
+  defCtxPrim(env, "spawn", 1, 1, fnSpawn)
 }
 
 // ---- Channel-Funktionen ----
@@ -147,7 +147,6 @@ func chanPut(gc *goChannel, v *Cell, block bool, name string, done <-chan struct
 
 // chan-send: (chan-send ch wert)
 func fnChanSend(args []*Cell, ectx evalCtx) (*Cell, error) {
-  if len(args) < 2 { return nil, fmt.Errorf("chan-send: 2 Argumente nötig") }
   gc, err := getChannel(args[0])
   if err != nil { return nil, err }
   if _, err := chanPut(gc, args[1], true, "chan-send", ectx.done()); err != nil { return nil, err }
@@ -156,7 +155,6 @@ func fnChanSend(args []*Cell, ectx evalCtx) (*Cell, error) {
 
 // chan-try-send: (chan-try-send ch wert) → t oder nil
 func fnChanTrySend(args []*Cell) (*Cell, error) {
-  if len(args) != 2 { return nil, fmt.Errorf("chan-try-send: 2 Argumente nötig") }
   gc, err := getChannel(args[0])
   if err != nil { return nil, err }
   sent, err := chanPut(gc, args[1], false, "chan-try-send", nil)
@@ -196,7 +194,6 @@ func fnChanRecv(args []*Cell, ectx evalCtx) (*Cell, error) {
 
 // chan-try-recv: (chan-try-recv ch)
 func fnChanTryRecv(args []*Cell) (*Cell, error) {
-  if len(args) != 1 { return nil, fmt.Errorf("chan-try-recv: 1 Argument nötig") }
   gc, err := getChannel(args[0])
   if err != nil { return nil, err }
   select {
@@ -266,7 +263,6 @@ func fnChanSelect(args []*Cell, ectx evalCtx) (*Cell, error) {
 
 // chan-close: (chan-close ch) → t; zweites Mal Fehler
 func fnChanClose(args []*Cell) (*Cell, error) {
-  if len(args) != 1 { return nil, fmt.Errorf("chan-close: 1 Argument nötig") }
   gc, err := getChannel(args[0])
   if err != nil { return nil, err }
   if !gc.closed.CompareAndSwap(false, true) {
@@ -281,7 +277,6 @@ func fnChanClose(args []*Cell) (*Cell, error) {
 
 // chan-closed?: t nur wenn geschlossen und leer
 func fnChanClosedP(args []*Cell) (*Cell, error) {
-  if len(args) != 1 { return nil, fmt.Errorf("chan-closed?: 1 Argument nötig") }
   gc, err := getChannel(args[0])
   if err != nil { return nil, err }
   if gc.closed.Load() && len(gc.ch) == 0 { return MakeAtom("t"), nil }
@@ -306,9 +301,6 @@ func fnLockMake(args []*Cell) (*Cell, error) {
 // und seinen Abbruch-Kontext: sie endet mit der Frist einer Sandbox, auch
 // wenn sie das sandbox-eval überlebt.
 func fnSpawn(args []*Cell, ectx evalCtx) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("spawn: genau 1 Argument nötig (Funktion)")
-  }
   fn := args[0]
   if fn == nil || (fn.Type != FUNC && fn.Type != LAMBDA) {
     return nil, fmt.Errorf("spawn: '%s' ist keine Funktion", fn)

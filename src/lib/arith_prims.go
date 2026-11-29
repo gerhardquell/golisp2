@@ -20,32 +20,32 @@ import (
 // RegisterArith registriert Arithmetik- und Vergleichs-Primitiven.
 func RegisterArith(env *Env) {
 	// Arithmetik
-	_ = env.Set("+", makeFn(fnAdd))
-	_ = env.Set("-", makeFn(fnSub))
-	_ = env.Set("*", makeFn(fnMul))
-	_ = env.Set("/", makeFn(fnDiv))
-	_ = env.Set("mod", makeFn(fnMod))
-	_ = env.Set("rem", makeFn(fnRem))
-	_ = env.Set("remainder", makeFn(fnRem))
-	_ = env.Set("abs", makeFn(fnAbs))
-	_ = env.Set("floor", makeFn(roundFloor.fn))
-	_ = env.Set("ceiling", makeFn(roundCeiling.fn))
-	_ = env.Set("truncate", makeFn(roundTruncate.fn))
-	_ = env.Set("round", makeFn(roundNearest.fn))
-	_ = env.Set("random", makeFn(fnRandom))
-	_ = env.Set("ash", makeFn(fnAsh))
-	_ = env.Set("%ganzzahl-pruefen", makeFn(fnGanzzahlPruefen))
+	defPrim(env, "+", 0, -1, fnAdd)
+	defPrim(env, "-", 1, -1, fnSub)
+	defPrim(env, "*", 0, -1, fnMul)
+	defPrim(env, "/", 1, -1, fnDiv)
+	defPrim(env, "mod", 2, 2, fnMod)
+	defPrim(env, "rem", 2, 2, fnRem)
+	defPrim(env, "remainder", 2, 2, fnRem)
+	defPrim(env, "abs", 1, 1, fnAbs)
+	defPrim(env, "floor", 1, 2, roundFloor.fn)
+	defPrim(env, "ceiling", 1, 2, roundCeiling.fn)
+	defPrim(env, "truncate", 1, 2, roundTruncate.fn)
+	defPrim(env, "round", 1, 2, roundNearest.fn)
+	defPrim(env, "random", 0, 1, fnRandom)
+	defPrim(env, "ash", 2, 2, fnAsh)
+	defPrim(env, "%ganzzahl-pruefen", 2, 2, fnGanzzahlPruefen)
 
 	// Vergleiche
-	_ = env.Set("=", makeFn(fnEq))
-	_ = env.Set("/=", makeFn(fnNumNe))
-	_ = env.Set("<", makeFn(fnLt))
-	_ = env.Set(">", makeFn(fnGt))
-	_ = env.Set(">=", makeFn(fnGe))
-	_ = env.Set("<=", makeFn(fnLe))
-	_ = env.Set("equal?", makeFn(fnEqual))
-	_ = env.Set("eq", makeFn(fnEqPtr))
-	_ = env.Set("eql", makeFn(fnEql))
+	defPrim(env, "=", 2, -1, fnEq)
+	defPrim(env, "/=", 2, -1, fnNumNe)
+	defPrim(env, "<", 2, -1, fnLt)
+	defPrim(env, ">", 2, -1, fnGt)
+	defPrim(env, ">=", 2, -1, fnGe)
+	defPrim(env, "<=", 2, -1, fnLe)
+	defPrim(env, "equal?", 2, 2, fnEqual)
+	defPrim(env, "eq", 2, 2, fnEqPtr)
+	defPrim(env, "eql", 2, 2, fnEql)
 }
 
 // ---- Arithmetik ----
@@ -149,9 +149,6 @@ func fnGanzzahlPruefen(args []*Cell) (*Cell, error) {
 // ash: arithmetischer Shift, exakt auf int64 (Rechtsshift rundet wie CL
 // Richtung -unendlich).
 func fnAsh(args []*Cell) (*Cell, error) {
-	if len(args) != 2 {
-		return nil, fmt.Errorf("ash: 2 Argumente nötig")
-	}
 	x, err := intArg("ash", args[0])
 	if err != nil {
 		return nil, err
@@ -206,9 +203,6 @@ func fnAdd(args []*Cell) (*Cell, error) {
 }
 
 func fnSub(args []*Cell) (*Cell, error) {
-	if len(args) == 0 {
-		return nil, fmt.Errorf("-: min. 1 Argument")
-	}
 	if err := checkNumbers("-", args); err != nil {
 		return nil, err
 	}
@@ -260,9 +254,6 @@ func fnMul(args []*Cell) (*Cell, error) {
 // /: n-är, linksassoziativ. Solange Ganzzahlen aufgehen, bleibt es eine
 // Ganzzahl; ab dem ersten Float oder Rest ist es ein Float.
 func fnDiv(args []*Cell) (*Cell, error) {
-	if len(args) == 0 {
-		return nil, fmt.Errorf("/: min. 1 Argument")
-	}
 	if len(args) == 1 { // (/ x) ≡ (/ 1 x), CL
 		args = []*Cell{MakeInt(1), args[0]}
 	}
@@ -310,9 +301,6 @@ func numLt(a, b *Cell) bool {
 
 // numChain: CL-Vergleichskette – t, wenn cmp für jedes benachbarte Paar gilt.
 func numChain(name string, args []*Cell, cmp func(a, b *Cell) bool) (*Cell, error) {
-	if len(args) < 2 {
-		return nil, fmt.Errorf("%s: 2 Argumente nötig", name)
-	}
 	if err := checkNumbers(name, args); err != nil {
 		return nil, err
 	}
@@ -330,9 +318,6 @@ func fnEq(args []*Cell) (*Cell, error) {
 
 // fnNumNe: CL-/= – t, wenn alle Argumente paarweise verschieden sind.
 func fnNumNe(args []*Cell) (*Cell, error) {
-	if len(args) < 2 {
-		return nil, fmt.Errorf("/=: 2 Argumente nötig")
-	}
 	if err := checkNumbers("/=", args); err != nil {
 		return nil, err
 	}
@@ -363,9 +348,6 @@ func fnLe(args []*Cell) (*Cell, error) {
 }
 
 func fnEqual(args []*Cell) (*Cell, error) {
-	if len(args) < 2 {
-		return nil, fmt.Errorf("equal?: 2 Argumente nötig")
-	}
 	gleich, err := cellEqual(args[0], args[1])
 	if err != nil {
 		return nil, err
@@ -380,9 +362,6 @@ func fnEqual(args []*Cell) (*Cell, error) {
 // Zahlen werden trotz Small-Integer-Cache als nicht-identisch betrachtet,
 // damit (eq 5 5) weiterhin () liefert.
 func fnEqPtr(args []*Cell) (*Cell, error) {
-	if len(args) < 2 {
-		return nil, fmt.Errorf("eq: 2 Argumente nötig")
-	}
 	if args[0] == args[1] {
 		if args[0] != nil && args[0].Type == NUMBER {
 			return MakeNil(), nil
@@ -407,9 +386,6 @@ func eql(a, b *Cell) bool {
 }
 
 func fnEql(args []*Cell) (*Cell, error) {
-	if len(args) != 2 {
-		return nil, fmt.Errorf("eql: 2 Argumente nötig")
-	}
 	if eql(args[0], args[1]) {
 		return cellT, nil
 	}
@@ -437,9 +413,6 @@ func fnRandom(args []*Cell) (*Cell, error) {
 
 // divArgs prüft (name a b) und liefert a, b; b = 0 ist ein Fehler.
 func divArgs(name string, args []*Cell) (*Cell, *Cell, error) {
-	if len(args) < 2 {
-		return nil, nil, fmt.Errorf("%s: 2 Argumente nötig", name)
-	}
 	if err := checkNumbers(name, args); err != nil {
 		return nil, nil, err
 	}
@@ -483,9 +456,6 @@ func fnRem(args []*Cell) (*Cell, error) {
 }
 
 func fnAbs(args []*Cell) (*Cell, error) {
-	if len(args) < 1 {
-		return nil, fmt.Errorf("abs: 1 Argument nötig")
-	}
 	if err := checkNumbers("abs", args); err != nil {
 		return nil, err
 	}
@@ -553,9 +523,6 @@ var (
 )
 
 func (m roundMode) fn(args []*Cell) (*Cell, error) {
-	if len(args) < 1 || len(args) > 2 {
-		return nil, fmt.Errorf("%s: 1-2 Argumente nötig", m.name)
-	}
 	if err := checkNumbers(m.name, args); err != nil {
 		return nil, err
 	}

@@ -57,9 +57,6 @@ func ResetStdinReader() {
 // (lib/swank/) ebenfalls nicht nutzbar: kein Reverse-RPC zum Client, Emacs
 // leitet Tastatureingaben nicht an golisp2s Stdin weiter. Details: doc/cli.md.
 func fnReadLine(args []*Cell) (*Cell, error) {
-	if len(args) != 0 {
-		return nil, fmt.Errorf("read-line: keine Argumente erwartet")
-	}
 	line, err := readLineFromStdin()
 	if err != nil {
 		return nil, fmt.Errorf("read-line: %w", err)

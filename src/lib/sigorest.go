@@ -114,18 +114,18 @@ func parseSigoTemperature(s string) (float64, error) {
 
 // RegisterSigo registriert die sigoREST-Primitiven
 func RegisterSigo(env *Env) {
-  _ = env.Set("sigo",               makeFn(fnSigo))
-  _ = env.Set("sigo-models",        makeFn(fnSigoModels))
-  _ = env.Set("sigo-host",          makeFn(fnSigoHost))
-  _ = env.Set("sigo-system-prompt", makeFn(fnSigoSystemPrompt))
-  _ = env.Set("sigo-reference",     makeFn(fnSigoReference))
-  _ = env.Set("sigo*",              makeFn(fnSigoStar))
-  _ = env.Set("sigo-usage",         makeFn(fnSigoUsage))
-  _ = env.Set("sigo-usage-reset",   makeFn(fnSigoUsageReset))
-  _ = env.Set("sigo-request",       makeFn(fnSigoRequest))
-  _ = env.Set("sigo-budget",        makeFn(fnSigoBudget))
-  _ = env.Set("sigo-costs",         makeFn(fnSigoCosts))
-  _ = env.Set("sigo-model-info",    makeFn(fnSigoModelInfo))
+  defPrim(env, "sigo", 1, 4, fnSigo)
+  defPrim(env, "sigo-models", 0, 0, fnSigoModels)
+  defPrim(env, "sigo-host", 0, 1, fnSigoHost)
+  defPrim(env, "sigo-system-prompt", 0, 1, fnSigoSystemPrompt)
+  defPrim(env, "sigo-reference", 0, 0, fnSigoReference)
+  defPrim(env, "sigo*", 1, 4, fnSigoStar)
+  defPrim(env, "sigo-usage", 0, 0, fnSigoUsage)
+  defPrim(env, "sigo-usage-reset", 0, 0, fnSigoUsageReset)
+  defPrim(env, "sigo-request", 1, 2, fnSigoRequest)
+  defPrim(env, "sigo-budget", 0, 0, fnSigoBudget)
+  defPrim(env, "sigo-costs", 0, 2, fnSigoCosts)
+  defPrim(env, "sigo-model-info", 0, 1, fnSigoModelInfo)
 }
 
 func sigoGetHost() string {
@@ -143,9 +143,6 @@ func sigoGetSystemPrompt() string {
 // sigoPromptRequest: (fname "prompt" [model] [session-id] [host]) über
 // sigoRequestCell. Liefert Antwort-Hash und angefragtes Modell.
 func sigoPromptRequest(fname string, args []*Cell) (*Cell, string, error) {
-  if len(args) < 1 || len(args) > 4 {
-    return nil, "", fmt.Errorf("%s: 1 bis 4 Argumente erwartet (prompt [model] [session-id] [host])", fname)
-  }
   for i, a := range args {
     if a.Type != STRING {
       return nil, "", fmt.Errorf("%s: Argument %d muss String sein, got %s", fname, i+1, a)
@@ -266,18 +263,12 @@ func fnSigoModels(args []*Cell) (*Cell, error) {
 
 // fnSigoBudget: (sigo-budget) → /api/budget als Hash-Tabelle
 func fnSigoBudget(args []*Cell) (*Cell, error) {
-  if len(args) != 0 {
-    return nil, fmt.Errorf("sigo-budget: keine Argumente erwartet")
-  }
   return sigoGetJSON("sigo-budget", "/api/budget")
 }
 
 // fnSigoCosts: (sigo-costs [seit [bis]]) → /api/costs als Hash-Tabelle.
 // seit/bis: Unix-Sekunden wie (now), gesendet als RFC3339 (Ortszeit).
 func fnSigoCosts(args []*Cell) (*Cell, error) {
-  if len(args) > 2 {
-    return nil, fmt.Errorf("sigo-costs: 0 bis 2 Argumente erwartet ([seit [bis]])")
-  }
   q := url.Values{}
   for i, name := range []string{"since", "until"}[:len(args)] {
     if args[i].Type != NUMBER {
@@ -296,9 +287,6 @@ func fnSigoCosts(args []*Cell) (*Cell, error) {
 // /api/models oder das eine mit passender id bzw. shortcode.
 // Preise input_cost/output_cost in USD pro 1 Mio. Tokens; 0 = unbekannt.
 func fnSigoModelInfo(args []*Cell) (*Cell, error) {
-  if len(args) > 1 {
-    return nil, fmt.Errorf("sigo-model-info: 0 oder 1 Argument erwartet ([modell])")
-  }
   if len(args) == 1 && args[0].Type != STRING {
     return nil, fmt.Errorf("sigo-model-info: Modell muss String sein, got %s", args[0])
   }
@@ -526,9 +514,6 @@ func sigoRequestCell(fname string, h *Cell, host string) (*Cell, error) {
 // fnSigoRequest: (sigo-request h [host]) → Antwort als Hash-Tabelle
 // plus "elapsed".
 func fnSigoRequest(args []*Cell) (*Cell, error) {
-  if len(args) < 1 || len(args) > 2 {
-    return nil, fmt.Errorf("sigo-request: 1 oder 2 Argumente erwartet (h [host])")
-  }
   host := ""
   if len(args) == 2 {
     if args[1].Type != STRING {

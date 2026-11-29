@@ -213,16 +213,23 @@ func TestChanRecvTimeoutZero(t *testing.T) {
 
 func TestChanRecvSyntax(t *testing.T) {
   for _, src := range []string{
-    `(chan-recv)`,
     `(define ch (chan-make 1)) (chan-recv ch :timeout)`,
     `(define ch (chan-make 1)) (chan-recv ch :wait 1)`,
     `(define ch (chan-make 1)) (chan-recv ch :timeout "x")`,
     `(define ch (chan-make 1)) (chan-recv ch :timeout -1)`,
-    `(define ch (chan-make 1)) (chan-recv ch :timeout 1 2)`,
   } {
     _, err := evalStr(src)
     if err == nil || !strings.Contains(err.Error(), "chan-recv: Syntax: (chan-recv ch [:timeout sek])") {
       t.Errorf("eval(%q) Fehler = %v", src, err)
+    }
+  }
+  // Anzahl prüft die Hülle (stellenzahl.go)
+  for src, want := range map[string]string{
+    `(chan-recv)`: "chan-recv: zu wenige Argumente",
+    `(define ch (chan-make 1)) (chan-recv ch :timeout 1 2)`: "chan-recv: zu viele Argumente (1 überzählig)",
+  } {
+    if _, err := evalStr(src); err == nil || !strings.Contains(err.Error(), want) {
+      t.Errorf("eval(%q) Fehler = %v, want %q", src, err, want)
     }
   }
 }
@@ -414,7 +421,7 @@ func TestChanSelectMiddleClosedIndex(t *testing.T) {
 
 func TestChanSelectErrors(t *testing.T) {
   cases := []struct{ src, want string }{
-    {`(chan-select)`, "chan-select: Syntax: (chan-select chans [:timeout sek])"},
+    {`(chan-select)`, "chan-select: zu wenige Argumente"},
     {`(chan-select (list (chan-make)) :timeout)`, "chan-select: Syntax: (chan-select chans [:timeout sek])"},
     {`(chan-select (list (chan-make)) :foo 1)`, "chan-select: Syntax: (chan-select chans [:timeout sek])"},
     {`(chan-select (list (chan-make)) :timeout -1)`, "chan-select: Syntax: (chan-select chans [:timeout sek])"},

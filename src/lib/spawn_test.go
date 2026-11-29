@@ -98,7 +98,7 @@ func TestSpawnResultGoError(t *testing.T) {
 
 func TestSpawnResultPanic(t *testing.T) {
   env := spawnEnv(t)
-  _ = env.Set("boom", makeFn(func(_ []*Cell) (*Cell, error) { panic("bumm") }))
+  _ = env.Set("boom", anonFn(func(_ []*Cell) (*Cell, error) { panic("bumm") }))
   res, err := LoadString(`(chan-recv (spawn boom))`, env)
   if err != nil {
     t.Fatalf("LoadString: %v", err)

@@ -27,21 +27,18 @@ var clEpoch = time.Date(1900, 1, 1, 0, 0, 0, 0, time.UTC)
 
 // RegisterCLCompatPrims hängt sort/sqrt/exp/log/expt/get-universal-time ins Environment ein.
 func RegisterCLCompatPrims(env *Env) {
-  _ = env.Set("sort", makeCtxFn(withFnDesignator(env, 1, fnSort)))
-  _ = env.Set("sqrt", makeFn(fnSqrt))
-  _ = env.Set("exp", makeFn(fnExp))
-  _ = env.Set("log", makeFn(fnLog))
-  _ = env.Set("expt", makeFn(fnExpt))
-  _ = env.Set("get-universal-time", makeFn(fnGetUniversalTime))
+  defCtxPrim(env, "sort", 2, 4, withFnDesignator(env, 1, fnSort))
+  defPrim(env, "sqrt", 1, 1, fnSqrt)
+  defPrim(env, "exp", 1, 1, fnExp)
+  defPrim(env, "log", 1, 1, fnLog)
+  defPrim(env, "expt", 2, 2, fnExpt)
+  defPrim(env, "get-universal-time", 0, 0, fnGetUniversalTime)
 }
 
 // sort: (sort seq pred &key key) → neue, sortierte Liste bzw. neuer Vektor
 // (nicht-destruktiv, auch bei Vektoren). pred(a b) wahr → a kommt vor b.
 // key (optional) wird vor dem Vergleich auf jedes Element angewandt.
 func fnSort(args []*Cell, ectx evalCtx) (*Cell, error) {
-  if len(args) < 2 {
-    return nil, fmt.Errorf("sort: mindestens 2 Argumente nötig (liste pred)")
-  }
   pred := args[1]
   if !isCallable(pred) {
     return nil, fmt.Errorf("sort: pred muss aufrufbar sein")
@@ -116,9 +113,6 @@ func fnSort(args []*Cell, ectx evalCtx) (*Cell, error) {
 // sqrt: (sqrt n) → Quadratwurzel. Negative Zahlen sind ein Fehler —
 // golisp2 hat keine komplexen Zahlen (ehrliche Grenze, keine Pseudo-Portierung).
 func fnSqrt(args []*Cell) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("sqrt: 1 Argument nötig")
-  }
   if args[0].Type != NUMBER {
     return nil, fmt.Errorf("sqrt: Zahl erwartet")
   }
@@ -171,9 +165,6 @@ func fnExpt(args []*Cell) (*Cell, error) {
 // get-universal-time: (get-universal-time) → Sekunden seit CL-Epoche
 // (1900-01-01 UTC), ganzzahlig — CLHS 25.1.4.
 func fnGetUniversalTime(args []*Cell) (*Cell, error) {
-  if len(args) != 0 {
-    return nil, fmt.Errorf("get-universal-time: keine Argumente erwartet")
-  }
   secs := time.Now().UTC().Sub(clEpoch).Seconds()
   return MakeInt(int64(secs)), nil
 }

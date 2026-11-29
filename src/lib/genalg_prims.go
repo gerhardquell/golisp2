@@ -147,9 +147,6 @@ func makeLispGenFunc(h *gaHandle, fn *Cell) GenFunc {
 
 // fnGaCreate: (ga-create type gen-len gen-par fitness-fn) -> GA-Handle
 func fnGaCreate(args []*Cell) (*Cell, error) {
-  if len(args) != 4 {
-    return nil, fmt.Errorf("ga-create: 4 Argumente erwartet (type gen-len gen-par fitness-fn)")
-  }
   gt, err := parseGenType(args[0])
   if err != nil {
     return nil, err
@@ -178,9 +175,6 @@ func fnGaCreate(args []*Cell) (*Cell, error) {
 
 // fnGaInit: (ga-init ga) -> t
 func fnGaInit(args []*Cell) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("ga-init: 1 Argument erwartet")
-  }
   ga, err := getGA(args[0])
   if err != nil {
     return nil, err
@@ -193,9 +187,6 @@ func fnGaInit(args []*Cell) (*Cell, error) {
 
 // fnGaCross: (ga-cross ga codist) -> t
 func fnGaCross(args []*Cell) (*Cell, error) {
-  if len(args) != 2 {
-    return nil, fmt.Errorf("ga-cross: 2 Argumente erwartet")
-  }
   ga, err := getGA(args[0])
   if err != nil {
     return nil, err
@@ -212,9 +203,6 @@ func fnGaCross(args []*Cell) (*Cell, error) {
 
 // fnGaCalc: (ga-calc ga) -> t
 func fnGaCalc(args []*Cell, ectx evalCtx) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("ga-calc: 1 Argument erwartet")
-  }
   h, err := getGAHandle(args[0])
   if err != nil {
     return nil, err
@@ -232,9 +220,6 @@ func fnGaCalc(args []*Cell, ectx evalCtx) (*Cell, error) {
 
 // fnGaSelect: (ga-select ga keep) -> t
 func fnGaSelect(args []*Cell) (*Cell, error) {
-  if len(args) != 2 {
-    return nil, fmt.Errorf("ga-select: 2 Argumente erwartet")
-  }
   ga, err := getGA(args[0])
   if err != nil {
     return nil, err
@@ -251,9 +236,6 @@ func fnGaSelect(args []*Cell) (*Cell, error) {
 
 // fnGaResult: (ga-result ga) -> (score ...)
 func fnGaResult(args []*Cell) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("ga-result: 1 Argument erwartet")
-  }
   ga, err := getGA(args[0])
   if err != nil {
     return nil, err
@@ -268,9 +250,6 @@ func fnGaResult(args []*Cell) (*Cell, error) {
 
 // fnGaMut: (ga-mut ga mutf) -> t
 func fnGaMut(args []*Cell) (*Cell, error) {
-  if len(args) != 2 {
-    return nil, fmt.Errorf("ga-mut: 2 Argumente erwartet")
-  }
   ga, err := getGA(args[0])
   if err != nil {
     return nil, err
@@ -286,9 +265,6 @@ func fnGaMut(args []*Cell) (*Cell, error) {
 
 // fnGaPrint: (ga-print ga lines) -> t
 func fnGaPrint(args []*Cell) (*Cell, error) {
-  if len(args) != 2 {
-    return nil, fmt.Errorf("ga-print: 2 Argumente erwartet")
-  }
   ga, err := getGA(args[0])
   if err != nil {
     return nil, err
@@ -305,9 +281,6 @@ func fnGaPrint(args []*Cell) (*Cell, error) {
 
 // fnGaP: (ga? obj) -> t | ()
 func fnGaP(args []*Cell) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("ga?: 1 Argument erwartet")
-  }
   if _, err := getGA(args[0]); err == nil {
     return MakeAtom("t"), nil
   }
@@ -316,13 +289,13 @@ func fnGaP(args []*Cell) (*Cell, error) {
 
 // RegisterGenAlg registriert alle GA-Primitive im Environment.
 func RegisterGenAlg(env *Env) {
-  _ = env.Set("ga-create", makeFn(fnGaCreate))
-  _ = env.Set("ga-init", makeFn(fnGaInit))
-  _ = env.Set("ga-cross", makeFn(fnGaCross))
-  _ = env.Set("ga-calc", makeCtxFn(fnGaCalc))
-  _ = env.Set("ga-select", makeFn(fnGaSelect))
-  _ = env.Set("ga-result", makeFn(fnGaResult))
-  _ = env.Set("ga-mut", makeFn(fnGaMut))
-  _ = env.Set("ga-print", makeFn(fnGaPrint))
-  _ = env.Set("ga?", makeFn(fnGaP))
+  defPrim(env, "ga-create", 4, 4, fnGaCreate)
+  defPrim(env, "ga-init", 1, 1, fnGaInit)
+  defPrim(env, "ga-cross", 2, 2, fnGaCross)
+  defCtxPrim(env, "ga-calc", 1, 1, fnGaCalc)
+  defPrim(env, "ga-select", 2, 2, fnGaSelect)
+  defPrim(env, "ga-result", 1, 1, fnGaResult)
+  defPrim(env, "ga-mut", 2, 2, fnGaMut)
+  defPrim(env, "ga-print", 2, 2, fnGaPrint)
+  defPrim(env, "ga?", 1, 1, fnGaP)
 }

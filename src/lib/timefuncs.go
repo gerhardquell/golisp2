@@ -28,23 +28,17 @@ import (
 
 // RegisterTime hängt now und format-time ins Environment ein.
 func RegisterTime(env *Env) {
-  _ = env.Set("now",         makeFn(fnNow))
-  _ = env.Set("format-time", makeFn(fnFormatTime))
+  defPrim(env, "now", 0, 0, fnNow)
+  defPrim(env, "format-time", 1, 3, fnFormatTime)
 }
 
 // now: (now) → Unix-Sekunden mit Nachkommastellen
 func fnNow(args []*Cell) (*Cell, error) {
-  if len(args) != 0 {
-    return nil, fmt.Errorf("now: keine Argumente erwartet")
-  }
   return MakeNum(float64(time.Now().UnixNano()) / 1e9), nil
 }
 
 // format-time: (format-time fmt [zeit] [:utc]) → String
 func fnFormatTime(args []*Cell) (*Cell, error) {
-  if len(args) < 1 || len(args) > 3 {
-    return nil, fmt.Errorf("format-time: 1 bis 3 Argumente erwartet (fmt [zeit] [:utc])")
-  }
   if args[0].Type != STRING {
     return nil, fmt.Errorf("format-time: Format muss String sein, got %s", args[0])
   }

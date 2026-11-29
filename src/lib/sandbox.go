@@ -131,8 +131,8 @@ func unbekanntesSymbol(root *Env, name string) error {
 
 // RegisterSandbox: make-sandbox, sandbox-eval.
 func RegisterSandbox(env *Env) {
-  _ = env.Set("make-sandbox", makeFn(fnMakeSandbox))
-  _ = env.Set("sandbox-eval", makeCtxFn(fnSandboxEval))
+  defPrim(env, "make-sandbox", 0, 4, fnMakeSandbox)
+  defCtxPrim(env, "sandbox-eval", 2, 2, fnSandboxEval)
 }
 
 // make-sandbox: (make-sandbox &key zeitlimit erlaube) → #<foreign sandbox>
@@ -190,7 +190,7 @@ func fnMakeSandbox(args []*Cell) (*Cell, error) {
   }
   // Unset vor Set: sonst warnt der Redefine-Guard.
   if _, ok := root.UnsetRoot("file-read"); ok {
-    _ = root.Set("file-read", makeFn(sandboxFileRead))
+    defPrim(root, "file-read", 1, 1, sandboxFileRead)
   }
 
   sandboxMu.Lock()
@@ -225,9 +225,6 @@ var errZeitlimit = errors.New("sandbox: Zeitlimit")
 // Aufrufer-Kontexts). Ein String wird ganz gelesen — read nähme still nur
 // die erste Form.
 func fnSandboxEval(args []*Cell, ectx evalCtx) (*Cell, error) {
-  if len(args) != 2 {
-    return nil, fmt.Errorf("sandbox-eval: Syntax: (sandbox-eval sb form-oder-string)")
-  }
   obj, ok := ForeignObj(args[0], "sandbox")
   if !ok {
     return nil, fmt.Errorf("sandbox-eval: Sandbox erwartet, got %s", args[0])

@@ -33,9 +33,9 @@ type traceState struct {
 // RegisterTrace registriert trace/untrace/trace? im Root-Env.
 func RegisterTrace(env *Env) {
   ts := &traceState{origs: make(map[string]*Cell), root: env.Root()}
-  _ = env.Set("trace",   makeFn(ts.fnTrace))
-  _ = env.Set("untrace", makeFn(ts.fnUntrace))
-  _ = env.Set("trace?",  makeFn(ts.fnTraceP))
+  defPrim(env, "trace", 1, 1, ts.fnTrace)
+  defPrim(env, "untrace", 0, 1, ts.fnUntrace)
+  defPrim(env, "trace?", 1, 1, ts.fnTraceP)
 }
 
 // fnTrace: (trace 'name) -> name
@@ -110,7 +110,7 @@ func (ts *traceState) fnTraceP(args []*Cell) (*Cell, error) {
 }
 
 func makeTracedWrapper(name string, original *Cell) *Cell {
-  return makeCtxFn(func(args []*Cell, ectx evalCtx) (*Cell, error) {
+  return anonCtxFn(func(args []*Cell, ectx evalCtx) (*Cell, error) {
     depth := traceDepth.Add(1)
     defer traceDepth.Add(-1)
 

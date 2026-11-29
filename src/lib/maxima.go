@@ -46,9 +46,9 @@ type maximaSession struct {
 
 // RegisterMaxima fuegt maxima-open, maxima-eval, maxima-close in env ein
 func RegisterMaxima(env *Env) {
-	_ = env.Set("maxima-open", makeFn(fnMaximaOpen))
-	_ = env.Set("maxima-eval", makeFn(fnMaximaEval))
-	_ = env.Set("maxima-close", makeFn(fnMaximaClose))
+	defPrim(env, "maxima-open", 0, 0, fnMaximaOpen)
+	defPrim(env, "maxima-eval", 2, 3, fnMaximaEval)
+	defPrim(env, "maxima-close", 1, 1, fnMaximaClose)
 }
 
 // maxima-open: () → Session-Handle. Startet Maxima im Hintergrund,
@@ -85,9 +85,6 @@ func fnMaximaOpen(args []*Cell) (*Cell, error) {
 
 // maxima-eval: (maxima-eval session "expr" [timeout-sekunden]) → String
 func fnMaximaEval(args []*Cell) (*Cell, error) {
-	if len(args) < 2 {
-		return nil, fmt.Errorf("maxima-eval: 2 Argumente nötig (session expr)")
-	}
 	sess, err := asMaximaSession(args[0])
 	if err != nil {
 		return nil, fmt.Errorf("maxima-eval: %w", err)
@@ -112,9 +109,6 @@ func fnMaximaEval(args []*Cell) (*Cell, error) {
 
 // maxima-close: (maxima-close session) → t
 func fnMaximaClose(args []*Cell) (*Cell, error) {
-	if len(args) < 1 {
-		return nil, fmt.Errorf("maxima-close: 1 Argument nötig")
-	}
 	sess, err := asMaximaSession(args[0])
 	if err != nil {
 		return nil, fmt.Errorf("maxima-close: %w", err)

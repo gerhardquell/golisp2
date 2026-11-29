@@ -167,7 +167,7 @@ func TestHTTPUploadErrors(t *testing.T) {
     name string
     args []*Cell
   }{
-    {"zu wenig Argumente", []*Cell{srv, MakeStr("/upload")}},
+    {"zu wenige Argumente", []*Cell{srv, MakeStr("/upload")}},
     {"urlpath falscher Typ", []*Cell{srv, MakeNum(1), handler}},
     {"urlpath ohne fuehrenden Slash", []*Cell{srv, MakeStr("upload"), handler}},
     {"handler kein Lambda", []*Cell{srv, MakeStr("/upload"), MakeStr("x")}},

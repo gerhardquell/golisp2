@@ -505,7 +505,8 @@ bevor die Funktion läuft — wie bei `lambda`:
   Argumente unterstützt — nicht unterstützte CL-Schlüssel (`:start`, `:end` …) sind
   ein Fehler statt still ignoriert.
 - Inkompatibel nur für Code, der von verworfenen Argumenten lebte, z. B.
-  `(mapcar f l1 l2)` (nur eine Liste) oder `(error "fmt ~a" x)` (genau ein Argument).
+  `(error "fmt ~a" x)` (genau ein Argument). `mapcar` nimmt seit 0.39.1 wie CL
+  mehrere Listen.
 - Abfragbar aus Go: `lib.Stellenzahl(cell)`.
 
 ## Rekursionstiefe und `parfunc`

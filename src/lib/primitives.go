@@ -66,7 +66,7 @@ func BaseEnv() *Env {
 	defCtxPrim(env, "funcall", 1, -1, func(args []*Cell, ectx evalCtx) (*Cell, error) {
 		return fnFuncall(env, args, ectx)
 	})
-	defCtxPrim(env, "mapcar", 2, 2, withFnDesignator(env, 0, fnMapcar))
+	defCtxPrim(env, "mapcar", 2, -1, withFnDesignator(env, 0, fnMapcar))
 	defPrim(env, "exit", 0, 1, fnExit)
 
 	// gensym
@@ -461,18 +461,27 @@ func fnExit(args []*Cell) (*Cell, error) {
 	return nil, nil // unreachable
 }
 
-// mapcar: (mapcar fn liste) → wendet fn auf jedes Element an.
-// Primitiv (keine Spezialform): beide Args normal evaluiert, damit mapcar
+// mapcar: (mapcar fn liste &rest weitere) → wendet fn elementweise an,
+// Ende bei der kürzesten Liste (CL).
+// Primitiv (keine Spezialform): alle Args normal evaluiert, damit mapcar
 // first-class bleibt — (funcall mapcar ...), (apply mapcar ...) etc.
 func fnMapcar(args []*Cell, ectx evalCtx) (*Cell, error) {
 	fn := args[0]
-	items, err := properList("mapcar", args[1])
-	if err != nil {
-		return nil, err
+	cols := make([][]*Cell, len(args)-1)
+	n := -1
+	for j, l := range args[1:] {
+		items, err := properList("mapcar", l)
+		if err != nil {
+			return nil, err
+		}
+		cols[j] = items
+		if n < 0 || len(items) < n {
+			n = len(items)
+		}
 	}
-	var results []*Cell
-	for _, x := range items {
-		res, err := applyWithCtx(fn, []*Cell{x}, ectx)
+	results := make([]*Cell, 0, n)
+	for i := 0; i < n; i++ {
+		res, err := applyWithCtx(fn, seqRow(cols, i), ectx)
 		if err != nil {
 			return nil, err
 		}

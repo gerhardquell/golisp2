@@ -12,19 +12,15 @@
 package lib
 
 import (
-  "fmt"
   "runtime/debug"
   "strings"
 )
 
 // Version von golisp2 – von Hand gepflegt (SemVer)
-const Version = "0.38.2"
+const Version = "0.39.0"
 
 // lisp-implementation-version: (lisp-implementation-version) → Version als String (CL)
 func fnLispImplementationVersion(args []*Cell) (*Cell, error) {
-  if len(args) != 0 {
-    return nil, fmt.Errorf("lisp-implementation-version: keine Argumente erwartet")
-  }
   return MakeStr(Version), nil
 }
 

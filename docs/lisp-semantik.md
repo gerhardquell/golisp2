@@ -485,6 +485,29 @@ bleiben flach.
 (mit-paar (p q) (+ p q))                                                ; → 3
 ```
 
+### Stellenzahl der Go-Primitiven (seit 0.39.0, Breaking)
+
+Bis 0.38.x verwarfen viele Go-Primitiven überzählige Argumente **still**:
+`(cons 1 2 3)` → `(1 . 2)`, `(abs 1 2)` → `1`, `(not 1 2)` → `()`. Seit 0.39.0
+deklariert jede Registrierung ihre Stellenzahl (`defPrim(env, name, min, max, f)`
+in `src/lib/stellenzahl.go`, `max = -1` variadisch), und eine Hülle prüft sie,
+bevor die Funktion läuft — wie bei `lambda`:
+
+```lisp
+(cons 1 2 3)          ; Fehler: cons: zu viele Argumente (1 überzählig)
+(funcall 'cons 1 2 3) ; dasselbe
+(cons 1)              ; Fehler: cons: zu wenige Argumente
+(not 1 2)             ; Fehler: not: zu viele Argumente (1 überzählig)  (Spezialform)
+```
+
+- Optionale Argumente und Schlüsselwort-Paare zählen mit: `(sort l pred :key k)` hat
+  max 4, `(member x l :test f :key k)` max 6. Die Zahlen folgen CL, soweit GoLisp2 die
+  Argumente unterstützt — nicht unterstützte CL-Schlüssel (`:start`, `:end` …) sind
+  ein Fehler statt still ignoriert.
+- Inkompatibel nur für Code, der von verworfenen Argumenten lebte, z. B.
+  `(mapcar f l1 l2)` (nur eine Liste) oder `(error "fmt ~a" x)` (genau ein Argument).
+- Abfragbar aus Go: `lib.Stellenzahl(cell)`.
+
 ## Rekursionstiefe und `parfunc`
 
 - `eval` bricht ab, wenn die nicht-tail-rekursive Tiefe `MaxEvalDepth` (Default 100000) überschreitet. Ergebnis ist ein `LispError`, kein Prozessabbruch.

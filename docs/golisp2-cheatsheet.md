@@ -286,6 +286,7 @@ Index und Anzahl müssen Ganzzahlen sein: `(nth 2.0 l)` ist ein Fehler,
 (funcall + 1 2 3)                 ; → 6
 (mapcar #'car '((1 2) (3 4)))     ; → (1 3) — Primitiv, first-class:
 (funcall mapcar #'car '((1 2)))   ; → (1)   ✓ funcall/apply möglich
+(mapcar '+ '(1 2 3) '(10 20))     ; → (11 22) mehrere Listen, Ende bei der kürzesten
 (exit 0)                          ; Prozess sofort beenden mit Code
                                   ; (kein Cleanup — Vorsicht im SWANK-Daemon!)
 ```

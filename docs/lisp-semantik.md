@@ -471,7 +471,7 @@ bleiben flach.
 - Muster nur an Pflichtstellen. In `&optional`/`&key`/`&rest` ist ein Muster ein Fehler, auch
   `&key ((:kw var) default)` und `&rest (a b)`. In `lambda`/`defun` ist jedes Muster ein
   Fehler — bei der Definition, mit dem Namen der Form (`defun: Parameter muss Atom sein`).
-- Falsche Anzahl ist ein Fehler (`destructuring-bind: zu wenig Werte (brauche 'b')`,
+- Falsche Anzahl ist ein Fehler (`destructuring-bind: zu wenige Werte (brauche 'b')`,
   `… zu viele Werte (2 überzählig)`); trifft ein Muster eine Nicht-Liste:
   `… Liste erwartet für (a b), bekam 5`. In Makros heißt das Präfix `lambda:`.
 - `&rest`/`&body` und Punktpaar binden das Original-Listenende (geteilt, O(1) wie CL), das

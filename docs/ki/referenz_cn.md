@@ -38,7 +38,7 @@
 | `(begin . body)` | 顺序执行 | 尾调用；别名：`progn`、`locally`；多表达式体通过 `wrapBegin` |
 | `(let (bind) . body)` | 并行绑定 | 支持尾调用 |
 | `(let* (bind) . body)` | 顺序绑定 | 支持尾调用；**原生特殊形式**（不在 stdlib 中——每个绑定都能看到前面的绑定） |
-| `(destructuring-bind lambda-list expr . body)` | 解构列表 | 支持尾调用；自 0.36.0 起为特殊形式。lambda 列表同 CL：必需位置上的嵌套模式、点对、`&optional`/`&rest`/`&key`。数量不符 → 报错（`destructuring-bind: zu wenig Werte (brauche 'b')`（值太少））；`&optional`/`&key`/`&rest` 中的模式 → 报错；模式中的 special 变量 → 报错（用 `let` 绑定） |
+| `(destructuring-bind lambda-list expr . body)` | 解构列表 | 支持尾调用；自 0.36.0 起为特殊形式。lambda 列表同 CL：必需位置上的嵌套模式、点对、`&optional`/`&rest`/`&key`。数量不符 → 报错（`destructuring-bind: zu wenige Werte (brauche 'b')`（值太少））；`&optional`/`&key`/`&rest` 中的模式 → 报错；模式中的 special 变量 → 报错（用 `let` 绑定） |
 | `(lambda (p) . body)` | 闭包 | `&optional`、`&key`、`&rest`/`&body`、`&allow-other-keys`；`&key` 同 CL：从实参的值中成对读取，首次出现者生效；未知关键字、关键字缺少值、关键字位置上不是关键字 → 报错 |
 | `(defun f (p) . body)` | 全局函数 | 总是全局（同 CL），即使写在 `let` 或函数体内——闭包仍是词法的；局部辅助函数用 `labels`/`flet` 或 `(define (f p) ...)`；多表达式体通过 `wrapBegin` |
 | `(defmacro m (p) . body)` | 全局宏 | 总是全局，同 `defun`；`defstruct` 亦然。lambda 列表像 `destructuring-bind` 一样嵌套解构（`macrolet` 亦然）：`(defmacro m ((x y) &body b) …)`；在 `defun`/`lambda` 中模式是定义错误（`defun: Parameter muss Atom sein`） |

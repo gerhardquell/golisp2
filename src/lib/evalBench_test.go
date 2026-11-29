@@ -122,3 +122,12 @@ func BenchmarkLetChain(b *testing.B) {
             (nest (- n 1) bb)))))`,
     `(nest 2000 0)`)
 }
+
+// BenchmarkMapcar1: einlistiger mapcar-Pfad (Primitive mit Rückruf).
+// Wächter, dass &rest more-lists den Normalfall nicht verlangsamt.
+func BenchmarkMapcar1(b *testing.B) {
+  benchEval(b, `
+    (defun iota-l (n acc) (if (= n 0) acc (iota-l (- n 1) (cons n acc))))
+    (define bm-l (iota-l 1000 '()))`,
+    `(mapcar (lambda (x) (+ x 1)) bm-l)`)
+}

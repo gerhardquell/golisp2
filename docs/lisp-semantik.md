@@ -471,7 +471,7 @@ bleiben flach.
 - Muster nur an Pflichtstellen. In `&optional`/`&key`/`&rest` ist ein Muster ein Fehler, auch
   `&key ((:kw var) default)` und `&rest (a b)`. In `lambda`/`defun` ist jedes Muster ein
   Fehler — bei der Definition, mit dem Namen der Form (`defun: Parameter muss Atom sein`).
-- Falsche Anzahl ist ein Fehler (`destructuring-bind: zu wenig Werte (brauche 'b')`,
+- Falsche Anzahl ist ein Fehler (`destructuring-bind: zu wenige Werte (brauche 'b')`,
   `… zu viele Werte (2 überzählig)`); trifft ein Muster eine Nicht-Liste:
   `… Liste erwartet für (a b), bekam 5`. In Makros heißt das Präfix `lambda:`.
 - `&rest`/`&body` und Punktpaar binden das Original-Listenende (geteilt, O(1) wie CL), das
@@ -505,7 +505,8 @@ bevor die Funktion läuft — wie bei `lambda`:
   Argumente unterstützt — nicht unterstützte CL-Schlüssel (`:start`, `:end` …) sind
   ein Fehler statt still ignoriert.
 - Inkompatibel nur für Code, der von verworfenen Argumenten lebte, z. B.
-  `(mapcar f l1 l2)` (nur eine Liste) oder `(error "fmt ~a" x)` (genau ein Argument).
+  `(error "fmt ~a" x)` (genau ein Argument). `mapcar` nimmt seit 0.39.1 wie CL
+  mehrere Listen.
 - Abfragbar aus Go: `lib.Stellenzahl(cell)`.
 
 ## Rekursionstiefe und `parfunc`

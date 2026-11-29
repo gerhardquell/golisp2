@@ -440,7 +440,7 @@ waren ein Fehler (`destructuring-bind: &rest nicht unterstützt …`).
 ### J2. Falsche Anzahl ging still durch  [FIXED 0.36.0, Breaking]
 **Symptom:** `(destructuring-bind (a b) '(1) b)` → `()`; überzählige Werte
 wurden ignoriert.
-**Fix:** Fehler `destructuring-bind: zu wenig Werte (brauche 'b')` bzw.
+**Fix:** Fehler `destructuring-bind: zu wenige Werte (brauche 'b')` bzw.
 `destructuring-bind: zu viele Werte (2 überzählig)`. `&optional` und `&rest`
 erlauben die Abweichung.
 

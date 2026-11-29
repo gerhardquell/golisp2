@@ -128,10 +128,10 @@ func TestMakroLambdaListeVerschachtelt(t *testing.T) {
 // destructuring-bind es braucht (Spec §3.3, Schritt 2 des Plans).
 func TestBindArgsPraefix(t *testing.T) {
   faelle := []struct{ muster, werte, fehler string }{
-    {"(a b)", "(1)", "destructuring-bind: zu wenig Werte (brauche 'b')"},
+    {"(a b)", "(1)", "destructuring-bind: zu wenige Werte (brauche 'b')"},
     {"(a)", "(1 2 3)", "destructuring-bind: zu viele Werte (2 überzählig)"},
     {"(x (a b))", "(1 5)", "destructuring-bind: Liste erwartet für (a b), bekam 5"},
-    {"(x (a b))", "(1 (2))", "destructuring-bind: zu wenig Werte (brauche 'b')"},
+    {"(x (a b))", "(1 (2))", "destructuring-bind: zu wenige Werte (brauche 'b')"},
   }
   for _, f := range faelle {
     muster, _ := Read(f.muster)
@@ -192,10 +192,10 @@ func TestDestructuringBindSpezialform(t *testing.T) {
     {src: `(define f '(destructuring-bind (a b) '(1 2) (+ a b))) (equal? (macroexpand f) f)`, want: "t"},
 
     // Spec §3.3
-    {src: `(destructuring-bind (a b) '(1) a)`, fehler: "destructuring-bind: zu wenig Werte (brauche 'b')"},
+    {src: `(destructuring-bind (a b) '(1) a)`, fehler: "destructuring-bind: zu wenige Werte (brauche 'b')"},
     {src: `(destructuring-bind (a) '(1 2 3) a)`, fehler: "destructuring-bind: zu viele Werte (2 überzählig)"},
     {src: `(destructuring-bind (x (a b)) '(1 5) a)`, fehler: "destructuring-bind: Liste erwartet für (a b), bekam 5"},
-    {src: `(destructuring-bind (x (a b)) '(1 (2)) a)`, fehler: "destructuring-bind: zu wenig Werte (brauche 'b')"},
+    {src: `(destructuring-bind (x (a b)) '(1 (2)) a)`, fehler: "destructuring-bind: zu wenige Werte (brauche 'b')"},
     {src: `(destructuring-bind (a b) 5 a)`, fehler: "destructuring-bind: Liste erwartet für (a b), bekam 5"},
     {src: `(destructuring-bind (a b) '(1 . 2) a)`, fehler: "destructuring-bind: Liste erwartet für (a b), bekam (1 . 2)"},
     {src: `(destructuring-bind (a &optional ((b c))) '(1) a)`, fehler: "destructuring-bind: verschachteltes Muster nur an Pflichtstellen"},
@@ -236,8 +236,8 @@ func TestDestructuringBindRestTeilen(t *testing.T) {
     {src: `(destructuring-bind (a) '(1 2 . 3) a)`, fehler: "destructuring-bind: zu viele Werte (2 überzählig)"},
     {src: `(destructuring-bind (a &optional b) '(1 2 3) a)`, fehler: "destructuring-bind: zu viele Werte (1 überzählig)"},
     {src: `(destructuring-bind (x (a)) '(0 (1 2 3)) a)`, fehler: "destructuring-bind: zu viele Werte (2 überzählig)"},
-    // zu wenig Werte, Nicht-Liste
-    {src: `(destructuring-bind (a b c) '(1 2) a)`, fehler: "destructuring-bind: zu wenig Werte (brauche 'c')"},
+    // zu wenige Werte, Nicht-Liste
+    {src: `(destructuring-bind (a b c) '(1 2) a)`, fehler: "destructuring-bind: zu wenige Werte (brauche 'c')"},
     {src: `(destructuring-bind (a &optional b) '(1 . 2) a)`, fehler: "destructuring-bind: Liste erwartet für (a &optional b), bekam (1 . 2)"},
     {src: `(destructuring-bind (&rest r) 5 r)`, fehler: "destructuring-bind: Liste erwartet für (&rest r), bekam 5"},
     // &key liest alle Werte, auch nach &rest; unechtes Ende ist ein Fehler

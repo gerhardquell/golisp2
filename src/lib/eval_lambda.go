@@ -155,7 +155,7 @@ func bindArgs(params *Cell, args []*Cell, tail *Cell, localEnv *Env, ectx evalCt
     switch section {
     case 0:  // reguläre Parameter
       if argIdx >= len(args) {
-        return fmt.Errorf("%s: %s (brauche '%s')", who, zuWenigText(who), param)
+        return fmt.Errorf("%s: zu wenige %s (brauche '%s')", who, anzahlWort(who), param)
       }
       if param.Type != ATOM {
         // () als Untermuster passt nur auf () (CL)
@@ -289,14 +289,6 @@ func anzahlWort(who string) string {
     return "Argumente"
   }
   return "Werte"
-}
-
-// zuWenigText: Fehlertext bei zu wenigen Argumenten (lambda) bzw. Werten (destructuring-bind).
-func zuWenigText(who string) string {
-  if who == "lambda" {
-    return "zu wenige Argumente"
-  }
-  return "zu wenig Werte"
 }
 
 // bindEvalArgs bindet Lambda-Parameter direkt aus den unevaluierten

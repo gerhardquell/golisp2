@@ -223,6 +223,13 @@ func TestPrimitiveMapcar(t *testing.T) {
   evalEq(t, `(funcall mapcar (lambda (x) (* x 2)) '(1 2 3))`, "(2 4 6)")
   evalEq(t, `(apply mapcar (list #'car '((1 2) (3 4))))`, "(1 3)")
   evalEq(t, `(let ((m mapcar)) (m #'car '((1 2) (3 4))))`, "(1 3)")
+  // Mehrere Listen wie CL: Ende bei der kürzesten
+  evalEq(t, `(mapcar '+ '(1 2 3) '(10 20))`, "(11 22)")
+  evalEq(t, `(mapcar #'list '(1 2) '(a b) '(x y z))`, "((1 a x) (2 b y))")
+  evalEq(t, `(mapcar '+ '(1 2) '())`, "()")
+  evalEq(t, `(apply mapcar (list '+ '(1 2) '(3 4)))`, "(4 6)")
+  evalErr(t, `(mapcar '+ '(1 2) (vector 1 2))`)
+  evalErr(t, `(let ((r (list 1 2))) (rplacd (cdr r) r) (mapcar '+ '(1) r))`)
   // Fehlerfall: zu wenige Argumente
   if _, err := evalStr(`(mapcar #'car)`); err == nil {
     t.Error("mapcar mit 1 Argument: Fehler erwartet")

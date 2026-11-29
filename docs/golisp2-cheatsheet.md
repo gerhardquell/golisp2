@@ -727,7 +727,7 @@ wenn Pointer-Identität *explizit* gemeint ist.
 
 ### Fehler werfen
 ```lisp
-(error "Datei nicht gefunden: ~a" path)
+(error (format nil "Datei nicht gefunden: ~a" path))   ; error nimmt genau 1 Argument
 ```
 
 ### Fehler fangen

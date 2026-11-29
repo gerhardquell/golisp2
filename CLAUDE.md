@@ -136,6 +136,10 @@ Das gefährlichste Duplikat ist keine Go-Datei. Es ist ein `define` in
 - Reine Berechnung ohne `env`? → **Primitiv** in `primitives.go`
 - Gruppe verwandter Primitiven? → eigene Datei mit `RegisterXxx(env *Env)`
 - **Neue Primitiven immer in `BaseEnv()` registrieren** — sonst existieren sie nicht.
+  Registrieren nur mit `defPrim(env, name, min, max, f)` bzw. `defCtxPrim`
+  (`src/lib/stellenzahl.go`, `max -1` = variadisch): die Hülle prüft die
+  Argumentanzahl, `TestPrimitivenStellenzahl` schlägt bei fehlender Angabe an.
+  `anonFn`/`anonCtxFn` nur für Funktionen, die zur Laufzeit entstehen.
 
 ---
 
@@ -182,7 +186,7 @@ Die Special-Menge (`specialSyms`, `dynvar.go`) ist prozessweit und
 Pointer-geschlüsselt; Symbol-Cells werden dafür nicht verändert. Tests
 mit `defvar` brauchen eigene Namen (oder `vergissSpecial`). Primitiven
 mit Rückruf tragen ihre ctx-Fassung im `Env`-Feld der FUNC-Cell
-(`makeCtxFn`) — `Cell`/`Cell.Fn` bleiben unverändert (`gogui`).
+(`defCtxPrim`/`anonCtxFn`) — `Cell`/`Cell.Fn` bleiben unverändert (`gogui`).
 
 **Multi-Body via `wrapBegin`**
 `defun`/`lambda`/`defmacro` wrappen mehrere Body-Ausdrücke zur *Definitionszeit*

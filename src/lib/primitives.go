@@ -599,10 +599,6 @@ func fnNumberP(args []*Cell) (*Cell, error) {
 }
 
 func fnListP(args []*Cell) (*Cell, error) {
-	if len(args) < 1 {
-		return nil, fmt.Errorf("list?: 1 Argument nötig") 
-	}
-
 	if args[0].Type == NIL || args[0].Type == LIST {
 		return cellT, nil
 	}

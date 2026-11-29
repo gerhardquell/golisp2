@@ -76,9 +76,6 @@ func RegisterSwankEnv(env *lib.Env, send func(*lib.Cell) error) {
   // Nutzt Lambda-Struktur (Type:LAMBDA) bzw. Macro (Type:MACRO),
   // deren Car die Parameterliste. Built-in FUNC hat keine Arglist -> NIL.
   lib.DefPrim(env, "swank--arglist", 1, 1, func(args []*lib.Cell) (*lib.Cell, error) {
-    if len(args) < 1 {
-      return lib.MakeNil(), nil
-    }
     name := args[0].Val
     cell, err := env.Get(name)
     if err != nil {
@@ -110,9 +107,6 @@ func RegisterSwankEnv(env *lib.Env, send func(*lib.Cell) error) {
   // Map-Lookup in lib.LookupDefinition (defun/defmacro/define registriert).
   // NIL wenn Datei leer (REPL-defined) oder nicht registriert.
   lib.DefPrim(env, "swank--find-definition", 1, 1, func(args []*lib.Cell) (*lib.Cell, error) {
-    if len(args) < 1 {
-      return lib.MakeNil(), nil
-    }
     loc, ok := lib.LookupDefinition(args[0].Val)
     if !ok || loc.File == "" {
       return lib.MakeNil(), nil
@@ -123,9 +117,6 @@ func RegisterSwankEnv(env *lib.Env, send func(*lib.Cell) error) {
   // swank--definition-kind: (name) -> "lambda" | "macro" | "builtin" | "unbound".
   // Lambda = Type:LAMBDA; Macro = Type:MACRO; sonst builtin/unbound.
   lib.DefPrim(env, "swank--definition-kind", 1, 1, func(args []*lib.Cell) (*lib.Cell, error) {
-    if len(args) < 1 {
-      return lib.MakeStr("unbound"), nil
-    }
     cell, err := env.Get(args[0].Val)
     if err != nil || cell == nil {
       return lib.MakeStr("unbound"), nil
@@ -145,9 +136,6 @@ func RegisterSwankEnv(env *lib.Env, send func(*lib.Cell) error) {
   // swank--definition-cell: (name) -> Lambda/Macro-Cell | NIL.
   // Für swank--reconstruct-definition (REPL-Snippet).
   lib.DefPrim(env, "swank--definition-cell", 1, 1, func(args []*lib.Cell) (*lib.Cell, error) {
-    if len(args) < 1 {
-      return lib.MakeNil(), nil
-    }
     cell, err := env.Get(args[0].Val)
     if err != nil {
       return lib.MakeNil(), nil

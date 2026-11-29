@@ -120,14 +120,14 @@ func eqlKey(c *Cell) string {
 
 // RegisterHashtables registriert die Hashtabellen-Primitiven (BaseEnv).
 func RegisterHashtables(env *Env) {
-  _ = env.Set("make-hash-table", makeFn(fnMakeHashTable))
-  _ = env.Set("gethash", makeFn(fnGethash))
-  _ = env.Set("puthash", makeFn(fnPuthash))
-  _ = env.Set("remhash", makeFn(fnRemhash))
-  _ = env.Set("clrhash", makeFn(fnClrhash))
-  _ = env.Set("hash-table-count", makeFn(fnHashTableCount))
-  _ = env.Set("hash-table-p", makeFn(fnHashTableP))
-  _ = env.Set("maphash", makeCtxFn(fnMaphash))
+  defPrim(env, "make-hash-table", 0, 2, fnMakeHashTable)
+  defPrim(env, "gethash", 2, 3, fnGethash)
+  defPrim(env, "puthash", 3, 3, fnPuthash)
+  defPrim(env, "remhash", 2, 2, fnRemhash)
+  defPrim(env, "clrhash", 1, 1, fnClrhash)
+  defPrim(env, "hash-table-count", 1, 1, fnHashTableCount)
+  defPrim(env, "hash-table-p", 1, 1, fnHashTableP)
+  defCtxPrim(env, "maphash", 2, 2, fnMaphash)
 }
 
 // asTable prüft HASHTABLE-Typ und liefert den Zustand.
@@ -167,9 +167,6 @@ func fnMakeHashTable(args []*Cell) (*Cell, error) {
 // default) und gefunden?-Flag. MV-fähige Aufrufer sehen beides,
 // Nicht-MV-Kontexte nur den Wert (Primary-Regel).
 func fnGethash(args []*Cell) (*Cell, error) {
-  if len(args) < 2 || len(args) > 3 {
-    return nil, fmt.Errorf("gethash: 2-3 Argumente nötig")
-  }
   ht, err := asTable("gethash", args[1])
   if err != nil {
     return nil, err
@@ -194,9 +191,6 @@ func fnGethash(args []*Cell) (*Cell, error) {
 // puthash: (key table value) → value. Internes Primitiv, Ziel der
 // setf-Expansion für (setf (gethash k t) v) — siehe stdlib.lisp.
 func fnPuthash(args []*Cell) (*Cell, error) {
-  if len(args) != 3 {
-    return nil, fmt.Errorf("puthash: 3 Argumente nötig")
-  }
   ht, err := asTable("puthash", args[1])
   if err != nil {
     return nil, err
@@ -213,9 +207,6 @@ func fnPuthash(args []*Cell) (*Cell, error) {
 
 // remhash: (key table) → t wenn Eintrag entfernt, nil wenn nicht vorhanden.
 func fnRemhash(args []*Cell) (*Cell, error) {
-  if len(args) != 2 {
-    return nil, fmt.Errorf("remhash: 2 Argumente nötig")
-  }
   ht, err := asTable("remhash", args[1])
   if err != nil {
     return nil, err
@@ -238,9 +229,6 @@ func fnRemhash(args []*Cell) (*Cell, error) {
 
 // clrhash: (table) → leert die Tabelle, liefert sie zurück (CL).
 func fnClrhash(args []*Cell) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("clrhash: 1 Argument nötig")
-  }
   ht, err := asTable("clrhash", args[0])
   if err != nil {
     return nil, err
@@ -253,9 +241,6 @@ func fnClrhash(args []*Cell) (*Cell, error) {
 
 // hash-table-count: (table) → Anzahl der Einträge.
 func fnHashTableCount(args []*Cell) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("hash-table-count: 1 Argument nötig")
-  }
   ht, err := asTable("hash-table-count", args[0])
   if err != nil {
     return nil, err
@@ -268,9 +253,6 @@ func fnHashTableCount(args []*Cell) (*Cell, error) {
 
 // hash-table-p: (x) → t wenn x eine Hashtabelle ist.
 func fnHashTableP(args []*Cell) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("hash-table-p: 1 Argument nötig")
-  }
   if args[0].Type == HASHTABLE {
     return MakeAtom("t"), nil
   }
@@ -281,9 +263,6 @@ func fnHashTableP(args []*Cell) (*Cell, error) {
 // liefert nil (CL). Iterationsreihenfolge ist bewusst unspezifiziert
 // (Go-Map) — wie in CL, wo sie implementierungsabhängig ist.
 func fnMaphash(args []*Cell, ectx evalCtx) (*Cell, error) {
-  if len(args) != 2 {
-    return nil, fmt.Errorf("maphash: 2 Argumente nötig")
-  }
   ht, err := asTable("maphash", args[1])
   if err != nil {
     return nil, err

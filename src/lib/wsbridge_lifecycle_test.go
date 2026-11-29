@@ -43,7 +43,7 @@ func TestWSLateReplyAfterDisconnect(t *testing.T) {
   unblock := func() { releaseOnce.Do(func() { close(release) }) }
   defer unblock()
   ws.mu.Lock()
-  ws.handlers["slow"] = makeFn(func(_ []*Cell) (*Cell, error) {
+  ws.handlers["slow"] = anonFn(func(_ []*Cell) (*Cell, error) {
     close(started)
     <-release
     return MakeNum(42), nil
@@ -176,10 +176,10 @@ func TestWSHandlerPanicIsContained(t *testing.T) {
   conn := wsDial(t, ws)
   waitWSClient(t, ws)
   ws.mu.Lock()
-  ws.handlers["panic"] = makeFn(func(_ []*Cell) (*Cell, error) {
+  ws.handlers["panic"] = anonFn(func(_ []*Cell) (*Cell, error) {
     panic("test handler panic")
   })
-  ws.handlers["ok"] = makeFn(func(_ []*Cell) (*Cell, error) {
+  ws.handlers["ok"] = anonFn(func(_ []*Cell) (*Cell, error) {
     return MakeInt(7), nil
   })
   ws.mu.Unlock()

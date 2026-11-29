@@ -63,20 +63,20 @@ var (
 
 // RegisterFileIO fügt alle Datei-Funktionen in env ein
 func RegisterFileIO(env *Env) {
-  _ = env.Set("file-write",   makeFn(fnFileWrite))
-  _ = env.Set("file-append",  makeFn(fnFileAppend))
-  _ = env.Set("file-read",    makeFn(fnFileRead))
-  _ = env.Set("file-exists?", makeFn(fnFileExists))
-  _ = env.Set("file-delete",  makeFn(fnFileDelete))
+  defPrim(env, "file-write", 2, -1, fnFileWrite)
+  defPrim(env, "file-append", 2, -1, fnFileAppend)
+  defPrim(env, "file-read", 1, 1, fnFileRead)
+  defPrim(env, "file-exists?", 1, 1, fnFileExists)
+  defPrim(env, "file-delete", 1, 1, fnFileDelete)
 
-  _ = env.Set("set-working-directory", makeFn(fnSetWorkingDirectory))
-  _ = env.Set("get-working-directory", makeFn(fnGetWorkingDirectory))
-  _ = env.Set("get-file-path",         makeFn(fnGetFilePath))
-  _ = env.Set("directory-files",       makeFn(fnDirectoryFiles))
+  defPrim(env, "set-working-directory", 1, 1, fnSetWorkingDirectory)
+  defPrim(env, "get-working-directory", 0, 0, fnGetWorkingDirectory)
+  defPrim(env, "get-file-path", 1, 1, fnGetFilePath)
+  defPrim(env, "directory-files", 1, 2, fnDirectoryFiles)
 
-  _ = env.Set("gets",      makeFn(fnGets))
-  _ = env.Set("slurp",     makeFn(fnSlurp))
-  _ = env.Set("err-write", makeFn(fnErrWrite))
+  defPrim(env, "gets", 0, 0, fnGets)
+  defPrim(env, "slurp", 0, 0, fnSlurp)
+  defPrim(env, "err-write", 1, -1, fnErrWrite)
 }
 
 // Pseudodateinamen für die Standard-Streams.
@@ -89,7 +89,6 @@ const (
 // file-write: (file-write "datei.txt" "inhalt" ...)
 // Mehrere Strings werden zusammengefügt
 func fnFileWrite(args []*Cell) (*Cell, error) {
-  if len(args) < 2 { return nil, fmt.Errorf("file-write: mindestens 2 Argumente") }
   if args[0].Val == sysStdout || args[0].Val == sysStderr {
     return writeToSysStream(args[0].Val, joinStrings(args[1:]))
   }
@@ -103,7 +102,6 @@ func fnFileWrite(args []*Cell) (*Cell, error) {
 
 // file-append: (file-append "datei.txt" "inhalt")
 func fnFileAppend(args []*Cell) (*Cell, error) {
-  if len(args) < 2 { return nil, fmt.Errorf("file-append: mindestens 2 Argumente") }
   if args[0].Val == sysStdout || args[0].Val == sysStderr {
     return writeToSysStream(args[0].Val, joinStrings(args[1:]))
   }
@@ -123,7 +121,6 @@ func fnFileAppend(args []*Cell) (*Cell, error) {
 // file-read: (file-read "datei.txt") → String mit Inhalt
 // Pseudodatei "sys-stdin": liest stdin bis EOF.
 func fnFileRead(args []*Cell) (*Cell, error) {
-  if len(args) < 1 { return nil, fmt.Errorf("file-read: 1 Argument nötig") }
   if args[0].Type != STRING { return nil, fmt.Errorf("file-read: String erwartet") }
   if args[0].Val == sysStdin {
     s, err := slurpStdin()
@@ -139,7 +136,6 @@ func fnFileRead(args []*Cell) (*Cell, error) {
 
 // file-exists?: (file-exists? "datei.txt") → t oder nil
 func fnFileExists(args []*Cell) (*Cell, error) {
-  if len(args) < 1 { return nil, fmt.Errorf("file-exists?: 1 Argument nötig") }
   if args[0].Type != STRING { return nil, fmt.Errorf("file-exists?: String erwartet") }
   if _, err := resolvePath(args[0].Val); err == nil {
     return MakeAtom("t"), nil
@@ -149,7 +145,6 @@ func fnFileExists(args []*Cell) (*Cell, error) {
 
 // file-delete: (file-delete "datei.txt")
 func fnFileDelete(args []*Cell) (*Cell, error) {
-  if len(args) < 1 { return nil, fmt.Errorf("file-delete: 1 Argument nötig") }
   if args[0].Type != STRING { return nil, fmt.Errorf("file-delete: String erwartet") }
   resolved, err := resolvePath(args[0].Val)
   if err != nil { return nil, fmt.Errorf("file-delete '%s': %v", args[0].Val, err) }
@@ -164,7 +159,6 @@ func fnFileDelete(args []*Cell) (*Cell, error) {
 //   (set-working-directory "")           → zurücksetzen
 // Fehler, wenn der Pfad kein existierendes Verzeichnis ist.
 func fnSetWorkingDirectory(args []*Cell) (*Cell, error) {
-  if len(args) != 1 { return nil, fmt.Errorf("set-working-directory: 1 Argument nötig") }
   if args[0].Type != STRING { return nil, fmt.Errorf("set-working-directory: String erwartet") }
   dir := args[0].Val
   if dir != "" {
@@ -194,7 +188,6 @@ func fnGetWorkingDirectory(args []*Cell) (*Cell, error) {
 
 // get-file-path: (get-file-path "datei.txt") → erster existierender Pfad
 func fnGetFilePath(args []*Cell) (*Cell, error) {
-  if len(args) != 1 { return nil, fmt.Errorf("get-file-path: 1 Argument nötig") }
   if args[0].Type != STRING { return nil, fmt.Errorf("get-file-path: String erwartet") }
   resolved, err := resolvePath(args[0].Val)
   if err != nil { return nil, fmt.Errorf("get-file-path '%s': %v", args[0].Val, err) }
@@ -205,9 +198,6 @@ func fnGetFilePath(args []*Cell) (*Cell, error) {
 // Dotfiles inklusive, Unterverzeichnisse mit "/" am Ende. muster ist ein
 // Glob (* ? [..]) nur auf den Namen. dir wird wie bei file-read aufgelöst.
 func fnDirectoryFiles(args []*Cell) (*Cell, error) {
-  if len(args) < 1 || len(args) > 2 {
-    return nil, fmt.Errorf("directory-files: 1 oder 2 Argumente erwartet (dir [muster])")
-  }
   if args[0].Type != STRING { return nil, fmt.Errorf("directory-files: Verzeichnis muss String sein, got %s", args[0]) }
   pattern := ""
   if len(args) == 2 {
@@ -335,7 +325,6 @@ func writeToSysStream(name, content string) (*Cell, error) {
 // gets: (gets) → eine Zeile von stdin ohne Newline (C fgets).
 // Teilt sich den stdinReader mit read-line.
 func fnGets(args []*Cell) (*Cell, error) {
-  if len(args) != 0 { return nil, fmt.Errorf("gets: keine Argumente erwartet") }
   line, err := readLineFromStdin()
   if err != nil { return nil, fmt.Errorf("gets: %w", err) }
   return MakeStr(line), nil
@@ -343,7 +332,6 @@ func fnGets(args []*Cell) (*Cell, error) {
 
 // slurp: (slurp) → stdin bis EOF als String (C fread bis Ende).
 func fnSlurp(args []*Cell) (*Cell, error) {
-  if len(args) != 0 { return nil, fmt.Errorf("slurp: keine Argumente erwartet") }
   s, err := slurpStdin()
   if err != nil { return nil, fmt.Errorf("slurp: %w", err) }
   return MakeStr(s), nil
@@ -351,7 +339,6 @@ func fnSlurp(args []*Cell) (*Cell, error) {
 
 // err-write: (err-write "text" ...) → Strings auf stderr (C fwrite(stderr)).
 func fnErrWrite(args []*Cell) (*Cell, error) {
-  if len(args) < 1 { return nil, fmt.Errorf("err-write: mindestens 1 Argument") }
   if err := WriteError(joinStrings(args)); err != nil {
     return nil, fmt.Errorf("err-write: %v", err)
   }

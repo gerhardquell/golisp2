@@ -396,6 +396,9 @@ func evalOr(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
 
 // not: (not x) → t wenn x falsch, sonst nil
 func evalNot(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
+  if n := zelleZahl(args); n != 1 {
+    return nil, stellenFehler("not", 1, 1, n)
+  }
   val, err := evalWithCtx(args.Car, env, ectx.child())
   if err != nil { return nil, err }
   if IsTruthy(val) { return MakeNil(), nil }

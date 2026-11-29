@@ -26,17 +26,14 @@ type pgConn struct {
 
 // RegisterPostgres registriert alle Postgres-Funktionen in der Umgebung
 func RegisterPostgres(env *Env) {
-	_ = env.Set("pg-connect", makeFn(fnPgConnect))
-	_ = env.Set("pg-query", makeCtxFn(fnPgQuery))
-	_ = env.Set("pg-exec", makeCtxFn(fnPgExec))
-	_ = env.Set("pg-close", makeFn(fnPgClose))
+	defPrim(env, "pg-connect", 1, 1, fnPgConnect)
+	defCtxPrim(env, "pg-query", 2, -1, fnPgQuery)
+	defCtxPrim(env, "pg-exec", 2, -1, fnPgExec)
+	defPrim(env, "pg-close", 1, 1, fnPgClose)
 }
 
 // pg-connect: (pg-connect "host=... port=... user=... password=... dbname=...")
 func fnPgConnect(args []*Cell) (*Cell, error) {
-	if len(args) < 1 {
-		return nil, fmt.Errorf("pg-connect: connection string required")
-	}
 
 	connStr := args[0].Val
 	db, err := sql.Open("postgres", connStr)
@@ -55,9 +52,6 @@ func fnPgConnect(args []*Cell) (*Cell, error) {
 // pg-query: (pg-query conn "SELECT * FROM users WHERE id = $1" 42)
 // Gibt eine Liste von Zeilen zurück, jede Zeile ist eine Assoziationsliste
 func fnPgQuery(args []*Cell, ectx evalCtx) (*Cell, error) {
-	if len(args) < 2 {
-		return nil, fmt.Errorf("pg-query: connection and query required")
-	}
 
 	// Extrahiere Connection
 	conn, ok := asPgConn(args[0])
@@ -126,9 +120,6 @@ func fnPgQuery(args []*Cell, ectx evalCtx) (*Cell, error) {
 // pg-exec: (pg-exec conn "INSERT INTO users (name) VALUES ($1)" "Alice")
 // Gibt die Anzahl der betroffenen Zeilen zurück
 func fnPgExec(args []*Cell, ectx evalCtx) (*Cell, error) {
-	if len(args) < 2 {
-		return nil, fmt.Errorf("pg-exec: connection and query required")
-	}
 
 	// Extrahiere Connection
 	conn, ok := asPgConn(args[0])
@@ -180,9 +171,6 @@ func pgErr(ctx context.Context, name string, err error) error {
 
 // pg-close: (pg-close conn)
 func fnPgClose(args []*Cell) (*Cell, error) {
-	if len(args) < 1 {
-		return nil, fmt.Errorf("pg-close: connection required")
-	}
 
 	if obj, ok := ForeignObj(args[0], "pg-connection"); args[0].Type == NIL || ok && obj == nil {
 		return MakeNil(), nil // bereits geschlossen

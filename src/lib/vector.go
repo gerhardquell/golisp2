@@ -29,17 +29,17 @@ type Vector struct {
 }
 
 func RegisterVector(env *Env) {
-  _ = env.Set("make-array",         makeFn(fnMakeArray))
-  _ = env.Set("vector",             makeFn(fnVector))
-  _ = env.Set("aref",               makeFn(fnAref))
-  _ = env.Set("aset",               makeFn(fnAset))
-  _ = env.Set("vector-push-extend", makeFn(fnVectorPushExtend))
-  _ = env.Set("vector-pop",         makeFn(fnVectorPop))
-  _ = env.Set("vectorp",            makeFn(fnVectorp))
-  _ = env.Set("arrayp",             makeFn(fnVectorp)) // nur eindimensional: arrayp = vectorp
-  _ = env.Set("%vector-length",     makeFn(fnVectorLength))
-  _ = env.Set("%vector->list",      makeFn(fnVectorToList))
-  _ = env.Set("%list->vector",      makeFn(fnListToVector))
+  defPrim(env, "make-array", 1, 3, fnMakeArray)
+  defPrim(env, "vector", 0, -1, fnVector)
+  defPrim(env, "aref", 2, 2, fnAref)
+  defPrim(env, "aset", 3, 3, fnAset)
+  defPrim(env, "vector-push-extend", 2, 2, fnVectorPushExtend)
+  defPrim(env, "vector-pop", 1, 1, fnVectorPop)
+  defPrim(env, "vectorp", 1, 1, fnVectorp)
+  defPrim(env, "arrayp", 1, 1, fnVectorp) // nur eindimensional: arrayp = vectorp
+  defPrim(env, "%vector-length", 1, 1, fnVectorLength)
+  defPrim(env, "%vector->list", 1, 1, fnVectorToList)
+  defPrim(env, "%list->vector", 1, 1, fnListToVector)
 }
 
 func makeVector(items []*Cell) *Cell {
@@ -98,9 +98,6 @@ func (d *drucker) vektor(c *Cell, tiefe int) {
 
 // make-array: nur eindimensional; einziges Keyword :initial-element.
 func fnMakeArray(args []*Cell) (*Cell, error) {
-  if len(args) < 1 {
-    return nil, fmt.Errorf("make-array: Größe fehlt")
-  }
   n, err := intArg("make-array", args[0])
   if err != nil {
     return nil, err
@@ -131,9 +128,6 @@ func fnVector(args []*Cell) (*Cell, error) {
 }
 
 func fnAref(args []*Cell) (*Cell, error) {
-  if len(args) != 2 {
-    return nil, fmt.Errorf("aref: 2 Argumente erwartet (vektor index)")
-  }
   v, err := asVector("aref", args[0])
   if err != nil { return nil, err }
   v.mu.RLock()
@@ -145,9 +139,6 @@ func fnAref(args []*Cell) (*Cell, error) {
 
 // aset: (aset v i x) → x, wie Emacs Lisp; Ziel von (setf (aref v i) x).
 func fnAset(args []*Cell) (*Cell, error) {
-  if len(args) != 3 {
-    return nil, fmt.Errorf("aset: 3 Argumente erwartet (vektor index wert)")
-  }
   v, err := asVector("aset", args[0])
   if err != nil { return nil, err }
   v.mu.Lock()
@@ -160,9 +151,6 @@ func fnAset(args []*Cell) (*Cell, error) {
 
 // vector-push-extend: (vector-push-extend x v) → Index des neuen Elements.
 func fnVectorPushExtend(args []*Cell) (*Cell, error) {
-  if len(args) != 2 {
-    return nil, fmt.Errorf("vector-push-extend: 2 Argumente erwartet (wert vektor)")
-  }
   v, err := asVector("vector-push-extend", args[1])
   if err != nil { return nil, err }
   v.mu.Lock()
@@ -173,9 +161,6 @@ func fnVectorPushExtend(args []*Cell) (*Cell, error) {
 
 // vector-pop: (vector-pop v) → letztes Element, entfernt es.
 func fnVectorPop(args []*Cell) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("vector-pop: 1 Argument erwartet (vektor)")
-  }
   v, err := asVector("vector-pop", args[0])
   if err != nil { return nil, err }
   v.mu.Lock()
@@ -191,9 +176,6 @@ func fnVectorPop(args []*Cell) (*Cell, error) {
 }
 
 func fnVectorp(args []*Cell) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("vectorp: 1 Argument erwartet")
-  }
   if args[0] != nil && args[0].Type == VECTOR {
     return cellT, nil
   }
@@ -201,9 +183,6 @@ func fnVectorp(args []*Cell) (*Cell, error) {
 }
 
 func fnVectorLength(args []*Cell) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("%%vector-length: 1 Argument erwartet")
-  }
   v, err := asVector("length", args[0])
   if err != nil { return nil, err }
   v.mu.RLock()
@@ -212,9 +191,6 @@ func fnVectorLength(args []*Cell) (*Cell, error) {
 }
 
 func fnVectorToList(args []*Cell) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("%%vector->list: 1 Argument erwartet")
-  }
   v, err := asVector("coerce", args[0])
   if err != nil { return nil, err }
   v.mu.RLock()
@@ -223,8 +199,5 @@ func fnVectorToList(args []*Cell) (*Cell, error) {
 }
 
 func fnListToVector(args []*Cell) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("%%list->vector: 1 Argument erwartet")
-  }
   return makeVector(CellToSlice(args[0])), nil
 }

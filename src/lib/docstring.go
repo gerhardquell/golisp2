@@ -72,9 +72,6 @@ func extractDocstring(body *Cell) (doc string, found bool, rest *Cell) {
 // wie in CL) — jeder andere doc-type liefert nil, kein Error (CL-konform:
 // unbekannte/ungenutzte doc-types sind kein Fehlerfall).
 func fnDocumentation(args []*Cell) (*Cell, error) {
-  if len(args) != 2 {
-    return nil, fmt.Errorf("documentation: 2 Argumente nötig (symbol doc-type)")
-  }
   if args[0].Type != ATOM {
     return nil, fmt.Errorf("documentation: Symbol erwartet, got %s", args[0])
   }

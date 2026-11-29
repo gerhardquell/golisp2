@@ -19,24 +19,24 @@ import (
 )
 
 func RegisterStringFuncs(env *Env) {
-  _ = env.Set("string-length",   makeFn(fnStringLength))
-  _ = env.Set("string-append",   makeFn(fnStringAppend))
-  _ = env.Set("substring",       makeFn(fnSubstring))
-  _ = env.Set("string-upcase",   makeFn(fnStringUpcase))
-  _ = env.Set("string-downcase", makeFn(fnStringDowncase))
-  _ = env.Set("string->number",  makeFn(fnStringToNumber))
-  _ = env.Set("number->string",  makeFn(fnNumberToString))
-  _ = env.Set("parse-int",       makeFn(fnParseInt))
-  _ = env.Set("parse-float",     makeFn(fnParseFloat))
-  _ = env.Set("string->list",    makeFn(fnStringToList))
-  _ = env.Set("list->string",    makeFn(fnListToString))
-  _ = env.Set("string-replace",  makeFn(fnStringReplace))
-  _ = env.Set("string-trim",     makeFn(fnStringTrim))
-  _ = env.Set("string-contains", makeFn(fnStringContains))
-  _ = env.Set("string-split",    makeFn(fnStringSplit))
-  _ = env.Set("string-join",     makeFn(fnStringJoin))
+  defPrim(env, "string-length", 1, 1, fnStringLength)
+  defPrim(env, "string-append", 0, -1, fnStringAppend)
+  defPrim(env, "substring", 3, 3, fnSubstring)
+  defPrim(env, "string-upcase", 1, 1, fnStringUpcase)
+  defPrim(env, "string-downcase", 1, 1, fnStringDowncase)
+  defPrim(env, "string->number", 1, 1, fnStringToNumber)
+  defPrim(env, "number->string", 1, 1, fnNumberToString)
+  defPrim(env, "parse-int", 1, 1, fnParseInt)
+  defPrim(env, "parse-float", 1, 1, fnParseFloat)
+  defPrim(env, "string->list", 1, 1, fnStringToList)
+  defPrim(env, "list->string", 1, 1, fnListToString)
+  defPrim(env, "string-replace", 3, 3, fnStringReplace)
+  defPrim(env, "string-trim", 1, 1, fnStringTrim)
+  defPrim(env, "string-contains", 2, 2, fnStringContains)
+  defPrim(env, "string-split", 1, 2, fnStringSplit)
+  defPrim(env, "string-join", 2, 2, fnStringJoin)
   for _, c := range stringCompares {
-    _ = env.Set(c.name, makeFn(stringCompareFn(c.name, c.ok)))
+    defPrim(env, c.name, 2, 2, stringCompareFn(c.name, c.ok))
   }
 }
 
@@ -57,9 +57,6 @@ var stringCompares = []struct {
 
 func stringCompareFn(name string, ok func(int) bool) func([]*Cell) (*Cell, error) {
   return func(args []*Cell) (*Cell, error) {
-    if len(args) != 2 {
-      return nil, fmt.Errorf("%s: 2 Argumente nötig", name)
-    }
     for _, a := range args {
       if a == nil || (a.Type != STRING && a.Type != ATOM) {
         return nil, fmt.Errorf("%s: String oder Symbol erwartet, got %s", name, a)
@@ -100,9 +97,6 @@ func runeMismatch(a, b []rune) (int, int) {
 // Mit sep: wörtlich trennen, leere Felder bleiben. Ohne sep: an Whitespace,
 // leere Felder entfallen (wie awk).
 func fnStringSplit(args []*Cell) (*Cell, error) {
-  if len(args) < 1 || len(args) > 2 {
-    return nil, fmt.Errorf("string-split: 1 oder 2 Argumente erwartet (s [sep])")
-  }
   if args[0].Type != STRING {
     return nil, fmt.Errorf("string-split: String erwartet, got %s", args[0])
   }
@@ -125,9 +119,6 @@ func fnStringSplit(args []*Cell) (*Cell, error) {
 // string-join: (string-join liste sep) → String; sep Pflicht — ohne
 // Trenner ist das list->string.
 func fnStringJoin(args []*Cell) (*Cell, error) {
-  if len(args) != 2 {
-    return nil, fmt.Errorf("string-join: 2 Argumente erwartet (liste sep); ohne Trenner: list->string")
-  }
   if args[1].Type != STRING {
     return nil, fmt.Errorf("string-join: Trenner muss String sein, got %s", args[1])
   }
@@ -148,25 +139,16 @@ func fnStringJoin(args []*Cell) (*Cell, error) {
 
 // string-replace: (string-replace str old new) → str mit allen Ersetzungen
 func fnStringReplace(args []*Cell) (*Cell, error) {
-  if len(args) < 3 {
-    return nil, fmt.Errorf("string-replace: 3 Argumente nötig")
-  }
   return MakeStr(strings.ReplaceAll(args[0].Val, args[1].Val, args[2].Val)), nil
 }
 
 // string-trim: (string-trim str) → str ohne führende/abschließende Whitespace
 func fnStringTrim(args []*Cell) (*Cell, error) {
-  if len(args) < 1 {
-    return nil, fmt.Errorf("string-trim: 1 Argument nötig")
-  }
   return MakeStr(strings.TrimSpace(args[0].Val)), nil
 }
 
 // string-contains: (string-contains str sub) → t oder nil
 func fnStringContains(args []*Cell) (*Cell, error) {
-  if len(args) < 2 {
-    return nil, fmt.Errorf("string-contains: 2 Argumente nötig")
-  }
   if strings.Contains(args[0].Val, args[1].Val) {
     return MakeAtom("t"), nil
   }
@@ -195,9 +177,6 @@ func fnStringAppend(args []*Cell) (*Cell, error) {
 }
 
 func fnSubstring(args []*Cell) (*Cell, error) {
-  if len(args) < 3 {
-    return nil, fmt.Errorf("substring: 3 Argumente nötig (string start end)")
-  }
   if args[0].Type != STRING {
     return nil, fmt.Errorf("substring: erstes Argument muss String sein")
   }
@@ -288,9 +267,6 @@ func fnStringToList(args []*Cell) (*Cell, error) {
 
 // list->string: Verkettet Liste von Strings zu einem String
 func fnListToString(args []*Cell) (*Cell, error) {
-  if len(args) < 1 {
-    return nil, fmt.Errorf("list->string: 1 Argument nötig")
-  }
   lst := args[0]
   var sb strings.Builder
   for lst != nil && lst.Type == LIST {

@@ -21,18 +21,18 @@ package lib
 import "fmt"
 
 func RegisterSequence(env *Env) {
-  _ = env.Set("elt",         makeFn(fnElt))
-  _ = env.Set("subseq",      makeFn(fnSubseq))
-  _ = env.Set("copy-seq",    makeFn(fnCopySeq))
-  _ = env.Set("concatenate", makeFn(fnConcatenate))
-  _ = env.Set("map",         makeCtxFn(withFnDesignator(env, 1, fnMap)))
-  _ = env.Set("some",        makeCtxFn(withFnDesignator(env, 0, fnSome)))
+  defPrim(env, "elt", 2, 2, fnElt)
+  defPrim(env, "subseq", 2, 3, fnSubseq)
+  defPrim(env, "copy-seq", 1, 1, fnCopySeq)
+  defPrim(env, "concatenate", 1, -1, fnConcatenate)
+  defCtxPrim(env, "map", 3, -1, withFnDesignator(env, 1, fnMap))
+  defCtxPrim(env, "some", 2, -1, withFnDesignator(env, 0, fnSome))
   for _, name := range []string{"find", "position", "count"} {
-    _ = env.Set(name,         makeCtxFn(seqSearchFn(env, name, false)))
-    _ = env.Set(name + "-if", makeCtxFn(seqSearchFn(env, name + "-if", true)))
+    defCtxPrim(env, name,         2, 6, seqSearchFn(env, name, false))
+    defCtxPrim(env, name + "-if", 2, 4, seqSearchFn(env, name + "-if", true))
   }
-  _ = env.Set("member", makeCtxFn(seqSearchFn(env, "member", false)))
-  _ = env.Set("remove", makeCtxFn(seqSearchFn(env, "remove", false)))
+  defCtxPrim(env, "member", 2, 6, seqSearchFn(env, "member", false))
+  defCtxPrim(env, "remove", 2, 6, seqSearchFn(env, "remove", false))
 }
 
 // seqItems: Elemente einer Liste (properList) oder eine Kopie der
@@ -75,9 +75,6 @@ func seqResultType(name string, c *Cell, allowNil bool) (isVec, isNil bool, err 
 }
 
 func fnElt(args []*Cell) (*Cell, error) {
-  if len(args) != 2 {
-    return nil, fmt.Errorf("elt: 2 Argumente erwartet (sequenz index)")
-  }
   items, _, err := seqItems("elt", args[0])
   if err != nil {
     return nil, err
@@ -90,9 +87,6 @@ func fnElt(args []*Cell) (*Cell, error) {
 }
 
 func fnSubseq(args []*Cell) (*Cell, error) {
-  if len(args) < 2 || len(args) > 3 {
-    return nil, fmt.Errorf("subseq: 2 oder 3 Argumente erwartet (sequenz start [end])")
-  }
   items, isVec, err := seqItems("subseq", args[0])
   if err != nil {
     return nil, err
@@ -114,9 +108,6 @@ func fnSubseq(args []*Cell) (*Cell, error) {
 }
 
 func fnCopySeq(args []*Cell) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("copy-seq: 1 Argument erwartet")
-  }
   items, isVec, err := seqItems("copy-seq", args[0])
   if err != nil {
     return nil, err
@@ -125,9 +116,6 @@ func fnCopySeq(args []*Cell) (*Cell, error) {
 }
 
 func fnConcatenate(args []*Cell) (*Cell, error) {
-  if len(args) < 1 {
-    return nil, fmt.Errorf("concatenate: Ergebnistyp fehlt")
-  }
   isVec, _, err := seqResultType("concatenate", args[0], false)
   if err != nil {
     return nil, err
@@ -172,9 +160,6 @@ func seqRow(cols [][]*Cell, i int) []*Cell {
 }
 
 func fnMap(args []*Cell, ectx evalCtx) (*Cell, error) {
-  if len(args) < 2 {
-    return nil, fmt.Errorf("map: mindestens 3 Argumente nötig (typ f sequenz…)")
-  }
   isVec, isNil, err := seqResultType("map", args[0], true)
   if err != nil {
     return nil, err
@@ -198,9 +183,6 @@ func fnMap(args []*Cell, ectx evalCtx) (*Cell, error) {
 }
 
 func fnSome(args []*Cell, ectx evalCtx) (*Cell, error) {
-  if len(args) < 2 {
-    return nil, fmt.Errorf("some: mindestens 2 Argumente nötig (p sequenz…)")
-  }
   cols, n, err := seqColumns("some", args[1:])
   if err != nil {
     return nil, err
@@ -223,9 +205,6 @@ func fnSome(args []*Cell, ectx evalCtx) (*Cell, error) {
 // withFnDesignator). :key nil heißt wie in CL: kein Schlüssel.
 func seqSearchFn(env *Env, name string, isIf bool) ctxFn {
   return func(args []*Cell, ectx evalCtx) (*Cell, error) {
-    if len(args) < 2 {
-      return nil, fmt.Errorf("%s: mindestens 2 Argumente nötig", name)
-    }
     if name == "member" && args[1].Type == VECTOR {
       return nil, fmt.Errorf("member: Liste erwartet, got %s", args[1])
     }

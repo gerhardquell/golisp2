@@ -26,14 +26,13 @@ import (
 
 // RegisterSysinfo hängt argv/getenv/environ ins Environment ein.
 func RegisterSysinfo(env *Env) {
-  _ = env.Set("argv",    makeFn(fnArgv))
-  _ = env.Set("getenv",  makeFn(fnGetenv))
-  _ = env.Set("environ", makeFn(fnEnviron))
+  defPrim(env, "argv", 0, 0, fnArgv)
+  defPrim(env, "getenv", 1, 1, fnGetenv)
+  defPrim(env, "environ", 0, 0, fnEnviron)
 }
 
 // argv: (argv) → Liste der Kommandozeilen-Strings
 func fnArgv(args []*Cell) (*Cell, error) {
-  if len(args) != 0 { return nil, fmt.Errorf("argv: keine Argumente erwartet") }
   cells := make([]*Cell, len(os.Args))
   for i, a := range os.Args { cells[i] = MakeStr(a) }
   return SliceToCell(cells), nil
@@ -41,7 +40,6 @@ func fnArgv(args []*Cell) (*Cell, error) {
 
 // getenv: (getenv "NAME") → Wert oder () wenn nicht gesetzt
 func fnGetenv(args []*Cell) (*Cell, error) {
-  if len(args) != 1 { return nil, fmt.Errorf("getenv: 1 Argument nötig") }
   if args[0].Type != STRING { return nil, fmt.Errorf("getenv: String erwartet") }
   v, ok := os.LookupEnv(args[0].Val)
   if !ok { return MakeNil(), nil }
@@ -50,7 +48,6 @@ func fnGetenv(args []*Cell) (*Cell, error) {
 
 // environ: (environ) → Alist aller Environment-Variablen
 func fnEnviron(args []*Cell) (*Cell, error) {
-  if len(args) != 0 { return nil, fmt.Errorf("environ: keine Argumente erwartet") }
   var pairs []*Cell
   for _, kv := range os.Environ() {
     name, val, _ := strings.Cut(kv, "=")

@@ -13,7 +13,6 @@
 package lib
 
 import (
-  "fmt"
   "sync"
 )
 
@@ -80,9 +79,6 @@ func kindOf(c *Cell) string {
 // redef-log: (redef-log) → Liste der Events, aelteste zuerst.
 // Jedes Event: (name old-kind new-kind old-file old-line new-file new-line action)
 func fnRedefLog(args []*Cell) (*Cell, error) {
-  if len(args) != 0 {
-    return nil, fmt.Errorf("redef-log: Syntax: (redef-log)")
-  }
   events := RedefLog()
   cells := make([]*Cell, 0, len(events))
   for _, e := range events {
@@ -102,9 +98,6 @@ func fnRedefLog(args []*Cell) (*Cell, error) {
 
 // redef-log-clear: (redef-log-clear) → leert das Log, liefert nil.
 func fnRedefLogClear(args []*Cell) (*Cell, error) {
-  if len(args) != 0 {
-    return nil, fmt.Errorf("redef-log-clear: Syntax: (redef-log-clear)")
-  }
   ClearRedefLog()
   return MakeNil(), nil
 }

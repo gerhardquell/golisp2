@@ -65,9 +65,6 @@ func RemoveDefinition(name string) {
 // zu load (resolvePath + filepath.Abs), damit relative Angaben matchen.
 // Leere Liste, wenn die Datei nichts definiert hat.
 func fnDefinedIn(args []*Cell) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("defined-in: 1 Argument nötig")
-  }
   if args[0].Type != STRING {
     return nil, fmt.Errorf("defined-in: String erwartet")
   }

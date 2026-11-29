@@ -414,7 +414,7 @@ func TestDynGoroutineHTTPHandlerOhneBindung(t *testing.T) {
     t.Fatalf("http-upload: %v", err)
   }
   url := "http://127.0.0.1:" + strconv.Itoa(ws.port) + "/up"
-  _ = env.Set("dv5-post", makeFn(func([]*Cell) (*Cell, error) {
+  _ = env.Set("dv5-post", anonFn(func([]*Cell) (*Cell, error) {
     body, ct := multipartBody(t, "file", "a.txt", "x")
     resp, err := http.Post(url, ct, body)
     if err != nil {

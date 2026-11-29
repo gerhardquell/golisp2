@@ -174,7 +174,9 @@ func TestHTTPUploadErrors(t *testing.T) {
   }
   for _, tc := range cases {
     t.Run(tc.name, func(t *testing.T) {
-      if _, err := fnHTTPUpload(tc.args); err == nil {
+      // über die Registrierung: die Anzahl prüft die Hülle
+      fn, _ := env.Get("http-upload")
+      if _, err := apply(fn, tc.args); err == nil {
         t.Fatalf("%s: erwartet Fehler, bekam keinen", tc.name)
       }
     })

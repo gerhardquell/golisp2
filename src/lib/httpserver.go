@@ -49,13 +49,13 @@ type WebServer struct {
 
 // RegisterHTTPFuncs registriert die HTTP-Primitiven der Web-Bridge.
 func RegisterHTTPFuncs(env *Env) {
-  _ = env.Set("http-serve",   makeFn(func(args []*Cell) (*Cell, error) { return fnHTTPServe(env, args) }))
-  _ = env.Set("http-static",  makeFn(fnHTTPStatic))
-  _ = env.Set("http-upload",  makeFn(fnHTTPUpload))
-  _ = env.Set("http-port",    makeFn(fnHTTPPort))
-  _ = env.Set("http-wait",    makeFn(fnHTTPWait))
-  _ = env.Set("http-stop",    makeFn(fnHTTPStop))
-  _ = env.Set("browser-open", makeFn(fnBrowserOpen))
+  defPrim(env, "http-serve", 1, 5, func(args []*Cell) (*Cell, error) { return fnHTTPServe(env, args) })
+  defPrim(env, "http-static", 3, 3, fnHTTPStatic)
+  defPrim(env, "http-upload", 3, 3, fnHTTPUpload)
+  defPrim(env, "http-port", 1, 1, fnHTTPPort)
+  defPrim(env, "http-wait", 1, 3, fnHTTPWait)
+  defPrim(env, "http-stop", 1, 1, fnHTTPStop)
+  defPrim(env, "browser-open", 1, 1, fnBrowserOpen)
 }
 
 // asServer prueft, ob c ein gueltiges Server-Objekt ist.
@@ -149,9 +149,6 @@ func fnHTTPServe(env *Env, args []*Cell) (*Cell, error) {
 // bei jeder Antwort der Route (auch 304/404); Go-eigene Header wie
 // Content-Type/Last-Modified bleiben, sofern nicht gleichnamig überschrieben.
 func fnHTTPStatic(args []*Cell) (*Cell, error) {
-  if len(args) < 3 {
-    return nil, fmt.Errorf("http-static: 3 Argumente (srv urlpath dir) nötig")
-  }
   ws, err := asServer("http-static", args[0])
   if err != nil {
     return nil, err
@@ -204,9 +201,6 @@ const maxUploadBytes = 32 << 20 // 32 MB
 // ist das Formular ungueltig, antwortet er mit einem Fehlercode und dem
 // Fehlertext, ohne weitere Dateien zu verarbeiten.
 func fnHTTPUpload(args []*Cell) (*Cell, error) {
-  if len(args) < 3 {
-    return nil, fmt.Errorf("http-upload: 3 Argumente (srv urlpath handler) nötig")
-  }
   ws, err := asServer("http-upload", args[0])
   if err != nil {
     return nil, err
@@ -361,9 +355,6 @@ func pathHasSymlink(root, clean string) bool {
 
 // http-port: (http-port srv) → tatsaechlicher Port (NUMBER).
 func fnHTTPPort(args []*Cell) (*Cell, error) {
-  if len(args) < 1 {
-    return nil, fmt.Errorf("http-port: 1 Argument nötig")
-  }
   ws, err := asServer("http-port", args[0])
   if err != nil {
     return nil, err
@@ -380,9 +371,6 @@ func fnHTTPPort(args []*Cell) (*Cell, error) {
 // Shutdown-Signal des ganzen Prozesses schlucken, bis systemd nach
 // TimeoutStopSec hart mit SIGKILL nachhilft.
 func fnHTTPWait(args []*Cell) (*Cell, error) {
-  if len(args) < 1 {
-    return nil, fmt.Errorf("http-wait: 1 Argument nötig")
-  }
   ws, err := asServer("http-wait", args[0])
   if err != nil {
     return nil, err
@@ -430,9 +418,6 @@ func fnHTTPWait(args []*Cell) (*Cell, error) {
 
 // http-stop: (http-stop srv) → t. Graceful Shutdown (2 s), idempotent.
 func fnHTTPStop(args []*Cell) (*Cell, error) {
-  if len(args) < 1 {
-    return nil, fmt.Errorf("http-stop: 1 Argument nötig")
-  }
   ws, err := asServer("http-stop", args[0])
   if err != nil {
     return nil, err

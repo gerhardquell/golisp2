@@ -36,16 +36,13 @@ import (
 func RegisterFormat(env *Env) {
   // env gefangen statt global: ~/fun/ sucht im eigenen Root-Env — sonst
   // sähe eine Sandbox das zuletzt gebaute BaseEnv (sandbox.go).
-  _ = env.Set("format", makeCtxFn(func(args []*Cell, ectx evalCtx) (*Cell, error) {
+  defCtxPrim(env, "format", 2, -1, func(args []*Cell, ectx evalCtx) (*Cell, error) {
     return fnFormat(env, args, ectx)
-  }))
+  })
 }
 
 // fnFormat: (format dest control . args). env: Root-Env für ~/fun/.
 func fnFormat(env *Env, args []*Cell, ectx evalCtx) (*Cell, error) {
-  if len(args) < 2 {
-    return nil, fmt.Errorf("format: min. 2 Argumente (dest control . args)")
-  }
   dest := args[0]
   if dest.Type != STRING && dest.Type != NIL &&
      !(dest.Type == ATOM && dest.Val == "t") {

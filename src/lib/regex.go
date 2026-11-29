@@ -22,18 +22,15 @@ import (
 )
 
 func RegisterRegex(env *Env) {
-  _ = env.Set("regex-match",    makeFn(fnRegexMatch))
-  _ = env.Set("regex-find",     makeFn(fnRegexFind))
-  _ = env.Set("regex-find-all", makeFn(fnRegexFindAll))
-  _ = env.Set("regex-replace",  makeFn(fnRegexReplace))
-  _ = env.Set("regex-split",    makeFn(fnRegexSplit))
+  defPrim(env, "regex-match", 2, 2, fnRegexMatch)
+  defPrim(env, "regex-find", 2, 2, fnRegexFind)
+  defPrim(env, "regex-find-all", 2, 2, fnRegexFindAll)
+  defPrim(env, "regex-replace", 3, 3, fnRegexReplace)
+  defPrim(env, "regex-split", 2, 2, fnRegexSplit)
 }
 
-// regexArgs prüft (re s …) mit n String-Argumenten und kompiliert re.
-func regexArgs(name string, args []*Cell, n int) (*regexp.Regexp, error) {
-  if len(args) != n {
-    return nil, fmt.Errorf("%s: %d Argumente erwartet", name, n)
-  }
+// regexArgs prüft, dass alle Argumente Strings sind, und kompiliert re.
+func regexArgs(name string, args []*Cell) (*regexp.Regexp, error) {
   for _, a := range args {
     if a.Type != STRING {
       return nil, fmt.Errorf("%s: String erwartet, got %s", name, a)
@@ -55,7 +52,7 @@ func stringsToCell(parts []string) *Cell {
 }
 
 func fnRegexMatch(args []*Cell) (*Cell, error) {
-  re, err := regexArgs("regex-match", args, 2)
+  re, err := regexArgs("regex-match", args)
   if err != nil { return nil, err }
   if re.MatchString(args[1].Val) { return cellT, nil }
   return MakeNil(), nil
@@ -64,7 +61,7 @@ func fnRegexMatch(args []*Cell) (*Cell, error) {
 // regex-find: Gruppen ohne Treffer sind () — nicht "", sonst wäre
 // "Gruppe leer" von "Gruppe nicht beteiligt" nicht unterscheidbar.
 func fnRegexFind(args []*Cell) (*Cell, error) {
-  re, err := regexArgs("regex-find", args, 2)
+  re, err := regexArgs("regex-find", args)
   if err != nil { return nil, err }
   s := args[1].Val
   idx := re.FindStringSubmatchIndex(s)
@@ -83,19 +80,19 @@ func fnRegexFind(args []*Cell) (*Cell, error) {
 }
 
 func fnRegexFindAll(args []*Cell) (*Cell, error) {
-  re, err := regexArgs("regex-find-all", args, 2)
+  re, err := regexArgs("regex-find-all", args)
   if err != nil { return nil, err }
   return stringsToCell(re.FindAllString(args[1].Val, -1)), nil
 }
 
 func fnRegexReplace(args []*Cell) (*Cell, error) {
-  re, err := regexArgs("regex-replace", args, 3)
+  re, err := regexArgs("regex-replace", args)
   if err != nil { return nil, err }
   return MakeStr(re.ReplaceAllString(args[1].Val, args[2].Val)), nil
 }
 
 func fnRegexSplit(args []*Cell) (*Cell, error) {
-  re, err := regexArgs("regex-split", args, 2)
+  re, err := regexArgs("regex-split", args)
   if err != nil { return nil, err }
   return stringsToCell(re.Split(args[1].Val, -1)), nil
 }

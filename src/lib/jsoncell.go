@@ -36,8 +36,8 @@ const jsonMaxDepth = 64
 
 // RegisterJSON hängt json-parse und json-encode ins Environment ein.
 func RegisterJSON(env *Env) {
-  _ = env.Set("json-parse",  makeFn(fnJSONParse))
-  _ = env.Set("json-encode", makeFn(fnJSONEncode))
+  defPrim(env, "json-parse", 1, 1, fnJSONParse)
+  defPrim(env, "json-encode", 1, 1, fnJSONEncode)
 }
 
 // json-parse: (json-parse "text") → Cell
@@ -54,9 +54,6 @@ func fnJSONParse(args []*Cell) (*Cell, error) {
 
 // json-encode: (json-encode wert) → kompakter JSON-String
 func fnJSONEncode(args []*Cell) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("json-encode: 1 Argument erwartet")
-  }
   js, err := CellToJSON(Primary(args[0]))
   if err != nil {
     return nil, fmt.Errorf("json-encode: %v", err)

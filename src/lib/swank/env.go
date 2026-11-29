@@ -33,58 +33,49 @@ func RegisterSwankEnv(env *lib.Env, send func(*lib.Cell) error) {
   lib.SetOutputWriter(toEmacs)
   lib.SetErrorWriter(toEmacs)
 
-  _ = env.Set("swank-send-event", makeFn(func(args []*lib.Cell) (*lib.Cell, error) {
-    if len(args) < 1 {
-      return nil, fmt.Errorf("swank-send-event: 1 Argument nötig")
-    }
+  lib.DefPrim(env, "swank-send-event", 1, 1, func(args []*lib.Cell) (*lib.Cell, error) {
     if err := send(args[0]); err != nil {
       return nil, fmt.Errorf("swank-send-event: %w", err)
     }
     return lib.MakeNil(), nil
-  }))
+  })
 
-  _ = env.Set("swank-print", makeFn(func(args []*lib.Cell) (*lib.Cell, error) {
+  lib.DefPrim(env, "swank-print", 0, -1, func(args []*lib.Cell) (*lib.Cell, error) {
     return swankPrint(args, send, false)
-  }))
+  })
 
-  _ = env.Set("swank-println", makeFn(func(args []*lib.Cell) (*lib.Cell, error) {
+  lib.DefPrim(env, "swank-println", 0, -1, func(args []*lib.Cell) (*lib.Cell, error) {
     return swankPrint(args, send, true)
-  }))
+  })
 
-  _ = env.Set("swank--value-string", makeFn(func(args []*lib.Cell) (*lib.Cell, error) {
-    if len(args) < 1 {
-      return nil, fmt.Errorf("swank--value-string: 1 Argument nötig")
-    }
+  lib.DefPrim(env, "swank--value-string", 1, 1, func(args []*lib.Cell) (*lib.Cell, error) {
     return lib.MakeStr(args[0].String()), nil
-  }))
+  })
 
   // swank--read-all: String -> Liste aller gelesenen Formen. Für
   // listener-eval mit mehreren Formen pro Eingabeblock.
-  _ = env.Set("swank--read-all", makeFn(func(args []*lib.Cell) (*lib.Cell, error) {
-    if len(args) < 1 {
-      return nil, fmt.Errorf("swank--read-all: 1 Argument nötig")
-    }
+  lib.DefPrim(env, "swank--read-all", 1, 1, func(args []*lib.Cell) (*lib.Cell, error) {
     if args[0].Type != lib.STRING {
       return nil, fmt.Errorf("swank--read-all: String erwartet")
     }
     return lib.ReadAll(args[0].Val)
-  }))
+  })
 
   // swank--symbols: Liste aller Symbolnamen im Env (inkl. äußere Scopes).
   // Für swank:simple-completions (Tab-Completion).
-  _ = env.Set("swank--symbols", makeFn(func(args []*lib.Cell) (*lib.Cell, error) {
+  lib.DefPrim(env, "swank--symbols", 0, 0, func(args []*lib.Cell) (*lib.Cell, error) {
     names := env.Symbols()
     cells := make([]*lib.Cell, len(names))
     for i, n := range names {
       cells[i] = lib.MakeStr(n)
     }
     return lib.SliceToCell(cells), nil
-  }))
+  })
 
   // swank--arglist: (name) -> "(name p1 p2 ...)" oder NIL.
   // Nutzt Lambda-Struktur (Type:LAMBDA) bzw. Macro (Type:MACRO),
   // deren Car die Parameterliste. Built-in FUNC hat keine Arglist -> NIL.
-  _ = env.Set("swank--arglist", makeFn(func(args []*lib.Cell) (*lib.Cell, error) {
+  lib.DefPrim(env, "swank--arglist", 1, 1, func(args []*lib.Cell) (*lib.Cell, error) {
     if len(args) < 1 {
       return lib.MakeNil(), nil
     }
@@ -113,12 +104,12 @@ func RegisterSwankEnv(env *lib.Env, send func(*lib.Cell) error) {
     }
     b.WriteString(")")
     return lib.MakeStr(b.String()), nil
-  }))
+  })
 
   // swank--find-definition: (name) -> ("file" . line) | NIL.
   // Map-Lookup in lib.LookupDefinition (defun/defmacro/define registriert).
   // NIL wenn Datei leer (REPL-defined) oder nicht registriert.
-  _ = env.Set("swank--find-definition", makeFn(func(args []*lib.Cell) (*lib.Cell, error) {
+  lib.DefPrim(env, "swank--find-definition", 1, 1, func(args []*lib.Cell) (*lib.Cell, error) {
     if len(args) < 1 {
       return lib.MakeNil(), nil
     }
@@ -127,11 +118,11 @@ func RegisterSwankEnv(env *lib.Env, send func(*lib.Cell) error) {
       return lib.MakeNil(), nil
     }
     return lib.Cons(lib.MakeStr(loc.File), lib.MakeInt(int64(loc.Line))), nil
-  }))
+  })
 
   // swank--definition-kind: (name) -> "lambda" | "macro" | "builtin" | "unbound".
   // Lambda = Type:LAMBDA; Macro = Type:MACRO; sonst builtin/unbound.
-  _ = env.Set("swank--definition-kind", makeFn(func(args []*lib.Cell) (*lib.Cell, error) {
+  lib.DefPrim(env, "swank--definition-kind", 1, 1, func(args []*lib.Cell) (*lib.Cell, error) {
     if len(args) < 1 {
       return lib.MakeStr("unbound"), nil
     }
@@ -149,11 +140,11 @@ func RegisterSwankEnv(env *lib.Env, send func(*lib.Cell) error) {
     default:
       return lib.MakeStr("unbound"), nil
     }
-  }))
+  })
 
   // swank--definition-cell: (name) -> Lambda/Macro-Cell | NIL.
   // Für swank--reconstruct-definition (REPL-Snippet).
-  _ = env.Set("swank--definition-cell", makeFn(func(args []*lib.Cell) (*lib.Cell, error) {
+  lib.DefPrim(env, "swank--definition-cell", 1, 1, func(args []*lib.Cell) (*lib.Cell, error) {
     if len(args) < 1 {
       return lib.MakeNil(), nil
     }
@@ -165,11 +156,7 @@ func RegisterSwankEnv(env *lib.Env, send func(*lib.Cell) error) {
       return cell, nil
     }
     return lib.MakeNil(), nil
-  }))
-}
-
-func makeFn(f func([]*lib.Cell) (*lib.Cell, error)) *lib.Cell {
-  return &lib.Cell{Type: lib.FUNC, Fn: f}
+  })
 }
 
 func swankPrint(args []*lib.Cell, send func(*lib.Cell) error, newline bool) (*lib.Cell, error) {

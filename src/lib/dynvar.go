@@ -208,8 +208,8 @@ func checkLambdaList(who string, params *Cell, nested bool) error {
 }
 
 func RegisterDynvar(env *Env) {
-  _ = env.Set("%check-special", makeFn(fnCheckSpecial))
-  _ = env.Set("%declare-special", makeFn(fnDeclareSpecial))
+  defPrim(env, "%check-special", 2, 2, fnCheckSpecial)
+  defPrim(env, "%declare-special", 1, 1, fnDeclareSpecial)
 }
 
 // checkSpecialName: darf sym special werden? Ein Name ohne *…* wäre ein
@@ -246,9 +246,6 @@ func fnCheckSpecial(args []*Cell) (*Cell, error) {
 // (%declare-special 'name) — markiert name; von defvar/defparameter erst
 // nach erfolgreichem %defglobal (Spec §3.1).
 func fnDeclareSpecial(args []*Cell) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("%%declare-special: 1 Argument nötig, got %d", len(args))
-  }
   if err := checkSpecialName("%declare-special", args[0]); err != nil {
     return nil, err
   }

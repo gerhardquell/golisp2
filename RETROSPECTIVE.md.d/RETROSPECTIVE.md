@@ -1,5 +1,32 @@
 # Retrospektive golisp2
 
+## 2026-11-29 (Abend) — Stellenzahl der Primitiven (0.39.0), mapcar mehrlistig (0.39.1)
+
+**Ergebnis:**
+- **0.39.0:** Go-Primitiven lehnen eine falsche Argumentanzahl laut ab.
+  - Registrierung nur noch über `defPrim(env, name, min, max, f)` bzw. `defCtxPrim`. Ein Test über alle Bindungen von `BaseEnv` braucht keine Liste von Hand.
+  - 152 innere Längenprüfungen sind entfernt, `not` ist korrigiert, Fib wird 1,7–2 % langsamer.
+  - Die fremden Suiten (golisp2-lernen, nexora, rag-medizin) zeigen keine neuen Fehler.
+- **0.39.1:** `mapcar` nimmt mehrere Listen wie CL, „zu wenige Werte“, Cheatsheet-Beispiel zu `error` korrigiert.
+- **Advocatus:** Das Modell liefert jetzt Suchphrasen für kh, es gibt einen Projektfilter und `max_tokens` 12000.
+
+**Was gut lief**
+- **Der Advocatus hat die Spec geschärft, nicht nur gekippt.**
+  - Runde 2 hat einen Textsuche-Test als falsche Sicherheit entlarvt, denn `f := makeFn(…)` hätte ihn umgangen.
+  - Runde 3 hat die doppelten Längenprüfungen als Duplikat benannt.
+  - Ein Sachfehler des Advocatus („die innere Prüfung greift zuerst“) fiel beim Gegenlesen auf. Der Kern des Einwands stimmte trotzdem.
+- **Den Compiler als Wächter nutzen.** Das Umbenennen von `makeFn` → `anonFn` macht vergessene Stellenzahlen unmöglich und braucht keine Liste von Hand.
+- **Ursachen statt Symptome.** Die leere Einwandliste ging auf das Token-Limit von 4096 zurück, das der Thinking-Anteil ganz aufbrauchte. Das kh-Rauschen kam daher, dass der Crawler den Worktree mitgelesen hat (jetzt mit `.khignore` gesperrt).
+
+**Was schief lief / Lehren**
+- **Worktrees unter dem Repo landen in kh.** `.claude/worktrees/` hat die Projektspalte der golisp2-Retros überschrieben. Neue Ablageorte für Kopien des Repos sofort mit `.khignore` sperren.
+- **Die Hybridsuche von kh ignoriert `--projekt` teilweise.** Der Fehler liegt im kh-Repo und ist offen.
+- **Installieren braucht sudo.** `/usr/local/sbin/golisp2` lässt sich aus der Session nicht beschreiben, deshalb geht es nur über ein Terminal für Gerhard.
+
+**Offen**
+- Der kh-Fehler mit `--projekt` in der Hybridsuche.
+- `pool-map` nimmt nur eine Liste, `ki-referenz` erwähnt mehrere Listen bei `mapcar` noch nicht.
+
 ## 2026-11-29 — Advocatus diaboli, WASM-Machbarkeit (abgelegt)
 
 **Ergebnis:**

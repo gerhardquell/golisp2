@@ -43,10 +43,10 @@ import (
 
 // RegisterCFormat hängt die printf/sscanf-Familie ins Environment ein.
 func RegisterCFormat(env *Env) {
-  _ = env.Set("printf",  makeFn(fnPrintf))
-  _ = env.Set("sprintf", makeFn(fnSprintf))
-  _ = env.Set("fprintf", makeFn(fnFprintf))
-  _ = env.Set("sscanf",  makeFn(fnSscanf))
+  defPrim(env, "printf", 1, -1, fnPrintf)
+  defPrim(env, "sprintf", 1, -1, fnSprintf)
+  defPrim(env, "fprintf", 2, -1, fnFprintf)
+  defPrim(env, "sscanf", 2, 2, fnSscanf)
 }
 
 // ---- Übersetzer C-Format → CL-Format ----
@@ -228,7 +228,6 @@ func cformatString(cfmt string, args []*Cell) (string, error) {
 
 // printf: (printf fmt . args) → auf stdout
 func fnPrintf(args []*Cell) (*Cell, error) {
-  if len(args) < 1 { return nil, fmt.Errorf("printf: mindestens 1 Argument (fmt)") }
   if args[0].Type != STRING { return nil, fmt.Errorf("printf: fmt muss String sein") }
   s, err := cformatString(args[0].Val, args[1:])
   if err != nil { return nil, fmt.Errorf("printf: %v", err) }
@@ -238,7 +237,6 @@ func fnPrintf(args []*Cell) (*Cell, error) {
 
 // sprintf: (sprintf fmt . args) → Ergebnis-String
 func fnSprintf(args []*Cell) (*Cell, error) {
-  if len(args) < 1 { return nil, fmt.Errorf("sprintf: mindestens 1 Argument (fmt)") }
   if args[0].Type != STRING { return nil, fmt.Errorf("sprintf: fmt muss String sein") }
   s, err := cformatString(args[0].Val, args[1:])
   if err != nil { return nil, fmt.Errorf("sprintf: %v", err) }
@@ -248,7 +246,6 @@ func fnSprintf(args []*Cell) (*Cell, error) {
 // fprintf: (fprintf ziel fmt . args) — ziel: "sys-stdout"/"sys-stderr"
 // oder Dateiname (append-Semantik, C FILE* am Dateiende).
 func fnFprintf(args []*Cell) (*Cell, error) {
-  if len(args) < 2 { return nil, fmt.Errorf("fprintf: mindestens 2 Argumente (ziel fmt)") }
   if args[0].Type != STRING { return nil, fmt.Errorf("fprintf: ziel muss String sein") }
   if args[1].Type != STRING { return nil, fmt.Errorf("fprintf: fmt muss String sein") }
   dest := args[0].Val
@@ -275,7 +272,6 @@ func fnFprintf(args []*Cell) (*Cell, error) {
 // %% (literal %). Whitespace im Format matcht beliebig viel Whitespace
 // (auch keinen). Literale müssen exakt matchen.
 func fnSscanf(args []*Cell) (*Cell, error) {
-  if len(args) != 2 { return nil, fmt.Errorf("sscanf: 2 Argumente (str fmt)") }
   if args[0].Type != STRING || args[1].Type != STRING {
     return nil, fmt.Errorf("sscanf: str und fmt müssen Strings sein")
   }

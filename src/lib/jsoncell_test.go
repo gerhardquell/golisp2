@@ -130,7 +130,7 @@ func TestCellToJSONLispSeite(t *testing.T) {
     {"dotted Alist", List(Cons(MakeStr("a"), MakeNum(1)))},
     {"Zahl-Key", ht(MakeNum(1), MakeNum(2))},
     {"Key-Kollision", ht(MakeStr("a"), MakeNum(1), MakeAtom("a"), MakeNum(2))},
-    {"Funktion", makeFn(fnNow)},
+    {"Funktion", anonFn(fnNow)},
   }
   for _, tc := range bad {
     if out, err := CellToJSON(tc.c); err == nil {

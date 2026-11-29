@@ -525,7 +525,7 @@ func resolveFn(env *Env, fn *Cell) *Cell {
   if err != nil {
     // funcall/apply/mapcar 'x in einer Sandbox: Sperrmeldung statt "keine Funktion"
     if serr := sandboxSperre(root, fn.Val); serr != nil {
-      return makeFn(func([]*Cell) (*Cell, error) { return nil, serr })
+      return anonFn(func([]*Cell) (*Cell, error) { return nil, serr })
     }
   }
   return fn
@@ -546,12 +546,13 @@ func withFnDesignator(env *Env, i int, f ctxFn) ctxFn {
 }
 
 // ctxFn: Fassung einer Primitive mit Rückruf, die den evalCtx des Aufrufers
-// bekommt (dynamische Bindungen, Spec §4). makeCtxFn legt sie im Env-Feld
-// der FUNC-Cell ab — wie gaHandle/Vector/FOREIGN, Cell und Cell.Fn bleiben
-// unverändert; Fn ist dieselbe Logik ohne Bindungen.
+// bekommt (dynamische Bindungen, Spec §4). Die Fassung liegt im Env-Feld
+// der FUNC-Cell — wie gaHandle/Vector/FOREIGN, Cell und Cell.Fn bleiben
+// unverändert; Fn ist dieselbe Logik ohne Bindungen. Registriert wird mit
+// defCtxPrim (stellenzahl.go), anonCtxFn nur für Laufzeit-Funktionen.
 type ctxFn func(args []*Cell, ectx evalCtx) (*Cell, error)
 
-func makeCtxFn(f ctxFn) *Cell {
+func anonCtxFn(f ctxFn) *Cell {
   return &Cell{Type: FUNC, Env: f, Fn: func(args []*Cell) (*Cell, error) {
     return f(args, evalCtx{})
   }}
@@ -564,7 +565,11 @@ func makeCtxFn(f ctxFn) *Cell {
 // apply. Ohne Hauptdatei-Zustand: defmain im Callback bleibt wirkungslos
 // wie bisher.
 func callFuncCtx(fn *Cell, args []*Cell, ectx evalCtx) (*Cell, error) {
-  if f, ok := fn.Env.(ctxFn); ok {
+  f, ok := fn.Env.(ctxFn)
+  if s, ist := fn.Env.(*primStellen); ist {
+    f, ok = s.ctx, s.ctx != nil
+  }
+  if ok {
     return f(args, evalCtx{run: ectx.withoutScript().run, dyn: ectx.dyn})
   }
   return fn.Fn(args)

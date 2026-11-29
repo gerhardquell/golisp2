@@ -12,22 +12,17 @@
 
 package lib
 
-import "fmt"
-
 func RegisterCellType(env *Env) {
-  _ = env.Set("%cell-type", makeFn(fnCellType))
-  _ = env.Set("integerp", makeFn(numKindP("integerp", NumInt)))
-  _ = env.Set("floatp", makeFn(numKindP("floatp", NumFloat)))
-  _ = env.Set("float", makeFn(fnFloat))
+  defPrim(env, "%cell-type", 1, 1, fnCellType)
+  defPrim(env, "integerp", 1, 1, numKindP("integerp", NumInt))
+  defPrim(env, "floatp", 1, 1, numKindP("floatp", NumFloat))
+  defPrim(env, "float", 1, 1, fnFloat)
 }
 
 // integerp/floatp: t nur für eine Zahl dieser Zahlart (auch für
 // %number-type in types.lisp).
 func numKindP(name string, kind NumKind) func([]*Cell) (*Cell, error) {
   return func(args []*Cell) (*Cell, error) {
-    if len(args) != 1 {
-      return nil, fmt.Errorf("%s: 1 Argument nötig", name)
-    }
     if args[0].Type == NUMBER && args[0].NumKind == kind {
       return cellT, nil
     }
@@ -37,9 +32,6 @@ func numKindP(name string, kind NumKind) func([]*Cell) (*Cell, error) {
 
 // float: (float x) → x als Float (Ganzzahl über 2^53 wird gerundet).
 func fnFloat(args []*Cell) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("float: 1 Argument nötig")
-  }
   if err := checkNumbers("float", args); err != nil {
     return nil, err
   }
@@ -50,9 +42,6 @@ func fnFloat(args []*Cell) (*Cell, error) {
 }
 
 func fnCellType(args []*Cell) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("%%cell-type: 1 Argument nötig")
-  }
   return MakeAtom(cellTypeName(args[0])), nil
 }
 

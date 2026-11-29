@@ -13,31 +13,26 @@
 package lib
 
 import (
-  "fmt"
   "os"
   "os/exec"
 )
 
 // RegisterShellCmd fügt system, file-stat, shell-assoc und symbol->string in env ein
 func RegisterShellCmd(env *Env) {
-  _ = env.Set("system",        makeFn(fnSystem))
-  _ = env.Set("file-stat",     makeFn(fnFileStat))
-  _ = env.Set("shell-assoc",   makeFn(fnAssoc))
-  _ = env.Set("symbol->string", makeFn(fnSymbolToString))
+  defPrim(env, "system", 1, 1, fnSystem)
+  defPrim(env, "file-stat", 1, 1, fnFileStat)
+  defPrim(env, "shell-assoc", 2, 2, fnAssoc)
+  defPrim(env, "symbol->string", 1, 1, fnSymbolToString)
 }
 
 // symbol->string: (symbol->string 'foo) → "foo"
 func fnSymbolToString(args []*Cell) (*Cell, error) {
-  if len(args) < 1 { return nil, fmt.Errorf("symbol->string: 1 Argument nötig") }
   return MakeStr(args[0].String()), nil
 }
 
 // shell-assoc: (shell-assoc key alist) → erstes Paar (key . val) oder nil
 // Vergleicht mit equal? (strukturell)
 func fnAssoc(args []*Cell) (*Cell, error) {
-  if len(args) < 2 {
-    return nil, fmt.Errorf("shell-assoc: 2 Argumente nötig")
-  }
   key := args[0]
   pairs, err := properList("shell-assoc", args[1])
   if err != nil {
@@ -63,9 +58,6 @@ func fnAssoc(args []*Cell) (*Cell, error) {
 // Führt Kommando via /bin/sh -c aus, gibt Exit-Code zurück.
 // Kein Fehler bei non-zero Exit — Aufrufer prüft selbst.
 func fnSystem(args []*Cell) (*Cell, error) {
-  if len(args) < 1 {
-    return nil, fmt.Errorf("system: 1 Argument nötig")
-  }
   cmd := exec.Command("/bin/sh", "-c", args[0].Val)
   err := cmd.Run()
   if err != nil {
@@ -79,9 +71,6 @@ func fnSystem(args []*Cell) (*Cell, error) {
 
 // file-stat: (file-stat "path") → ((size . N) (mtime . N)) oder nil
 func fnFileStat(args []*Cell) (*Cell, error) {
-  if len(args) < 1 {
-    return nil, fmt.Errorf("file-stat: 1 Argument nötig")
-  }
   info, err := os.Stat(args[0].Val)
   if err != nil {
     return MakeNil(), nil

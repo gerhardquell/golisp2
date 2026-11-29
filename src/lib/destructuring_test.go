@@ -72,7 +72,7 @@ func TestLambdaListCharakterisierung(t *testing.T) {
     {src: `(defun f (a &optional (b a)) (list a b)) (f 4)`, want: "(4 4)"},
 
     // lambda: Fehler (Präfix lambda:)
-    {src: `((lambda (a b) a) 1)`, fehler: "lambda: zu wenig Argumente (brauche 'b')"},
+    {src: `((lambda (a b) a) 1)`, fehler: "lambda: zu wenige Argumente (brauche 'b')"},
     {src: `((lambda (a) a) 1 2)`, fehler: "lambda: zu viele Argumente"},
     {src: `(apply (lambda (a) a) '(1 2 3))`, fehler: "lambda: zu viele Argumente (2 überzählig)"},
     {src: `((lambda (&key x) x) :x)`, fehler: "lambda: Schlüsselwort-Argumente unvollständig"},
@@ -84,7 +84,7 @@ func TestLambdaListCharakterisierung(t *testing.T) {
     {src: "(defmacro mit-opt (a &optional (b 10)) `(+ ,a ,b))" + ` (list (mit-opt 1) (mit-opt 1 2))`, want: "(11 3)"},
     {src: "(defmacro mit-key (&key (x 1)) `(* ,x 2))" + ` (mit-key :x 4)`, want: "8"},
     {src: "(macrolet ((zweimal (x) `(+ ,x ,x))) (zweimal 4))", want: "8"},
-    {src: "(defmacro m2 (a b) `(list ,a ,b))" + ` (m2 1)`, fehler: "lambda: zu wenig Argumente"},
+    {src: "(defmacro m2 (a b) `(list ,a ,b))" + ` (m2 1)`, fehler: "lambda: zu wenige Argumente"},
   })
 }
 
@@ -102,14 +102,14 @@ func TestMakroLambdaListeVerschachtelt(t *testing.T) {
     {src: "(defmacro tief (((a) b) . r) `(list ,a ,b ',r)) (tief ((1) 2) 3)", want: "(1 2 (3))"},
     {src: "(defmacro mk ((a &key (b 2)) c) `(list ,a ,b ,c)) (mk (1 :b 5) 3)", want: "(1 5 3)"},
     {src: "(macrolet ((mp ((a b)) `(+ ,a ,b))) (mp (3 4)))", want: "7"},
-    {src: mp + `(mp ())`, fehler: "lambda: zu wenig Argumente (brauche 'a')"},
+    {src: mp + `(mp ())`, fehler: "lambda: zu wenige Argumente (brauche 'a')"},
 
     // Fehler beim Aufruf: Präfix lambda: (Spec §3.3)
     {src: mp + `(mp 5)`, fehler: "lambda: Liste erwartet für (a b), bekam 5"},
     {src: mp + `(mp (1 . 2))`, fehler: "lambda: Liste erwartet für (a b), bekam (1 . 2)"},
-    {src: mp + `(mp (1))`, fehler: "lambda: zu wenig Argumente (brauche 'b')"},
+    {src: mp + `(mp (1))`, fehler: "lambda: zu wenige Argumente (brauche 'b')"},
     {src: mp + `(mp (1 2 3))`, fehler: "lambda: zu viele Argumente (1 überzählig)"},
-    {src: "(defmacro mp2 (x (a b)) x) (mp2 1)", fehler: "lambda: zu wenig Argumente (brauche '(a b)')"},
+    {src: "(defmacro mp2 (x (a b)) x) (mp2 1)", fehler: "lambda: zu wenige Argumente (brauche '(a b)')"},
 
     // Fehler bei der Definition
     {src: `(defmacro mx (&optional ((a b))) a)`, fehler: "defmacro: verschachteltes Muster nur an Pflichtstellen"},

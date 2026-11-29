@@ -24,67 +24,67 @@ func BaseEnv() *Env {
 
 	// Arithmetik + Vergleiche (arith_prims.go)
 	RegisterArith(env)
-	_ = env.Set("values", makeFn(fnValues))
+	defPrim(env, "values", 0, -1, fnValues)
 
 	// Listen-Primitiven (die klassischen 7!)
-	_ = env.Set("car", makeFn(fnCar))
-	_ = env.Set("cdr", makeFn(fnCdr))
-	_ = env.Set("cons", makeFn(fnCons))
-	_ = env.Set("nth", makeFn(fnNth))
-	_ = env.Set("take", makeFn(fnTake))
-	_ = env.Set("drop", makeFn(fnDrop))
-	_ = env.Set("list-tail", makeFn(fnListTail))
-	_ = env.Set("atom", makeFn(fnAtom))
-	_ = env.Set("null", makeFn(fnNull))
-	_ = env.Set("list", makeFn(fnList))
-	_ = env.Set("%make-struct", makeFn(fnMakeStruct))
-	_ = env.Set("append", makeFn(fnAppend))
+	defPrim(env, "car", 1, 1, fnCar)
+	defPrim(env, "cdr", 1, 1, fnCdr)
+	defPrim(env, "cons", 2, 2, fnCons)
+	defPrim(env, "nth", 2, 2, fnNth)
+	defPrim(env, "take", 2, 2, fnTake)
+	defPrim(env, "drop", 2, 2, fnDrop)
+	defPrim(env, "list-tail", 2, 2, fnListTail)
+	defPrim(env, "atom", 1, 1, fnAtom)
+	defPrim(env, "null", 1, 1, fnNull)
+	defPrim(env, "list", 0, -1, fnList)
+	defPrim(env, "%make-struct", 1, -1, fnMakeStruct)
+	defPrim(env, "append", 0, -1, fnAppend)
 
 	// Typ-Prädikate
-	_ = env.Set("string?", makeFn(fnStringP))
-	_ = env.Set("number?", makeFn(fnNumberP))
-	_ = env.Set("list?", makeFn(fnListP))
-	_ = env.Set("symbol?", makeFn(fnSymbolP))
+	defPrim(env, "string?", 1, 1, fnStringP)
+	defPrim(env, "number?", 1, 1, fnNumberP)
+	defPrim(env, "list?", 1, 1, fnListP)
+	defPrim(env, "symbol?", 1, 1, fnSymbolP)
 	// Aliase für Konsistenz
-	_ = env.Set("atom?", makeFn(fnAtom))
-	_ = env.Set("null?", makeFn(fnNull))
-	_ = env.Set("eq?", makeFn(fnEqPtr))
+	defPrim(env, "atom?", 1, 1, fnAtom)
+	defPrim(env, "null?", 1, 1, fnNull)
+	defPrim(env, "eq?", 2, 2, fnEqPtr)
 
 	// Ausgabe
-	_ = env.Set("print", makeFn(fnPrint))
-	_ = env.Set("read", makeFn(fnRead))
-	_ = env.Set("read-line", makeFn(fnReadLine))
-	_ = env.Set("println", makeFn(fnPrintln))
-	_ = env.Set("warn", makeFn(fnWarn))
+	defPrim(env, "print", 0, -1, fnPrint)
+	defPrim(env, "read", 1, 1, fnRead)
+	defPrim(env, "read-line", 0, 0, fnReadLine)
+	defPrim(env, "println", 0, -1, fnPrintln)
+	defPrim(env, "warn", 0, -1, fnWarn)
 
 	// Wahrheitswerte
 	_ = env.Set("t", MakeAtom("t"))
 	_ = env.Set("nil", MakeNil())
 
 	// apply, funcall
-	_ = env.Set("apply", makeCtxFn(withFnDesignator(env, 0, fnApply)))
-	_ = env.Set("funcall", makeCtxFn(func(args []*Cell, ectx evalCtx) (*Cell, error) {
+	defCtxPrim(env, "apply", 2, -1, withFnDesignator(env, 0, fnApply))
+	defCtxPrim(env, "funcall", 1, -1, func(args []*Cell, ectx evalCtx) (*Cell, error) {
 		return fnFuncall(env, args, ectx)
-	}))
-	_ = env.Set("mapcar", makeCtxFn(withFnDesignator(env, 0, fnMapcar)))
-	_ = env.Set("exit", makeFn(fnExit))
+	})
+	defCtxPrim(env, "mapcar", 2, 2, withFnDesignator(env, 0, fnMapcar))
+	defPrim(env, "exit", 0, 1, fnExit)
 
 	// gensym
-	_ = env.Set("gensym", makeFn(fnGensym))
+	defPrim(env, "gensym", 0, 1, fnGensym)
 
 	// Symbol-Konstruktion (für Makro-Expansion, z. B. defstruct)
-	_ = env.Set("intern", makeFn(fnIntern))
-	_ = env.Set("symbol-name", makeFn(fnSymbolName))
+	defPrim(env, "intern", 1, 1, fnIntern)
+	defPrim(env, "symbol-name", 1, 1, fnSymbolName)
 
 	// error
-	_ = env.Set("error", makeFn(fnError))
+	defPrim(env, "error", 1, 1, fnError)
 
 	// Memory-Profiling
-	_ = env.Set("memstats", makeFn(fnMemstats))
+	defPrim(env, "memstats", 0, 0, fnMemstats)
 
 	// Introspektion
-	_ = env.Set("lisp-implementation-version", makeFn(fnLispImplementationVersion))
-	_ = env.Set("env-symbols", makeFn(func(args []*Cell) (*Cell, error) {
+	defPrim(env, "lisp-implementation-version", 0, 0, fnLispImplementationVersion)
+	defPrim(env, "env-symbols", 0, 0, func(args []*Cell) (*Cell, error) {
 		names := env.Symbols()
 		sort.Strings(names)
 		cells := make([]*Cell, len(names))
@@ -92,10 +92,10 @@ func BaseEnv() *Env {
 			cells[i] = MakeStr(n)
 		}
 		return SliceToCell(cells), nil
-	}))
+	})
 
 	// Zeitfunktionen
-	_ = env.Set("sleep", makeCtxFn(fnSleep))
+	defCtxPrim(env, "sleep", 1, 1, fnSleep)
 	RegisterTime(env)
 
 	// sigoREST
@@ -163,11 +163,11 @@ func BaseEnv() *Env {
 	RegisterGenAlg(env)
 
 	// Redefine-Guard Policy
-	_ = env.Set("redefine-policy", makeFn(fnRedefinePolicy))
-	_ = env.Set("redef-log", makeFn(fnRedefLog))
-	_ = env.Set("redef-log-clear", makeFn(fnRedefLogClear))
-	_ = env.Set("defined-in", makeFn(fnDefinedIn))
-	_ = env.Set("documentation", makeFn(fnDocumentation))
+	defPrim(env, "redefine-policy", 0, 1, fnRedefinePolicy)
+	defPrim(env, "redef-log", 0, 0, fnRedefLog)
+	defPrim(env, "redef-log-clear", 0, 0, fnRedefLogClear)
+	defPrim(env, "defined-in", 1, 1, fnDefinedIn)
+	defPrim(env, "documentation", 2, 2, fnDocumentation)
 
 	// Live-Tracing einzelner Funktionen
 	RegisterTrace(env)
@@ -179,10 +179,6 @@ func BaseEnv() *Env {
 	RegisterSandbox(env)
 
 	return env
-}
-
-func makeFn(f func([]*Cell) (*Cell, error)) *Cell {
-	return &Cell{Type: FUNC, Fn: f}
 }
 
 // values: (values ...) → liefert alle Argumente als multiple values (CL).
@@ -234,9 +230,6 @@ func dropCells(lst *Cell, n int) (*Cell, error) {
 
 // listIndexArgs prüft (name zahl liste) bzw. (name liste zahl) über intArg.
 func listIndexArgs(name string, args []*Cell, nPos int) (int, *Cell, error) {
-	if len(args) != 2 {
-		return 0, nil, fmt.Errorf("%s: 2 Argumente nötig", name)
-	}
 	n, err := intArg(name, args[nPos])
 	if err != nil {
 		return 0, nil, err
@@ -297,16 +290,10 @@ func fnListTail(args []*Cell) (*Cell, error) {
 }
 
 func fnCons(args []*Cell) (*Cell, error) {
-	if len(args) < 2 {
-		return nil, fmt.Errorf("cons: 2 Argumente nötig")
-	}
 	return Cons(args[0], args[1]), nil
 }
 
 func fnAtom(args []*Cell) (*Cell, error) {
-	if len(args) < 1 {
-		return nil, fmt.Errorf("atom: 1 Argument nötig")
-	}
 	if args[0].Type == LIST {
 		return MakeNil(), nil
 	}
@@ -314,9 +301,6 @@ func fnAtom(args []*Cell) (*Cell, error) {
 }
 
 func fnNull(args []*Cell) (*Cell, error) {
-	if len(args) < 1 {
-		return nil, fmt.Errorf("null: 1 Argument nötig")
-	}
 	if args[0].Type == NIL {
 		return cellT, nil
 	}
@@ -338,9 +322,6 @@ func fnList(args []*Cell) (*Cell, error) {
 // Internes Primitiv für defstruct. Verwendet statt list, damit ein Slot
 // namens "list" das Primitiv nicht shadowed.
 func fnMakeStruct(args []*Cell) (*Cell, error) {
-	if len(args) < 1 {
-		return nil, fmt.Errorf("%%make-struct: min. 1 Argument (tag)")
-	}
 	tag := args[0]
 	if tag == nil || tag.Type != ATOM {
 		return nil, fmt.Errorf("%%make-struct: tag muss Symbol sein")
@@ -440,9 +421,6 @@ func fnWarn(args []*Cell) (*Cell, error) {
 // apply: (apply fn arg1 ... liste) → fn auf alle Argumente anwenden
 // Letztes Argument muss LIST sein, wird gespliced
 func fnApply(args []*Cell, ectx evalCtx) (*Cell, error) {
-	if len(args) < 2 {
-		return nil, fmt.Errorf("apply: 2+ Argumente nötig")
-	}
 	fn := args[0]
 	combined := make([]*Cell, 0, len(args))
 	// feste Argumente zwischen fn und der letzten Liste
@@ -460,9 +438,6 @@ func fnApply(args []*Cell, ectx evalCtx) (*Cell, error) {
 // funcall: (funcall fn arg1 arg2 ...) → fn auf Argumente anwenden.
 // Ein Symbol wird wie in CL global aufgelöst (Root-Env), nicht lexikalisch.
 func fnFuncall(env *Env, args []*Cell, ectx evalCtx) (*Cell, error) {
-	if len(args) < 1 {
-		return nil, fmt.Errorf("funcall: mindestens 1 Argument nötig")
-	}
 	fn := resolveFn(env, args[0])
 	if fn.Type == ATOM {
 		return nil, fmt.Errorf("funcall: '%s' ist keine Funktion", fn)
@@ -490,9 +465,6 @@ func fnExit(args []*Cell) (*Cell, error) {
 // Primitiv (keine Spezialform): beide Args normal evaluiert, damit mapcar
 // first-class bleibt — (funcall mapcar ...), (apply mapcar ...) etc.
 func fnMapcar(args []*Cell, ectx evalCtx) (*Cell, error) {
-	if len(args) < 2 {
-		return nil, fmt.Errorf("mapcar: 2 Argumente nötig")
-	}
 	fn := args[0]
 	items, err := properList("mapcar", args[1])
 	if err != nil {
@@ -511,9 +483,6 @@ func fnMapcar(args []*Cell, ectx evalCtx) (*Cell, error) {
 
 // read: (read "string") → parst String zu Cell
 func fnRead(args []*Cell) (*Cell, error) {
-	if len(args) < 1 {
-		return nil, fmt.Errorf("read: 1 Argument nötig")
-	}
 	return ReadForm(args[0].Val)
 }
 
@@ -522,9 +491,6 @@ func fnRead(args []*Cell) (*Cell, error) {
 var gensymCounter int64
 
 func fnGensym(args []*Cell) (*Cell, error) {
-	if len(args) > 1 {
-		return nil, fmt.Errorf("gensym: höchstens 1 Argument erwartet")
-	}
 	n := atomic.AddInt64(&gensymCounter, 1)
 	prefix := "G"
 	if len(args) == 1 {
@@ -548,9 +514,6 @@ func fnGensym(args []*Cell) (*Cell, error) {
 // ATOM idempotent, STRING → Atom. Benötigt für Makro-Expansion (defstruct),
 // die Symbolnamen wie make-op / op-action zur Expansionszeit konstruiert.
 func fnIntern(args []*Cell) (*Cell, error) {
-	if len(args) != 1 {
-		return nil, fmt.Errorf("intern: 1 Argument nötig")
-	}
 	switch args[0].Type {
 	case ATOM:
 		return args[0], nil
@@ -563,9 +526,6 @@ func fnIntern(args []*Cell) (*Cell, error) {
 
 // symbol-name: (symbol-name sym) → Name als String.
 func fnSymbolName(args []*Cell) (*Cell, error) {
-	if len(args) != 1 {
-		return nil, fmt.Errorf("symbol-name: 1 Argument nötig")
-	}
 	switch args[0].Type {
 	case ATOM, STRING:
 		return MakeStr(args[0].Val), nil
@@ -576,17 +536,11 @@ func fnSymbolName(args []*Cell) (*Cell, error) {
 
 // error: (error msg) → signalisiert Lisp-Laufzeitfehler
 func fnError(args []*Cell) (*Cell, error) {
-	if len(args) != 1 {
-		return nil, fmt.Errorf("error: 1 Argument nötig")
-	}
 	return nil, &LispError{Msg: args[0]}
 }
 
 // memstats: (memstats) → Go Runtime Memory-Statistiken
 func fnMemstats(args []*Cell) (*Cell, error) {
-	if len(args) != 0 {
-		return nil, fmt.Errorf("memstats: keine Argumente erwartet")
-	}
 	var m runtime.MemStats
 	runtime.ReadMemStats(&m)
 
@@ -614,9 +568,6 @@ func fnMemstats(args []*Cell) (*Cell, error) {
 // sleep: (sleep ms) → pausiert für n Millisekunden; bricht mit dem
 // Abbruch-Kontext ab (Sandbox-Frist, parfunc :timeout).
 func fnSleep(args []*Cell, ectx evalCtx) (*Cell, error) {
-	if len(args) < 1 {
-		return nil, fmt.Errorf("sleep: 1 Argument nötig (Millisekunden)")
-	}
 	ms := int64(args[0].Num)
 	if ms < 0 {
 		return nil, fmt.Errorf("sleep: negative Zeit nicht erlaubt")
@@ -634,9 +585,6 @@ func fnSleep(args []*Cell, ectx evalCtx) (*Cell, error) {
 // ---- Typ-Prädikate ----
 
 func fnStringP(args []*Cell) (*Cell, error) {
-	if len(args) < 1 {
-		return nil, fmt.Errorf("string?: 1 Argument nötig")
-	}
 	if args[0].Type == STRING {
 		return cellT, nil
 	}
@@ -644,9 +592,6 @@ func fnStringP(args []*Cell) (*Cell, error) {
 }
 
 func fnNumberP(args []*Cell) (*Cell, error) {
-	if len(args) < 1 {
-		return nil, fmt.Errorf("number?: 1 Argument nötig")
-	}
 	if args[0].Type == NUMBER {
 		return cellT, nil
 	}
@@ -654,10 +599,6 @@ func fnNumberP(args []*Cell) (*Cell, error) {
 }
 
 func fnListP(args []*Cell) (*Cell, error) {
-	if len(args) < 1 {
-		return nil, fmt.Errorf("list?: 1 Argument nötig") 
-	}
-
 	if args[0].Type == NIL || args[0].Type == LIST {
 		return cellT, nil
 	}
@@ -665,9 +606,6 @@ func fnListP(args []*Cell) (*Cell, error) {
 }
 
 func fnSymbolP(args []*Cell) (*Cell, error) {
-	if len(args) < 1 {
-		return nil, fmt.Errorf("symbol?: 1 Argument nötig")
-	}
 	if args[0].Type == ATOM {
 		return cellT, nil
 	}

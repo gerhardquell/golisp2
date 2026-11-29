@@ -167,14 +167,16 @@ func TestHTTPUploadErrors(t *testing.T) {
     name string
     args []*Cell
   }{
-    {"zu wenig Argumente", []*Cell{srv, MakeStr("/upload")}},
+    {"zu wenige Argumente", []*Cell{srv, MakeStr("/upload")}},
     {"urlpath falscher Typ", []*Cell{srv, MakeNum(1), handler}},
     {"urlpath ohne fuehrenden Slash", []*Cell{srv, MakeStr("upload"), handler}},
     {"handler kein Lambda", []*Cell{srv, MakeStr("/upload"), MakeStr("x")}},
   }
   for _, tc := range cases {
     t.Run(tc.name, func(t *testing.T) {
-      if _, err := fnHTTPUpload(tc.args); err == nil {
+      // über die Registrierung: die Anzahl prüft die Hülle
+      fn, _ := env.Get("http-upload")
+      if _, err := apply(fn, tc.args); err == nil {
         t.Fatalf("%s: erwartet Fehler, bekam keinen", tc.name)
       }
     })

@@ -53,21 +53,18 @@ func errZuTief(name string) error {
 // RegisterConsMutation registriert die Mutations- und Ring-sicheren
 // Listen-Primitiven (BaseEnv; in der Sandbox erlaubt).
 func RegisterConsMutation(env *Env) {
-  _ = env.Set("rplaca", makeFn(fnRplaca))
-  _ = env.Set("rplacd", makeFn(fnRplacd))
-  _ = env.Set("nconc", makeFn(fnNconc))
-  _ = env.Set("nthcdr", makeFn(fnNthcdr))
-  _ = env.Set("%last-cons", makeFn(fnLastCons))
-  _ = env.Set("%list-length", makeFn(fnListLength))
-  _ = env.Set("copy-list", makeFn(fnCopyList))
-  _ = env.Set("copy-tree", makeFn(fnCopyTree))
+  defPrim(env, "rplaca", 2, 2, fnRplaca)
+  defPrim(env, "rplacd", 2, 2, fnRplacd)
+  defPrim(env, "nconc", 0, -1, fnNconc)
+  defPrim(env, "nthcdr", 2, 2, fnNthcdr)
+  defPrim(env, "%last-cons", 1, 1, fnLastCons)
+  defPrim(env, "%list-length", 1, 1, fnListLength)
+  defPrim(env, "copy-list", 1, 1, fnCopyList)
+  defPrim(env, "copy-tree", 1, 1, fnCopyTree)
 }
 
 // consArg: das erste von genau zwei Argumenten muss eine Cons-Zelle sein.
 func consArg(name string, args []*Cell) (*Cell, error) {
-  if len(args) != 2 {
-    return nil, fmt.Errorf("%s: 2 Argumente nötig", name)
-  }
   if args[0] == nil || args[0].Type != LIST {
     return nil, fmt.Errorf("%s: Cons-Zelle erwartet, got %s", name, args[0])
   }
@@ -160,9 +157,6 @@ func fnNthcdr(args []*Cell) (*Cell, error) {
 
 // %last-cons: letzte Cons-Zelle (intern; last liefert das Element).
 func fnLastCons(args []*Cell) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("%%last-cons: 1 Argument nötig")
-  }
   if leer(args[0]) {
     return MakeNil(), nil
   }
@@ -174,9 +168,6 @@ func fnLastCons(args []*Cell) (*Cell, error) {
 
 // %list-length: Länge einer echten Liste für length (stdlib.lisp).
 func fnListLength(args []*Cell) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("length: 1 Argument nötig")
-  }
   n := 0
   ring := neuerRing(args[0])
   p := args[0]
@@ -195,9 +186,6 @@ func fnListLength(args []*Cell) (*Cell, error) {
 // copy-list: (copy-list l) — neue Cons-Zellen über die Cdr-Kette, Cars
 // geteilt, gepunktetes Ende bleibt; iterativ und Ring-sicher.
 func fnCopyList(args []*Cell) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("copy-list: 1 Argument nötig")
-  }
   if leer(args[0]) {
     return MakeNil(), nil
   }
@@ -231,9 +219,6 @@ func fnCopyList(args []*Cell) (*Cell, error) {
 // copy-tree: (copy-tree x) — neue Cons-Zellen bis in jede Tiefe; Atome,
 // Zahlen, Strings und alles Nicht-LIST bleiben geteilt.
 func fnCopyTree(args []*Cell) (*Cell, error) {
-  if len(args) != 1 {
-    return nil, fmt.Errorf("copy-tree: 1 Argument nötig")
-  }
   return copyTree("copy-tree", args[0], 0)
 }
 

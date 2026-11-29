@@ -28,7 +28,7 @@ var headCloseRe = regexp.MustCompile(`(?i)</head\s*>`)
 
 // RegisterWebservFuncs registriert das webserv-Primitiv.
 func RegisterWebservFuncs(env *Env) {
-  _ = env.Set("webserv", makeFn(func(args []*Cell) (*Cell, error) { return fnWebServ(env, args) }))
+  defPrim(env, "webserv", 0, 12, func(args []*Cell) (*Cell, error) { return fnWebServ(env, args) })
 }
 
 // fnWebServ: (webserv &key port host tls html htmlpath open) → Server-Cell.

@@ -237,3 +237,35 @@ func TestSwankErrorWriterGehtNachEmacs(t *testing.T) {
     t.Fatalf("unexpected event: %v", sent)
   }
 }
+
+// Stellenzahl (Spec 2026-11-29 E5): jede SWANK-Primitive ist mit
+// lib.DefPrim registriert und lehnt max+1 Argumente vor dem Lauf ab.
+func TestSwankStellenzahl(t *testing.T) {
+  env := lib.NewEnv(nil)
+  RegisterSwankEnv(env, func(*lib.Cell) error {
+    t.Error("send darf bei falscher Stellenzahl nicht laufen")
+    return nil
+  })
+  for _, name := range env.Symbols() {
+    c, _ := env.Get(name)
+    min, max, ok := lib.Stellenzahl(c)
+    if !ok {
+      t.Errorf("%s: ohne Stellenzahl", name)
+      continue
+    }
+    if max >= 0 {
+      args := make([]*lib.Cell, max+1)
+      for i := range args {
+        args[i] = lib.MakeNil()
+      }
+      if _, err := c.Fn(args); err == nil || err.Error() != name+": zu viele Argumente (1 überzählig)" {
+        t.Errorf("%s mit %d Argumenten: %v", name, max+1, err)
+      }
+    }
+    if min > 0 {
+      if _, err := c.Fn(nil); err == nil || err.Error() != name+": zu wenige Argumente" {
+        t.Errorf("%s ohne Argumente: %v", name, err)
+      }
+    }
+  }
+}

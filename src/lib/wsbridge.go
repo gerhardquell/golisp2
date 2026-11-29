@@ -73,13 +73,13 @@ type wsOutMsg struct {
 
 // RegisterWSFuncs registriert die WebSocket-Primitiven der Web-Bridge.
 func RegisterWSFuncs(env *Env) {
-  _ = env.Set("ws-export",   makeFn(fnWSExport))
-  _ = env.Set("ws-unexport", makeFn(fnWSUnexport))
-  _ = env.Set("ws-emit",     makeFn(fnWSEmit))
-  _ = env.Set("ws-emit-to",  makeFn(fnWSEmitTo))
-  _ = env.Set("ws-eval",     makeFn(fnWSEval))
-  _ = env.Set("ws-call",     makeFn(fnWSCall))
-  _ = env.Set("ws-clients",  makeFn(fnWSClients))
+  defPrim(env, "ws-export", 3, 3, fnWSExport)
+  defPrim(env, "ws-unexport", 2, 2, fnWSUnexport)
+  defPrim(env, "ws-emit", 3, 3, fnWSEmit)
+  defPrim(env, "ws-emit-to", 4, 4, fnWSEmitTo)
+  defPrim(env, "ws-eval", 2, 2, fnWSEval)
+  defPrim(env, "ws-call", 3, 5, fnWSCall)
+  defPrim(env, "ws-clients", 1, 1, fnWSClients)
 }
 
 // registerWSRoute haengt WebSocket-Endpunkt und boot.js an den Server-Mux.
@@ -351,9 +351,6 @@ func eventName(fn string, c *Cell) (string, error) {
 // ws-export: (ws-export srv name fn) → t. Ueberschreibt still (Reload-
 // Semantik), der Client bleibt verbunden — der Kern der Live-Image-Idee.
 func fnWSExport(args []*Cell) (*Cell, error) {
-  if len(args) < 3 {
-    return nil, fmt.Errorf("ws-export: 3 Argumente (srv name fn) nötig")
-  }
   ws, err := asServer("ws-export", args[0])
   if err != nil {
     return nil, err
@@ -373,9 +370,6 @@ func fnWSExport(args []*Cell) (*Cell, error) {
 
 // ws-unexport: (ws-unexport srv name) → t, oder nil wenn nicht registriert.
 func fnWSUnexport(args []*Cell) (*Cell, error) {
-  if len(args) < 2 {
-    return nil, fmt.Errorf("ws-unexport: 2 Argumente (srv name) nötig")
-  }
   ws, err := asServer("ws-unexport", args[0])
   if err != nil {
     return nil, err
@@ -405,9 +399,6 @@ func wsEmitMsg(name string, data *Cell) ([]byte, error) {
 
 // ws-emit: (ws-emit srv event data) → Anzahl Empfaenger (Broadcast).
 func fnWSEmit(args []*Cell) (*Cell, error) {
-  if len(args) < 3 {
-    return nil, fmt.Errorf("ws-emit: 3 Argumente (srv event data) nötig")
-  }
   ws, err := asServer("ws-emit", args[0])
   if err != nil {
     return nil, err
@@ -425,9 +416,6 @@ func fnWSEmit(args []*Cell) (*Cell, error) {
 
 // ws-emit-to: (ws-emit-to srv client event data) → t, nil bei unbekanntem Client.
 func fnWSEmitTo(args []*Cell) (*Cell, error) {
-  if len(args) < 4 {
-    return nil, fmt.Errorf("ws-emit-to: 4 Argumente (srv client event data) nötig")
-  }
   ws, err := asServer("ws-emit-to", args[0])
   if err != nil {
     return nil, err
@@ -455,9 +443,6 @@ func fnWSEmitTo(args []*Cell) (*Cell, error) {
 // ws-eval: (ws-eval srv js) → Anzahl Empfaenger. Feuern und vergessen,
 // keine Rueckgabe aus dem Browser.
 func fnWSEval(args []*Cell) (*Cell, error) {
-  if len(args) < 2 {
-    return nil, fmt.Errorf("ws-eval: 2 Argumente (srv js) nötig")
-  }
   ws, err := asServer("ws-eval", args[0])
   if err != nil {
     return nil, err
@@ -476,9 +461,6 @@ func fnWSEval(args []*Cell) (*Cell, error) {
 // Blockiert; Default-Timeout 5000 ms. Unbekannter Client → Fehler,
 // kein Haenger (Spec §8.3).
 func fnWSCall(args []*Cell) (*Cell, error) {
-  if len(args) < 3 {
-    return nil, fmt.Errorf("ws-call: 3 Argumente (srv client js) nötig")
-  }
   ws, err := asServer("ws-call", args[0])
   if err != nil {
     return nil, err
@@ -544,9 +526,6 @@ func fnWSCall(args []*Cell) (*Cell, error) {
 
 // ws-clients: (ws-clients srv) → Liste der verbundenen Client-IDs.
 func fnWSClients(args []*Cell) (*Cell, error) {
-  if len(args) < 1 {
-    return nil, fmt.Errorf("ws-clients: 1 Argument nötig")
-  }
   ws, err := asServer("ws-clients", args[0])
   if err != nil {
     return nil, err

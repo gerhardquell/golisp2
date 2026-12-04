@@ -290,9 +290,7 @@ func (r *Reader) readZeichen(startLine int) (*Cell, error) {
     r.next()
   }
   if len(token) == 1 { return MakeChar(erstes), nil }
-  for code, name := range zeichenNamen {
-    if strings.EqualFold(name, string(token)) { return MakeChar(code), nil }
-  }
+  if code, ok := zeichenAusName(string(token)); ok { return MakeChar(code), nil }
   return nil, fmt.Errorf("reader: unbekannter Zeichenname #\\%s in Zeile %d", string(token), startLine)
 }
 

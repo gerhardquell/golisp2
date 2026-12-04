@@ -23,6 +23,7 @@
     (number           (t))
     (string           (sequence))
     (character        (t))
+    (standard-char    (character))
     (vector           (sequence))
     (keyword          (symbol))
     (boolean          (symbol))
@@ -135,6 +136,7 @@
 (defun %typep-name (x name)
   (cond ((eq name t)                    t)
         ((eq name 'atom)                (not (pair? x)))
+        ((eq name 'standard-char)       (and (characterp x) (standard-char-p x)))
         ((%builtin-type? name)          (%builtin-subtype? (%type-start x) name))
         ((assoc name *struct-types*)    (%struct-instance? x name))
         ((assoc name *class-types*)     (%class-instance? x name))
@@ -315,6 +317,11 @@
      (%deftype-check ',name)
      (set! *deftypes* (alist-set ',name (lambda ,lambda-list ,@body) *deftypes*))
      ',name))
+
+;; base-char: golisp2 kennt nur einen Zeichen-Typ — wie clisp ist jedes
+;; Zeichen ein base-char (sbcl: nur Codes unter 128). Als deftype, damit
+;; subtypep base-char und character als gleich erkennt.
+(deftype base-char () 'character)
 
 ;; === subtypep ========================================================
 

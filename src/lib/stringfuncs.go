@@ -57,12 +57,15 @@ var stringCompares = []struct {
 
 func stringCompareFn(name string, ok func(int) bool) func([]*Cell) (*Cell, error) {
   return func(args []*Cell) (*Cell, error) {
-    for _, a := range args {
-      if a == nil || (a.Type != STRING && a.Type != ATOM) {
-        return nil, fmt.Errorf("%s: String oder Symbol erwartet, got %s", name, a)
-      }
+    a, err := stringDesignator(name, args[0])
+    if err != nil {
+      return nil, err
     }
-    i, cmp := runeMismatch([]rune(args[0].Val), []rune(args[1].Val))
+    b, err := stringDesignator(name, args[1])
+    if err != nil {
+      return nil, err
+    }
+    i, cmp := runeMismatch([]rune(a), []rune(b))
     if !ok(cmp) {
       return MakeNil(), nil
     }
@@ -195,18 +198,21 @@ func fnSubstring(args []*Cell) (*Cell, error) {
   return MakeStr(string(runes[start:end])), nil
 }
 
+// string-upcase/-downcase nehmen wie CL einen String-Designator.
 func fnStringUpcase(args []*Cell) (*Cell, error) {
-  if len(args) < 1 || args[0].Type != STRING {
-    return nil, fmt.Errorf("string-upcase: String erwartet")
+  s, err := stringDesignator("string-upcase", args[0])
+  if err != nil {
+    return nil, err
   }
-  return MakeStr(strings.ToUpper(args[0].Val)), nil
+  return MakeStr(strings.ToUpper(s)), nil
 }
 
 func fnStringDowncase(args []*Cell) (*Cell, error) {
-  if len(args) < 1 || args[0].Type != STRING {
-    return nil, fmt.Errorf("string-downcase: String erwartet")
+  s, err := stringDesignator("string-downcase", args[0])
+  if err != nil {
+    return nil, err
   }
-  return MakeStr(strings.ToLower(args[0].Val)), nil
+  return MakeStr(strings.ToLower(s)), nil
 }
 
 func fnStringToNumber(args []*Cell) (*Cell, error) {

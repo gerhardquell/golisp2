@@ -1,5 +1,55 @@
 # Retrospektive golisp2
 
+## 2026-12-04 — Fehlermeldungen, CL-Gleichheit, Zeichen-Typ (0.39.2 → 0.44.1)
+
+**Ergebnis:** acht Versionen an einem Tag, alle gemergt, gepusht und installiert. Gearbeitet wurde als Teamleiter, Opus-Agenten in Worktrees haben codiert; jeder Diff wurde gelesen, jeder Merge auf `main` neu getestet.
+- **0.39.2:** Code-Mode-Funde aus golisp2code.
+  - `(let (x) …)` bindet nil statt Panic, ungültige Bindungen melden laut.
+  - `dolist` nennt Namen und Wert, `%liste-pruefen`.
+  - Überzählige `)` mit Zeile statt „leeres Token“.
+- **0.40.0 (Breaking):** `eql`-Hash-Tabellen unterscheiden Strings nach Identität wie CL. Externe Projekte bekamen `:test 'equal` (golisp2code, golisp2-lernen, golisp2helper, Space-Beagle-Plan).
+- **0.40.1:** Fehlerzeilen zählen über die ganze Eingabe: stdin (`ReadAllAb`), `read`, `LoadString` trimmen nicht mehr.
+- **0.41.0 (Breaking):** catch/throw-Tags per `eql`, `sameTag` entfernt.
+- **0.42.0:**
+  - `subseq`/`copy-seq` auf Strings
+  - `boundp`
+  - `(error "fmt ~a" x)`
+  - alle Reader-Fehler mit Zeile
+- **0.43.0 (Breaking):** Zeichen-Typ `CHARACTER` wie CL.
+  - Rune in `Cell.Int`, die Cell wächst nicht.
+  - `string->list` liefert Zeichen.
+  - `~c` ist streng.
+  - Spec mit 19 Advocatus-Runden.
+- **0.43.1:** `KlammerTiefe` in `reader.go` ist die einzige Vollständigkeitsprüfung für stdin und REPL, `countParens`/`countDepth` sind entfernt. Damit funktioniert `(` im Kommentar, und `golisp2 < stdlib.lisp` läuft erstmals durch.
+- **0.44.0:** restliche CL-Zeichenfunktionen, ein Helfer `stringDesignator`, `standard-char`, `(coerce "x" 'character)`.
+- **0.44.1:** `set!` setzt Paare wie `setq`, beide über `setzePaare`; `set!` bleibt bei ungebundenen Symbolen strikt.
+- **Außerdem:**
+  - `examples/konstanten` (41 Konstanten, 18 per Maxima beliebig genau)
+  - Lispbuch, lispbuch2, md2html/examples, cltl2/docs und golisp2-lernen nachgezogen (sieben dort veraltete Karten korrigiert)
+  - golisp2helper neu importiert (389 Einträge)
+
+**Was gut lief**
+- **Eine Quelle statt zwei, jedes Mal.** `sameTag` → `eql`, `evalSet` → `setzePaare`, zwei Klammerzähler → `KlammerTiefe`, `stringDesignator` für alle Designator-Funktionen. Bei jedem Brief stand „keine zweite Kopie“; die Agenten haben das eingehalten und Duplikate selbst gemeldet.
+- **Die Durchsicht der Fundstellen hat die Spec gerettet.** Die „45 Stellen `string->list`“ waren fast nur Kartentext; echter Code gab es an 3 Stellen, keine davon im Kern. Erst das Zählen machte die Umstellung auf eine Darstellung vertretbar (Advocatus Runde 18).
+- **Der Advocatus fand still brechende Stellen.** Ohne ihn hätte es zwei Darstellungen für ein Zeichen gegeben, `(eql (first (string->list "a")) (char "a" 0))` → `()`.
+- **Gerhards Entscheidungen kamen schnell und knapp** („wie CL“, „regel“, „so lassen“). Die Fragen waren als Optionen mit Empfehlung gestellt, das hat getragen.
+
+**Was schief lief / Lehren**
+- **Breaking Changes brechen fremden Code still, nicht laut.**
+  - Kap. 23 im Lispbuch (`(member "@" (string->list email))`) und 22-QA lieferten seit 0.43.0 falsche Ergebnisse ohne Fehlermeldung, ebenso `kiAbgleich.lisp form-spannen`.
+  - Lehre: Bei jeder Änderung an Gleichheit oder Darstellung alle `equal?`/`member`/`find`-Vergleiche gegen die geänderten Werte in den Nachbarprojekten suchen, nicht nur die Funktionsnamen.
+- **Doku-Kopien veralten unbemerkt.** Dieselbe falsche Zeile zu `#\(` stand in den Zutaten und in zwei CLAUDE.md, das Tutorial hatte eine Kopie in golisp2helper, das Lispbuch zwei Kopien außerhalb seines Repos. `git merge-file` hat die Kopien sauber nachgezogen; `rtk` verfälscht dagegen `git diff` für `patch`, also `rtk proxy` nehmen.
+- **Push ohne ausdrückliches Wort wird geblockt.** Die Freigabe galt für 0.43.0, nicht für 0.43.1. Pro Version fragen.
+- **Agent-Versionsangaben gegenlesen.** Ein Agent hat `#\(` auf „seit 0.44“ datiert, richtig war 0.43.
+- **Nutzungslimit mitten im Agentenlauf.** Die Arbeit lag uncommittet im Worktree und ließ sich per SendMessage fortsetzen; nichts ging verloren.
+
+**Offen**
+- Stufe 2 Zeichen-Typ: Strings als Sequenzen (TODO.md, kh `431905be`).
+- REPL-Syntax-Highlighting (`lispLexer`) ist eine dritte Regelkopie, `#\(` wird vermutlich falsch eingefärbt.
+- `mapcar` ~4,5 % langsamer seit 0.43.0, Ursache ungeklärt (Code-Layout?).
+- lispbuch2: XHTML/EPUB nicht neu erzeugt. cltl2/docs bleibt untracked (Gerhard).
+- `sscanf %c` liefert weiter einen String; `char-name` kennt nur vier Namen.
+
 ## 2026-11-29 (Abend) — Stellenzahl der Primitiven (0.39.0), mapcar mehrlistig (0.39.1)
 
 **Ergebnis:**

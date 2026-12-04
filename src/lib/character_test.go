@@ -173,36 +173,6 @@ func TestZeichenJSON(t *testing.T) {
   evalStdlibEq(t, `(json-encode (list #\a #\" #\\ #\Newline))`, `"[\"a\",\"\\\"\",\"\\\\\",\"\\n\"]"`)
 }
 
-func TestCountDepthZeichen(t *testing.T) {
-  for _, s := range []string{`(list #\( #\))`, `(list #\" "a")`, `(list #\\ #\()`, `(list #\;)`} {
-    if n := countDepth(s); n != 0 {
-      t.Errorf("countDepth(%q) = %d, want 0", s, n)
-    }
-  }
-}
-
-// Charakterisierung: IST von countDepth, Kommentar = Abweichung vom Reader.
-func TestCountDepthIst(t *testing.T) {
-  for _, f := range []struct {
-    s string
-    n int
-  }{
-    {"(a ; (\n)", 1},              // Reader: 0 — ab ; wird der ganze Rest ignoriert
-    {"(a ; )\n b)", 1},            // Reader: 0
-    {"; \"\n(a\n", 0},             // Reader: 1
-    {"(a ; x\n (b))", 1},          // Reader: 0 — mehrzeilige Form mit Kommentar endet nie
-    {"#!/bin/x (\n(a)", 1},        // Reader: 0 — Shebang ist Kommentar
-    {"\"abc", 0},                  // Reader: offen (ungeschlossener String)
-    {"(list a#\\()", 0},           // Reader: 1 — a#\ ist ein Atom, ( öffnet
-    {`"\""`, 0},                   // Reader: 0
-    {`(list #\( #\) #\" #\;)`, 0}, // Reader: 0
-  } {
-    if n := countDepth(f.s); n != f.n {
-      t.Errorf("countDepth(%q) = %d, IST %d", f.s, n, f.n)
-    }
-  }
-}
-
 func TestZeichenStringListe(t *testing.T) {
   evalStdlibEq(t, `(string->list "aä ")`, `(#\a #\ä #\Space)`)
   evalStdlibEq(t, `(list->string (list #\a #\ä))`, `"aä"`)

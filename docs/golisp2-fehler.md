@@ -644,3 +644,15 @@ still `()` — auf `(eql z #\()` oder `char=` umstellen.
 **Nebenbei:** die Klammerzähler von stdin-Modus und REPL (`countParens`,
 `countDepth`) überspringen `#\x` — sonst hielten sie `#\(` für eine offene
 Klammer und `#\"` für einen String-Anfang.
+
+### P2. Zwei eigene Klammerzähler neben dem Reader  [FIXED 0.43.1]
+
+`countParens` (stdin) und `countDepth` (REPL) entschieden mit eigenen
+Regeln, ob eine Eingabe vollständig ist, und wichen vom Reader ab:
+`(` / `)` / `"` in `;`-Kommentaren zählten (stdin hing bis „unbalanced
+expression“ oder trennte mitten in der Form), `countDepth` ignorierte ab dem
+ersten `;` den ganzen Rest (mehrzeilige REPL-Form mit Kommentar endete
+nie), Shebang-Zeilen zählten, `a#\(` galt als Zeichen statt als Atom + `(`.
+**Fix:** eine Quelle `KlammerTiefe` in `reader.go`, sie läuft mit dem
+Reader selbst (`skipWS`, `readString`, `readZeichen`, `atomEnde`). Ein
+offener String gilt jetzt als unvollständig (Fortsetzung statt Lesefehler).

@@ -156,28 +156,6 @@ func (h *fileHistory) Add(input string) {
   fmt.Fprintln(f, input)
 }
 
-// countDepth zählt offene Klammern (ignoriert Strings und Kommentare)
-func countDepth(s string) int {
-  depth  := 0
-  inStr  := false
-  escape := false
-  zeichen := false // #\x: das Zeichen nach dem Backslash zählt nie (#\( #\" …)
-  vorher := rune(0)
-  for _, ch := range s {
-    if zeichen { zeichen = false; vorher = 0; continue }
-    if !inStr && vorher == '#' && ch == '\\' { zeichen = true; continue }
-    vorher = ch
-    if escape  { escape = false; continue }
-    if ch == '\\' && inStr { escape = true; continue }
-    if ch == '"' { inStr = !inStr; continue }
-    if inStr     { continue }
-    if ch == ';' { break }
-    if ch == '(' { depth++ }
-    if ch == ')' { depth-- }
-  }
-  return depth
-}
-
 // --- Readline -------------------------------------------------------
 
 type Readline struct {
@@ -198,7 +176,7 @@ func NewReadline(promptStr string, getSymbols func() []string) *Readline {
   // ExecuteOnEnterCallback: Multi-line – Enter nur ausführen wenn Klammern ausgeglichen
   executeOnEnter := func(p *prompt.Prompt, indentSize int) (int, bool) {
     text := p.Buffer().Text()
-    depth := countDepth(text)
+    depth := KlammerTiefe(text)
     if depth > 0 {
       return depth, false  // weiter eingeben, einrücken
     }

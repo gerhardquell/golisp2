@@ -59,8 +59,8 @@ Wichtige:
 
 ```lisp
 (define sym val)                  ; Variable definieren (global/lokal)
-(set! sym val)                    ; Variable updaten (= setq)
-(setq sym val)                    ; Alias für set!
+(set! a 1 b 2)                    ; wie setq (→ 2), aber ungebunden = Fehler
+(setq a 1 b 2)                    ; paarweise setzen, liefert letzten Wert
 (setq* s1 v1 s2 v2 ...)           ; Sequentiell setzen
 (psetq s1 v1 s2 v2 ...)           ; Parallel setzen
 

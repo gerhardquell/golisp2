@@ -55,6 +55,7 @@
     (%setf-wrap . "Intern: Accessor-Kette um einen Place legen (setf auf cadr & Co.)")
     (%last-cons . "Intern: letzte Cons-Zelle einer Liste (cons_mutation.go)")
     (%list-length . "Intern: Laenge einer echten Liste fuer length, Ringliste ist ein Fehler (cons_mutation.go)")
+    (%liste-pruefen . "Intern: (name x) → x; Fehler, wenn x weder Cons noch () ist, nur der Kopf (dolist, cons_mutation.go)")
     (%strip-trailing-newlines . "Intern: abschliessende Newlines entfernen (shell-output)")
     (%struct-instance? . "Intern: Pruefung ob x eine Instanz des Structs name ist (types.lisp)")
     (%symbol-type . "Intern: type-of fuer Symbole: boolean, keyword oder symbol (types.lisp)")

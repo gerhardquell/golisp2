@@ -28,6 +28,7 @@
 | `%last-cons` | Intern: letzte Cons-Zelle einer Liste (cons_mutation.go) |
 | `%list->vector` | Intern: Liste als neuer Vektor (fuer coerce) |
 | `%list-length` | Intern: Laenge einer echten Liste fuer length, Ringliste ist ein Fehler (cons_mutation.go) |
+| `%liste-pruefen` | Intern: (name x) → x; Fehler, wenn x weder Cons noch () ist, nur der Kopf (dolist, cons_mutation.go) |
 | `%loop-acc` | Intern: loop-Akkumulator-Aktion + Familiencheck (loop.lisp) |
 | `%loop-acc-kw?` | Intern: loop-Akkumulations-Schluesselwort? (loop.lisp) |
 | `%loop-drop-nonkw` | Intern: loop-Parser: Formen bis Schluesselwort ueberspringen |

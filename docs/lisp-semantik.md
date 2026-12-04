@@ -520,9 +520,11 @@ bevor die Funktion läuft — wie bei `lambda`:
   max 4, `(member x l :test f :key k)` max 6. Die Zahlen folgen CL, soweit GoLisp2 die
   Argumente unterstützt — nicht unterstützte CL-Schlüssel (`:start`, `:end` …) sind
   ein Fehler statt still ignoriert.
-- Inkompatibel nur für Code, der von verworfenen Argumenten lebte, z. B.
-  `(error "fmt ~a" x)` (genau ein Argument). `mapcar` nimmt seit 0.39.1 wie CL
-  mehrere Listen.
+- Inkompatibel nur für Code, der von verworfenen Argumenten lebte. `mapcar`
+  nimmt seit 0.39.1 wie CL mehrere Listen, `error` seit 0.42.0 wie CL
+  `(error "fmt ~a" x)` (formatiert wie `format nil`; ohne Zusatzargumente
+  bleibt der Text unverändert, ein `~` darin literal — CL deutete es als
+  Direktive).
 - Abfragbar aus Go: `lib.Stellenzahl(cell)`.
 
 ## Rekursionstiefe und `parfunc`

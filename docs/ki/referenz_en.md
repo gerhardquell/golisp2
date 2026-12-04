@@ -232,6 +232,7 @@ implementation is the native special form from section 2
 ```lisp
 ; raise an error
 (error "message")             ; aborts, yields only a string
+(error "n=~a too big" n)      ; with args: like (format nil …); without, ~ stays literal
 
 ; catch
 (trap expr (lambda (e) ...))  ; e = "msg" (message string)

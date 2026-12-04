@@ -228,6 +228,7 @@ case 分支立即返回或委托给 `eval*` 辅助函数（例如 `catch`、
 ```lisp
 ; 抛出错误
 (error "message")             ; 中止，只产生字符串
+(error "n=~a too big" n)      ; 带参数：同 (format nil …)；不带参数时 ~ 保持原样
 
 ; 捕获
 (trap expr (lambda (e) ...))  ; e = "msg"（错误信息字符串）

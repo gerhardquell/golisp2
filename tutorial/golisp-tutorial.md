@@ -1790,12 +1790,13 @@ Schreibt einen String auf stderr.
 
 ### error
 
-**Syntax:** `(error wert)`
+**Syntax:** `(error wert)` / `(error format-string arg ...)`
 
-Signalisiert einen Lisp-Laufzeitfehler, der von catch aufgefangen werden kann.
+Signalisiert einen Lisp-Laufzeitfehler, der von catch aufgefangen werden kann. Mit Zusatzargumenten (seit 0.42.0) wird der String wie bei `(format nil …)` formatiert; ohne bleibt er unverändert (ein `~` darin literal).
 
 ```lisp
 (error "etwas ist schief")
+(error "Wert ~a zu groß" 42)   ; Fehlertext: Wert 42 zu groß
 (catch (error 'x) (lambda (e) (println e)))
 ```
 

@@ -232,6 +232,7 @@ tatsächliche Implementierung ist die native Spezialform aus Abschnitt 2
 ```lisp
 ; Fehler werfen
 (error "Nachricht")           ; bricht, liefert nur String
+(error "n=~a zu groß" n)      ; mit Argumenten: wie (format nil …); ohne bleibt ~ literal
 
 ; Fangen
 (trap expr (lambda (e) ...))  ; e = "msg" (Message-String)

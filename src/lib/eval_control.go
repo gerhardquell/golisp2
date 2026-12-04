@@ -368,6 +368,8 @@ func evalReturn(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
 // catch: (catch tag body...) → CL-Semantik: dynamischer nicht-lokaler
 // Ausstieg. tag wird EVALUIERT (Unterschied zu block/return-from, die
 // lexikalisch sind). Ein passendes (throw tag wert) im Body liefert wert.
+// Tag-Vergleich per eql: CL verlangt eq, golisp2-eq nennt Zahlen nie
+// gleich; Strings zählen wie in CL nach Identität.
 func evalCatch(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
   if args == nil || args.Type != LIST || args.Car == nil {
     return nil, fmt.Errorf("catch: Syntax: (catch tag body...)")
@@ -378,7 +380,7 @@ func evalCatch(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
   }
   result, err := evalWithCtx(wrapBegin(args.Cdr), env, ectx.child())
   if err != nil {
-    if tv, ok := err.(*throwValue); ok && sameTag(tv.tag, Primary(tag)) {
+    if tv, ok := err.(*throwValue); ok && eql(tv.tag, Primary(tag)) {
       return tv.value, nil
     }
     return nil, err
@@ -411,16 +413,6 @@ type throwValue struct {
 
 func (t *throwValue) Error() string {
   return "throw: kein passendes catch für Tag " + t.tag.String()
-}
-
-// sameTag: Tag-Vergleich für catch/throw. CL verlangt eq; bei uns zählt
-// eql (Zahlen nach Zahlart und Wert, Symbole/NIL per Identität), dazu
-// Strings nach Inhalt.
-func sameTag(a, b *Cell) bool {
-  if a != nil && b != nil && a.Type == STRING && b.Type == STRING {
-    return a.Val == b.Val
-  }
-  return eql(a, b)
 }
 
 // unwind-protect: (unwind-protect geschützt cleanup...) → CL: cleanup

@@ -579,6 +579,16 @@ Rest wie `(1 . 2)` fällt weiterhin erst im `car` auf.
 `.` in einer Liste: `reader: Ausdruck erwartet, ')' gefunden in Zeile N`.
 Zeilen zählen ab dem Anfang des gelesenen Texts (bei `Read` nach `TrimSpace`).
 
+## N. catch/throw-Tags (20261204, 0.41.0)
+
+### N1. String-Tags passten nach Inhalt  [FIXED 0.41.0, Breaking]
+**Symptom:** `(catch "x" (throw "x" 1))` → `1`, obwohl die zwei Literale
+verschiedene Strings sind (bewusste Abweichung von CL).
+**Fix:** Tags vergleicht `catch` jetzt nur per `eql` wie CL: Strings nach
+Identität. Zwei Literale → `throw: kein passendes catch für Tag "x"`;
+`(let ((tag "x")) (catch tag (throw tag 1)))` → `1`. Tags am besten als
+Symbol: `(catch 'x (throw 'x 1))`.
+
 ---
 
 *Pflegehinweis:* Neue Funde unten anfügen (Datum + Kapitel + Status).

@@ -57,7 +57,7 @@
 | `(return [val])` | `(return-from nil [val])` | |
 | `(tagbody stmt ...)` | 跳转标签 | 原子 = 标签 |
 | `(go tag)` | 跳转 | 词法作用域，不求值 |
-| `(catch tag . body)` | 动态捕获 | 标签**会被求值** |
+| `(catch tag . body)` | 动态捕获 | 标签**会被求值**，用 `eql` 比较（字符串按同一性，同 CL）—— 标签请用符号：`'tag` |
 | `(throw tag val)` | 动态抛出 | |
 | `(trap expr handler)` | 简单捕获 | `(trap expr (lambda (e) ...))`，e = 错误信息字符串；若恰有两个参数 `(lambda (e where) ...)`，`where` 为出错位置及调用链的文本 |
 | `(unwind-protect protected cleanup)` | 总是执行清理 | |

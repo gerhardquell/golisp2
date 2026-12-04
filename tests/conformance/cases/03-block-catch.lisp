@@ -19,3 +19,6 @@
 (uw-test)
 (block nil (return-from nil 42) 1)
 (block nil 1 (return 7) 2)
+(catch "x" (throw "x" 1))
+(let ((tag "x")) (catch tag (throw tag 1)))
+(catch 2 (throw 2 'zahl))

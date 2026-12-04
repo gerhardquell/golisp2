@@ -135,7 +135,7 @@ Wichtige:
   (if (< x 10) (go start))       ; Sprung zu start
   x)
 
-(catch 'tag body...)              ; Dynamic catch (tag wird EVALUIERT)
+(catch 'tag body...)              ; Dynamic catch (tag wird EVALUIERT, eql)
 (throw 'tag value)                ; Dynamic throw
 (trap expr (lambda (e) ...))      ; Einfacher catch, e = "msg" (String)
 (unwind-protect                   ; Cleanup IMMER, auch bei Fehler

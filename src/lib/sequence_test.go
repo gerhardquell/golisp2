@@ -31,7 +31,15 @@ func TestSeqSubseq(t *testing.T) {
   evalStdlibEq(t, `(subseq (vector) 0)`, "#()")
   evalStdlibErr(t, `(subseq '(1 2) 1 5)`)
   evalStdlibErr(t, `(subseq '(1 2) 2 1)`)
-  evalStdlibErr(t, `(subseq "abc" 1)`)
+  // Strings (CL): Ergebnis String, Indizes nach Zeichen (Runes) wie length/substring
+  evalStdlibEq(t, `(subseq "hallo" 1 3)`, `"al"`)
+  evalStdlibEq(t, `(subseq "hallo" 2)`, `"llo"`)
+  evalStdlibEq(t, `(subseq "äöü" 1 2)`, `"ö"`)
+  evalStdlibEq(t, `(subseq "" 0)`, `""`)
+  evalStdlibErr(t, `(subseq "abc" 1 5)`)
+  evalStdlibErr(t, `(subseq "abc" 2 1)`)
+  evalStdlibErr(t, `(subseq "abc" -1)`)
+  evalStdlibEq(t, `(copy-seq "äb")`, `"äb"`)
 }
 
 func TestSeqCopySeq(t *testing.T) {

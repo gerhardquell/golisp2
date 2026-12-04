@@ -873,7 +873,9 @@ Condition.
   CL nur für Listen und werfen bei Vektoren oder Punktpaaren einen Fehler.
 - Sequenzfunktionen (`elt subseq copy-seq concatenate map some find
   find-if position position-if count count-if`) nehmen Listen und Vektoren,
-  **keine Strings** (keine Characters). Nur `:test`/`:key`, kein
+  **keine Strings** (keine Characters) — Ausnahme `subseq`/`copy-seq`:
+  `(subseq "hallo" 1 3)` → `"al"`, Indizes nach Zeichen (Runes) wie
+  `length`/`substring`. Nur `:test`/`:key`, kein
   `:start`/`:end`/`:from-end`. Default-Test `eql` (Go-Primitive; Zahlen nach Zahlart und
   Wert, sonst Identität) — Strings mit `:test 'equal?` suchen.
 - `deftype`: `&optional` ohne Default ist `()`, nicht `*` — `(&optional (n '*))`

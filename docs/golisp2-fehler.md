@@ -589,6 +589,17 @@ Identität. Zwei Literale → `throw: kein passendes catch für Tag "x"`;
 `(let ((tag "x")) (catch tag (throw tag 1)))` → `1`. Tags am besten als
 Symbol: `(catch 'x (throw 'x 1))`.
 
+## O. Lücken (20261204, 0.42.0)
+
+### O1. `subseq` lehnte Strings ab  [FIXED 0.42.0]
+**Symptom:** `(subseq "hallo" 1 3)` → `subseq: Sequenz (Liste oder Vektor)
+erwartet, got "hallo"`.
+**Fix:** `subseq` und `copy-seq` nehmen Strings (CL), Indizes nach Zeichen
+(Runes) wie `length`/`substring`: `(subseq "hallo" 1 3)` → `"al"`.
+Bereichsfehler wie bei Listen. Die übrigen Sequenzfunktionen (`elt`, `find`,
+`position`, `count`, `remove`, `member`, `map`, `some`, `concatenate 'string`,
+`reverse`) lehnen Strings weiter ab — golisp2 hat keine Characters.
+
 ---
 
 *Pflegehinweis:* Neue Funde unten anfügen (Datum + Kapitel + Status).

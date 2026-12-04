@@ -439,10 +439,11 @@ Details: `docs/lisp-semantik.md`, Abschnitt „Sandbox“.
 (loop for x across #(1 2 3) sum x) ; → 6
 ```
 
-### Sequenzen (Listen und Vektoren, keine Strings)
+### Sequenzen (Listen und Vektoren, Strings nur subseq/copy-seq)
 ```lisp
 (elt '(a b c) 1)                  ; → b
 (subseq #(1 2 3) 1)               ; → #(2 3)   Typ bleibt
+(subseq "hallo" 1 3)              ; → "al"     Indizes nach Zeichen
 (map 'vector '1+ '(1 2))          ; → #(2 3)
 (concatenate 'list '(1) #(2))     ; → (1 2)
 (find 3 '((1 . a) (3 . b)) :key 'car)  ; → (3 . b)   Default-Test eql

@@ -589,6 +589,38 @@ Identität. Zwei Literale → `throw: kein passendes catch für Tag "x"`;
 `(let ((tag "x")) (catch tag (throw tag 1)))` → `1`. Tags am besten als
 Symbol: `(catch 'x (throw 'x 1))`.
 
+## O. Lücken (20261204, 0.42.0)
+
+### O1. `subseq` lehnte Strings ab  [FIXED 0.42.0]
+**Symptom:** `(subseq "hallo" 1 3)` → `subseq: Sequenz (Liste oder Vektor)
+erwartet, got "hallo"`.
+**Fix:** `subseq` und `copy-seq` nehmen Strings (CL), Indizes nach Zeichen
+(Runes) wie `length`/`substring`: `(subseq "hallo" 1 3)` → `"al"`.
+Bereichsfehler wie bei Listen. Die übrigen Sequenzfunktionen (`elt`, `find`,
+`position`, `count`, `remove`, `member`, `map`, `some`, `concatenate 'string`,
+`reverse`) lehnen Strings weiter ab — golisp2 hat keine Characters.
+
+### O2. `boundp` fehlte  [FIXED 0.42.0]
+**Symptom:** `(boundp 'x)` → `env: unbekanntes Symbol 'boundp'`.
+**Fix:** `boundp` (CL) über `lookupSym` ab Root-Env: globaler oder
+dynamischer Wert → `t`, lexikalische Bindung nicht (anders als `bound?`).
+Lisp-1: `(boundp 'car)` → `t`.
+
+### O3. `(error "x ~a" 5)` → `zu viele Argumente`  [FIXED 0.42.0]
+**Fix:** mit Zusatzargumenten formatiert `error` wie `(format nil …)` (CL).
+**Abweichung CL:** ohne Zusatzargumente bleibt der Text unverändert, ein `~`
+darin literal (CL deutete ihn als Direktive). `(error 'typ :slot v)` ist
+weiterhin kein CL-Condition-Aufruf — dafür `signal`.
+
+### O4. Reader-Fehler ohne Zeile  [FIXED 0.42.0]
+**Symptom:** `reader: fehlendes )`, `reader: ungeschlossener String`,
+`reader: unbekanntes Dispatch-Zeichen #q` — ohne Ort.
+**Fix:** alle Reader-Fehler nennen die Zeile. Offene Konstrukte nennen ihre
+Startzeile: `reader: fehlendes ) zu '(' aus Zeile N` (auch für das frühere
+`unerwartetes EOF in Liste`), `reader: ungeschlossener String aus Zeile N`;
+sonst `… in Zeile N`. Kein Code wertet die Texte aus (stdin/REPL zählen
+Klammern selbst), darum kein Sentinel-Fehler.
+
 ---
 
 *Pflegehinweis:* Neue Funde unten anfügen (Datum + Kapitel + Status).

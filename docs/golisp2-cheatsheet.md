@@ -167,7 +167,8 @@ Wichtige:
 (macroexpand form)                ; Makro expandieren, bis kein Makroaufruf bleibt
 (macroexpand-1 form)              ; genau eine Stufe; beide → (values form expandiert-p)
 (macroexpand-all form)            ; Komplett expandieren
-(bound? sym)                      ; → t wenn gebunden, sonst nil
+(bound? sym)                      ; → t wenn gebunden (auch lexikalisch), sonst nil
+(boundp 'sym)                     ; → t bei globalem/dynamischem Wert (CL); Lisp-1: (boundp 'car) → t
 (makunbound sym)                  ; Bindung entfernen
 (function fn)                     ; Function-Literal (#' reader-sugar)
 (exec "shell-cmd")                ; Shell-Kommando ausführen
@@ -273,7 +274,8 @@ Index und Anzahl müssen Ganzzahlen sein: `(nth 2.0 l)` ist ein Fehler,
 
 ### Fehler und Apply
 ```lisp
-(error "Nachricht")               ; wirft Fehler (nur String)
+(error "Nachricht")               ; wirft Fehler (Text unverändert, ~ literal)
+(error "n=~a zu groß" n)          ; mit Argumenten: formatiert wie (format nil …)
 (trap expr (lambda (e) ...))      ; fängt, e = Message-String
 (trap expr (lambda (e ort) ...))  ; zwei Parameter: ort = Fehlerort + Aufrufkette als Text
 ; Condition-lite: strukturierte Fehler mit Typ + Slots
@@ -439,10 +441,11 @@ Details: `docs/lisp-semantik.md`, Abschnitt „Sandbox“.
 (loop for x across #(1 2 3) sum x) ; → 6
 ```
 
-### Sequenzen (Listen und Vektoren, keine Strings)
+### Sequenzen (Listen und Vektoren, Strings nur subseq/copy-seq)
 ```lisp
 (elt '(a b c) 1)                  ; → b
 (subseq #(1 2 3) 1)               ; → #(2 3)   Typ bleibt
+(subseq "hallo" 1 3)              ; → "al"     Indizes nach Zeichen
 (map 'vector '1+ '(1 2))          ; → #(2 3)
 (concatenate 'list '(1) #(2))     ; → (1 2)
 (find 3 '((1 . a) (3 . b)) :key 'car)  ; → (3 . b)   Default-Test eql

@@ -59,3 +59,24 @@ func TestReaderUeberzaehligeKlammer(t *testing.T) {
     }
   }
 }
+
+// Alle Reader-Fehler nennen die Zeile; bei offenen Konstrukten die Startzeile.
+func TestReaderFehlerMitZeile(t *testing.T) {
+  for src, want := range map[string]string{
+    "\n(a\n (b c)\n":     "reader: fehlendes ) zu '(' aus Zeile 2",
+    "(":                  "reader: fehlendes ) zu '(' aus Zeile 1",
+    "\n\n#(1 2":          "reader: fehlendes ) zu '(' aus Zeile 3",
+    "\n\"abc\n\ndef":     "reader: ungeschlossener String aus Zeile 2",
+    "\n\"abc\\":          "reader: EOF nach \\ in Zeile 2",
+    "1\n#q":              "reader: unbekanntes Dispatch-Zeichen #q in Zeile 2",
+    "\n#":                "reader: EOF nach # in Zeile 2",
+    "\n(a . b c)":        "reader: ) nach dotted pair erwartet, got 'c' in Zeile 2",
+    "\n#(a . b)":         "reader: Punktnotation in #(…) nicht erlaubt in Zeile 2",
+    "\n\n99999999999999999999": "reader: Ganzzahl 99999999999999999999 außerhalb des int64-Bereichs in Zeile 3",
+  } {
+    _, err := ReadAll(src)
+    if err == nil || err.Error() != want {
+      t.Errorf("ReadAll(%q) Fehler = %v, want %q", src, err, want)
+    }
+  }
+}

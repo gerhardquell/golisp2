@@ -77,7 +77,9 @@ func BaseEnv() *Env {
 	defPrim(env, "symbol-name", 1, 1, fnSymbolName)
 
 	// error
-	defPrim(env, "error", 1, 1, fnError)
+	defCtxPrim(env, "error", 1, -1, func(args []*Cell, ectx evalCtx) (*Cell, error) {
+		return fnError(env, args, ectx)
+	})
 
 	// Memory-Profiling
 	defPrim(env, "memstats", 0, 0, fnMemstats)
@@ -543,9 +545,21 @@ func fnSymbolName(args []*Cell) (*Cell, error) {
 	}
 }
 
-// error: (error msg) → signalisiert Lisp-Laufzeitfehler
-func fnError(args []*Cell) (*Cell, error) {
-	return nil, &LispError{Msg: args[0]}
+// error: (error msg) → signalisiert Lisp-Laufzeitfehler; (error control
+// args…) formatiert wie (format nil …) (CL). Ohne Zusatzargumente bleibt
+// der Text unverändert — ein ~ darin war schon immer literal.
+func fnError(env *Env, args []*Cell, ectx evalCtx) (*Cell, error) {
+	if len(args) == 1 {
+		return nil, &LispError{Msg: args[0]}
+	}
+	if args[0].Type != STRING {
+		return nil, fmt.Errorf("error: mit Zusatzargumenten muss das erste ein Format-String sein, got %s", args[0])
+	}
+	msg, err := fnFormat(env, append([]*Cell{MakeNil()}, args...), ectx)
+	if err != nil {
+		return nil, fmt.Errorf("error: %w", err)
+	}
+	return nil, &LispError{Msg: msg}
 }
 
 // memstats: (memstats) → Go Runtime Memory-Statistiken

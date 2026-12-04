@@ -91,7 +91,8 @@ Namen, 1 Implementierung), daher 60 Zweige aber 62 Namen.
 | `(macroexpand form)` | Makro expandieren, bis kein Makroaufruf bleibt → `(values form expandiert-p)` | Nicht-tail |
 | `(macroexpand-1 form)` | genau eine Expansionsstufe → `(values form expandiert-p)` | Nicht-tail |
 | `(macroexpand-all form)` | Komplett expandieren | Nicht-tail |
-| `(bound? sym)` | Gebunden? | sym wird ausgewertet |
+| `(bound? sym)` | Gebunden? | sym wird ausgewertet, auch lexikalisch |
+| `(boundp 'sym)` | Globaler/dynamischer Wert? (CL) | lexikalisch zählt nicht; Lisp-1: `(boundp 'car)` → `t` |
 | `(makunbound sym)` | Bindung entfernen | |
 | `(exec "prog" param: "arg" … stdout: var stderr: var exitcd: var)` | Programm starten (kein Shell!) | `stdout:`/`stderr:`/`exitcd:` sind Variablennamen; `timeout: N` s (Default 60); Exit ≠ 0 kein Fehler |
 | `(quasiquote x)` | Quasi-Quote | `` `x ``, `,x`=unquote, `,@x`=splice |
@@ -149,7 +150,7 @@ sortiert (Basis von `tools/gen-reference.lisp`); `(lisp-implementation-version)`
 - **Regex (Go-RE2, keine Rückverweise, Muster zuerst):** `(regex-match re s)` → `t`/`()`; `(regex-find re s)` → erster Treffer oder `()`, 2. Wert Liste der Gruppen; `(regex-find-all re s)` → Liste; `(regex-replace re s neu)` ersetzt alle, `$1`/`${name}` für Gruppen (wörtliches `$` als `$$`); `(regex-split re s)` → Liste. Backslash im String doppeln: `"\\d+"`.
 - **Hashtable:** `make-hash-table gethash puthash remhash clrhash hash-table-count hash-table-p maphash` — `puthash` ist intern: `(puthash key table value)`, Tabelle an 2. Stelle (anders als Emacs Lisp); empfohlen `(setf (gethash k h) v)`. Gleicher Schlüssel → Wert wird überschrieben. `(gethash k h [default])` → Wert, 2. Wert `t`/`()` = vorhanden. `:test` `'eql` (Default) oder `'equal`: Zahlen nach Wert und Zahlart, Symbole nach Name, Strings bei `eql` nach Identität wie CL (zwei `"rot"`-Literale = zwei Schlüssel), bei `'equal` nach Inhalt; Listen nur bei `'equal` strukturell; Hash-Tabellen, Vektoren, Lambdas als Schlüssel immer nach Identität
 - **Vektoren (eindimensional, O(1)):** `make-array vector aref aset vector-push-extend vector-pop vectorp arrayp` — `(make-array n [:initial-element x])`, `(aref v i)`, `(aset v i x)` bzw. `(setf (aref v i) x)`, `(vector-push-extend x v)` → neuer Index; `length`, `coerce` (`'list`/`'vector`) und `sort` (liefert neuen Vektor) kennen Vektoren; Listenfunktionen (`mapcar`, `apply`, `append`, `dolist` …) werfen bei Vektoren einen Fehler — vorher `(coerce v 'list)`. Literal/Druckform `#(1 2 3)` (Elemente unausgewertet, selbstauswertend); `(loop for x across v …)`; `json-encode` → JSON-Array. Mutabel und geteilt; `equal?` nur bei Identität (CL `equal`).
-- **Sequenzen (Liste oder Vektor, nicht String):** `elt subseq copy-seq concatenate map some find find-if position position-if count count-if` — `(subseq s start [end])` und `copy-seq` behalten den Typ; `(map 'vector f s…)`, `(concatenate 'list a b)` (Typ `'list`/`'vector`); `find`/`position`/`count` mit `:test` (Default `eql`, Strings: `:test 'equal?`) und `:key`; nicht-destruktiv.
+- **Sequenzen (Liste oder Vektor, nicht String — außer `subseq`/`copy-seq`: `(subseq "hallo" 1 3)` → `"al"`, Zeichen-Indizes):** `elt subseq copy-seq concatenate map some find find-if position position-if count count-if` — `(subseq s start [end])` und `copy-seq` behalten den Typ; `(map 'vector f s…)`, `(concatenate 'list a b)` (Typ `'list`/`'vector`); `find`/`position`/`count` mit `:test` (Default `eql`, Strings: `:test 'equal?`) und `:key`; nicht-destruktiv.
 - **JSON:** `json-parse json-encode` — Objekt ↔ Hash-Tabelle (`:test 'equal`, String-Keys), Array ↔ Liste, `true` ↔ `t`, `null` ↔ `:null`, `false` → `()`, `()` → `[]`, `:false` → `false`. Alists sind **keine** Objekte (Fehler beim Kodieren). Gilt auch für `ws-call`/`ws-export`/`ws-emit`
 - **FORMAT:** `format` — CL-HyperSpec 22.3, `~A ~S ~D ~B ~O ~X ~R ~P ~C ~F ~E ~G ~$ ~% ~& ~| ~T ~* ~? ~[ ~{ ~( ~; ~^ ~/fun/ ~~`
   - Rundung: half-to-even (Go-`strconv`), nicht half-up wie C — `%.2f` von `2.25` → `"2.2"`
@@ -231,6 +232,7 @@ tatsächliche Implementierung ist die native Spezialform aus Abschnitt 2
 ```lisp
 ; Fehler werfen
 (error "Nachricht")           ; bricht, liefert nur String
+(error "n=~a zu groß" n)      ; mit Argumenten: wie (format nil …); ohne bleibt ~ literal
 
 ; Fangen
 (trap expr (lambda (e) ...))  ; e = "msg" (Message-String)

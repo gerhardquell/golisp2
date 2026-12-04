@@ -21,8 +21,9 @@ import (
 type Reader struct {
   src  []rune
   pos  int
-  line int
-  file *string // Quelldatei für die Stempelung, nil = keine (REPL, -e)
+  line  int
+  tiefe int     // offene Listen; ')' bei 0 ist überzählig
+  file  *string // Quelldatei für die Stempelung, nil = keine (REPL, -e)
 }
 
 func NewReader(s string) *Reader {
@@ -114,6 +115,9 @@ func (r *Reader) readExpr() (*Cell, error) {
   case ch == ',':  return r.readUnquote()
   case ch == '"':  return r.readString()
   case ch == '#':  return r.readDispatch()
+  case ch == ')':
+    if r.tiefe == 0 { return nil, fmt.Errorf("reader: überzählige ')' in Zeile %d", r.line) }
+    return nil, fmt.Errorf("reader: Ausdruck erwartet, ')' gefunden in Zeile %d", r.line)
   default:         return r.readAtomOrNum()
   }
 }
@@ -127,6 +131,7 @@ func (r *Reader) readList() (*Cell, error) {
   ch, ok := r.peek()
   if !ok { return nil, fmt.Errorf("reader: unerwartetes EOF in Liste") }
   if ch == ')' { r.next(); return MakeNil(), nil }  // leere Liste ()
+  r.tiefe++ // Fehler brechen das Lesen ab, nur der Erfolgsweg zählt zurück
 
   // erstes Element
   car, err := r.readExpr()
@@ -136,6 +141,7 @@ func (r *Reader) readList() (*Cell, error) {
   cdr, err := r.readRest()
   if err != nil { return nil, err }
 
+  r.tiefe--
   cell := Cons(car, cdr)
   cell.SrcLine = startLine
   cell.srcFile = r.file

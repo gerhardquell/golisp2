@@ -194,7 +194,7 @@
         (res (caddr var-lst))
         (tmp (gensym)))
     `(block nil
-       (let ((,tmp ,lst))
+       (let ((,tmp (%liste-pruefen "dolist" ,lst)))
          (while (not (null ,tmp))
            (let ((,var (car ,tmp)))
              ,@body)

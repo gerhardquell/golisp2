@@ -284,13 +284,12 @@ func evalWithCtx(expr *Cell, env *Env, ectx evalCtx) (res *Cell, err error) {
         dyn := ectx.dyn
         bindings := expr.Cdr.Car
         for bindings != nil && bindings.Type == LIST {
-          b := bindings.Car
-          val, err := evalWithCtx(b.Cdr.Car, env, ectx.child())
+          sym, val, err := letBindung("let", bindings.Car, env, ectx)
           if err != nil { return nil, err }
-          if isSpecial(b.Car) && !lexBound(b.Car, env) {
-            dyn = bindDyn(dyn, b.Car, Primary(val))
+          if isSpecial(sym) && !lexBound(sym, env) {
+            dyn = bindDyn(dyn, sym, val)
           } else {
-            _ = localEnv.SetSym(b.Car, Primary(val))
+            _ = localEnv.SetSym(sym, val)
           }
           bindings = bindings.Cdr
         }
@@ -342,13 +341,12 @@ func evalWithCtx(expr *Cell, env *Env, ectx evalCtx) (res *Cell, err error) {
         bindings := expr.Cdr.Car
         // Sequentielle Bindungen: jede sieht die vorherigen
         for bindings != nil && bindings.Type == LIST {
-          b := bindings.Car
-          val, err := evalWithCtx(b.Cdr.Car, localEnv, ectx.child())  // Im lokalen env auswerten!
+          sym, val, err := letBindung("let*", bindings.Car, localEnv, ectx)  // Im lokalen env auswerten!
           if err != nil { return nil, err }
-          if isSpecial(b.Car) && !lexBound(b.Car, localEnv) {
-            ectx.dyn = bindDyn(ectx.dyn, b.Car, Primary(val))
+          if isSpecial(sym) && !lexBound(sym, localEnv) {
+            ectx.dyn = bindDyn(ectx.dyn, sym, val)
           } else {
-            _ = localEnv.SetSym(b.Car, Primary(val))
+            _ = localEnv.SetSym(sym, val)
           }
           bindings = bindings.Cdr
         }
@@ -602,3 +600,24 @@ func applyWithCtx(fn *Cell, args []*Cell, ectx evalCtx) (*Cell, error) {
 // IsTruthy, sliceToCell, CellToSlice sind vereinheitlicht in types_helpers.go
 // als exportierte IsTruthy, SliceToCell, CellToSlice – eine Quelle, keine
 // Duplikate (Todo #5, 2026-06-16).
+
+// letBindung zerlegt eine let/let*-Bindung: sym, (sym) oder (sym init).
+// Ohne init ist der Wert NIL (CL).
+func letBindung(who string, b *Cell, env *Env, ectx evalCtx) (*Cell, *Cell, error) {
+  if b != nil && b.Type == ATOM {
+    return b, MakeNil(), nil
+  }
+  if b == nil || b.Type != LIST || b.Car == nil || b.Car.Type != ATOM || b.Cdr == nil {
+    return nil, nil, fmt.Errorf("%s: Bindung muss Symbol oder (symbol wert) sein, got %s", who, b)
+  }
+  rest := b.Cdr
+  if rest.Type == NIL {
+    return b.Car, MakeNil(), nil
+  }
+  if rest.Type != LIST || rest.Cdr == nil || rest.Cdr.Type != NIL {
+    return nil, nil, fmt.Errorf("%s: Bindung muss Symbol oder (symbol wert) sein, got %s", who, b)
+  }
+  val, err := evalWithCtx(rest.Car, env, ectx.child())
+  if err != nil { return nil, nil, err }
+  return b.Car, Primary(val), nil
+}

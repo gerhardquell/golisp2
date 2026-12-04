@@ -9,3 +9,29 @@ Ich möchte allgemein die Funktion eines Advocatus diabolo für die Planungsphas
 Überprüfen ob WASM zu golisp2 passt. WASM unterstützt unsere golisp2-Basis go.
 
 **Erledigt 29.11.:** machbar (einzige Blockade `isTerminal`), aber kein Anwendungsfall – abgelegt. Befund: `docs/superpowers/specs/2026-11-29-wasm-design.md`.
+
+# 20261204 - aus der Code-Mode-Messung (golisp2code)
+Quelle: /u/golisp2-projekte/golisp2code/docs/20261204-fehlerauswertung.md
+
+## Absturz bei `(let (x) …)`
+**Erledigt 04.12. (0.39.2):** `(let (x))`/`(let ((x)))` binden nil wie CL, ungültige Bindung meldet laut.
+
+`(let (x) (print x))` → `eval: panic recovered: runtime error: invalid memory address or nil pointer dereference` (0.39.1).
+In CL gültig: bindet `x` an `nil`. Soll: entweder wie CL binden oder eine klare Fehlermeldung („let: Bindung (x wert) erwartet“).
+
+## Unklare Fehlermeldung bei `dolist` über einen String
+**Erledigt 04.12. (0.39.2):** `dolist: Liste erwartet, got "a b"`.
+
+`(dolist (z "a b") …)` meldet nur `car: Liste erwartet` am Ort `(car G__1)`.
+Die Meldung nennt weder `dolist` noch den übergebenen Wert. Ein Modell (qwen3-coder) scheiterte daran 13-mal hintereinander.
+Soll: z. B. „dolist: Liste erwartet, erhalten String \"a b\"“.
+
+## Irreführende Meldung bei überzähliger schließender Klammer
+**Erledigt 04.12. (0.39.2):** `reader: überzählige ')' in Zeile N`.
+
+`(print 1))` → `reader: leeres Token` (0.39.1, auch in sandbox-eval). Keine Zeile, kein Hinweis auf „)“.
+kimi-k2.7 scheiterte daran in einem Lauf 9-mal hintereinander, weil die Meldung nicht zur Ursache führt.
+Soll: z. B. „reader: überzählige ')' in Zeile N“.
+
+## eql-Hash-Tabellen und Strings
+**Erledigt 04.12. (0.40.0, Breaking):** eql/eq-Tabellen unterscheiden Strings nach Identität wie CL; für String-Schlüssel `:test 'equal`.

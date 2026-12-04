@@ -11,6 +11,7 @@ package lib
 import (
   "os"
   "path/filepath"
+  "strings"
   "testing"
 )
 
@@ -111,6 +112,43 @@ func TestLoadLeereQuelleIstNil(t *testing.T) {
     }
     if res, err = LoadString(inhalt, env); err != nil || res != MakeNil() {
       t.Fatalf("LoadString %q: got %v, %v; erwartet NIL", inhalt, res, err)
+    }
+  }
+}
+
+// Führende Leerzeilen zählen für den Fehlerort — in Dateien (load) wie in
+// eingebetteten Quellen (LoadString: Stdlib, swank.lisp).
+func TestLoadFuehrendeLeerzeilenZaehlen(t *testing.T) {
+  path := filepath.Join(t.TempDir(), "z.lisp")
+  if err := os.WriteFile(path, []byte("\n\n\n(print 1)\n(car 5)\n"), 0644); err != nil {
+    t.Fatalf("write: %v", err)
+  }
+  _, err := LoadString(`(load "`+path+`")`, BaseEnv())
+  if got := ErrorTrace(err); !strings.Contains(got, path+":5:") {
+    t.Errorf("load: Fehlerort = %q, want %s:5", got, path)
+  }
+
+  _, err = LoadString("\n\n\n(print 1)\n(car 5)\n", BaseEnv())
+  if got := ErrorTrace(err); !strings.Contains(got, "Zeile 5:") {
+    t.Errorf("LoadString: Fehlerort = %q, want Zeile 5", got)
+  }
+}
+
+// read zählt führende Leerzeilen mit; leere Eingabe bleibt end-of-file.
+func TestReadFuehrendeLeerzeilenZaehlen(t *testing.T) {
+  env := BaseEnv()
+  _, err := LoadString(`(read "\n\n)")`, env)
+  if err == nil || !strings.Contains(err.Error(), "Zeile 3") {
+    t.Errorf(`(read "\n\n)"): err = %v, want Zeile 3`, err)
+  }
+  c, err := Read("\n\n(car 5)")
+  if err != nil || c.SrcLine != 3 {
+    t.Errorf("Read: SrcLine = %v (err %v), want 3", c, err)
+  }
+  for _, s := range []string{`""`, `"  \n "`} {
+    _, err := LoadString(`(read `+s+`)`, env)
+    if err == nil || !strings.Contains(err.Error(), "read: end-of-file") {
+      t.Errorf("(read %s): err = %v, want end-of-file", s, err)
     }
   }
 }

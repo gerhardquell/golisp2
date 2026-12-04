@@ -32,14 +32,14 @@ func NewReader(s string) *Reader {
 
 // Read liest einen Ausdruck aus dem Eingabestring
 func Read(s string) (*Cell, error) {
-  r := NewReader(strings.TrimSpace(s))
+  r := NewReader(s) // nicht trimmen: führende Leerzeilen zählen für SrcLine
   return r.readExpr()
 }
 
 // ReadForm wie Read, meldet aber eine Eingabe ohne Form (nur Leerraum oder
 // Kommentar) als end-of-file statt als (). Nur für die Primitive read.
 func ReadForm(s string) (*Cell, error) {
-  r := NewReader(strings.TrimSpace(s))
+  r := NewReader(s) // nicht trimmen: führende Leerzeilen zählen für SrcLine
   r.skipWS()
   if r.pos >= len(r.src) { return nil, fmt.Errorf("read: end-of-file") }
   return r.readExpr()
@@ -49,7 +49,14 @@ func ReadForm(s string) (*Cell, error) {
 // zurück. Leerer/Whitespace-only-String → NIL. Für REPL-Eingaben mit
 // mehreren Formen pro Block (z.B. swank:listener-eval).
 func ReadAll(s string) (*Cell, error) {
+  return ReadAllAb(s, 1)
+}
+
+// ReadAllAb wie ReadAll, zählt Zeilen aber ab zeile — für Blöcke aus einer
+// größeren Eingabe (stdin-Modus), damit Fehlerorte die Gesamtzeile nennen.
+func ReadAllAb(s string, zeile int) (*Cell, error) {
   r := NewReader(s)
+  r.line = zeile
   var forms []*Cell
   for {
     r.skipWS()

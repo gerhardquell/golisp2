@@ -79,7 +79,7 @@ umgehen.
 | Stdlib laden | `LoadStdlib` (`src/lib/stdlib.go`) |
 | Truthiness | `IsTruthy` (`src/lib/types_helpers.go`) |
 | Primitiven registrieren | `BaseEnv()` (`src/lib/primitives.go`) |
-| Parsen | `src/lib/reader.go` (`Read` / `ReadAll`) |
+| Parsen, Vollständigkeit | `src/lib/reader.go` (`Read` / `ReadAll` / `KlammerTiefe`) |
 | SWANK-Framing | `src/lib/swank/framing.go` |
 | Eval-Schleife | `src/lib/eval_core.go` |
 | Variablen lesen/zuweisen | `lookupSym` / `assignLexOrDyn` (`src/lib/dynvar.go`) |

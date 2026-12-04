@@ -173,14 +173,6 @@ func TestZeichenJSON(t *testing.T) {
   evalStdlibEq(t, `(json-encode (list #\a #\" #\\ #\Newline))`, `"[\"a\",\"\\\"\",\"\\\\\",\"\\n\"]"`)
 }
 
-func TestCountDepthZeichen(t *testing.T) {
-  for _, s := range []string{`(list #\( #\))`, `(list #\" "a")`, `(list #\\ #\()`, `(list #\;)`} {
-    if n := countDepth(s); n != 0 {
-      t.Errorf("countDepth(%q) = %d, want 0", s, n)
-    }
-  }
-}
-
 func TestZeichenStringListe(t *testing.T) {
   evalStdlibEq(t, `(string->list "aä ")`, `(#\a #\ä #\Space)`)
   evalStdlibEq(t, `(list->string (list #\a #\ä))`, `"aä"`)

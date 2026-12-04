@@ -163,6 +163,17 @@ func MakeChar(r rune) *Cell { return &Cell{Type: CHARACTER, Int: int64(r)} }
 // Drucker nennt Whitespace immer beim Namen — read(print x) bleibt treu.
 var zeichenNamen = map[rune]string{' ': "Space", '\n': "Newline", '\t': "Tab", '\r': "Return"}
 
+// zeichenAusName: Zeichen zum Namen (Groß-/Kleinschreibung egal) — Reader
+// (#\Space) und name-char.
+func zeichenAusName(name string) (rune, bool) {
+	for code, n := range zeichenNamen {
+		if strings.EqualFold(n, name) {
+			return code, true
+		}
+	}
+	return 0, false
+}
+
 // zeichenLiteral: #\a bzw. #\Space — die prin1-Form eines Zeichens.
 func zeichenLiteral(r rune) string {
 	if name, ok := zeichenNamen[r]; ok {

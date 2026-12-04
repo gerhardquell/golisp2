@@ -606,6 +606,12 @@ Bereichsfehler wie bei Listen. Die übrigen Sequenzfunktionen (`elt`, `find`,
 dynamischer Wert → `t`, lexikalische Bindung nicht (anders als `bound?`).
 Lisp-1: `(boundp 'car)` → `t`.
 
+### O3. `(error "x ~a" 5)` → `zu viele Argumente`  [FIXED 0.42.0]
+**Fix:** mit Zusatzargumenten formatiert `error` wie `(format nil …)` (CL).
+**Abweichung CL:** ohne Zusatzargumente bleibt der Text unverändert, ein `~`
+darin literal (CL deutete ihn als Direktive). `(error 'typ :slot v)` ist
+weiterhin kein CL-Condition-Aufruf — dafür `signal`.
+
 ---
 
 *Pflegehinweis:* Neue Funde unten anfügen (Datum + Kapitel + Status).

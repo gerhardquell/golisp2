@@ -274,7 +274,8 @@ Index und Anzahl müssen Ganzzahlen sein: `(nth 2.0 l)` ist ein Fehler,
 
 ### Fehler und Apply
 ```lisp
-(error "Nachricht")               ; wirft Fehler (nur String)
+(error "Nachricht")               ; wirft Fehler (Text unverändert, ~ literal)
+(error "n=~a zu groß" n)          ; mit Argumenten: formatiert wie (format nil …)
 (trap expr (lambda (e) ...))      ; fängt, e = Message-String
 (trap expr (lambda (e ort) ...))  ; zwei Parameter: ort = Fehlerort + Aufrufkette als Text
 ; Condition-lite: strukturierte Fehler mit Typ + Slots

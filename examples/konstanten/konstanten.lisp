@@ -51,9 +51,9 @@
 ;; Näherung (Notiz: ≈)
 (defparameter *brun-vierlinge* 0.8705883800 "Brunsche Konstante für Primzahlvierlinge B4")
 (defparameter *landau-ramanujan* 0.76422365358922066299 "Landau-Ramanujan-Konstante K")
-;; Näherung (Notiz: ≈). Legendres historische Schätzung; der heute
-;; bewiesene Grenzwert (Primzahlsatz) ist genau 1.
-(defparameter *legendre* 1.08366 "Legendre-Konstante B (historisch)")
+;; Bewiesener Grenzwert (Primzahlsatz) ist genau 1; Legendres
+;; historische Schätzung war 1.08366.
+(defparameter *legendre* 1 "Legendre-Konstante B")
 (defparameter *ramanujan-soldner* 1.45136923488338105028 "Ramanujan-Soldner-Konstante μ")
 (defparameter *erdoes-borwein* 1.60669515241529176378 "Erdős-Borwein-Konstante E")
 (defparameter *bernstein* 0.28016949902386913303 "Bernstein-Konstante β")

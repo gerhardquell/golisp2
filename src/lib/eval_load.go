@@ -14,7 +14,6 @@ import (
   "fmt"
   "os"
   "path/filepath"
-  "strings"
 )
 
 // load: (load "datei.lisp") → liest und wertet alle Ausdrücke aus
@@ -84,7 +83,6 @@ func LoadString(src string, env *Env) (*Cell, error) {
 }
 
 func loadStringWithCtx(src string, env *Env, ectx evalCtx) (*Cell, error) {
-  src = strings.TrimSpace(src)
   result := MakeNil()
   r := NewReader(src)
   for {

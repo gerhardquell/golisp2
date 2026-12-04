@@ -49,7 +49,14 @@ func ReadForm(s string) (*Cell, error) {
 // zurück. Leerer/Whitespace-only-String → NIL. Für REPL-Eingaben mit
 // mehreren Formen pro Block (z.B. swank:listener-eval).
 func ReadAll(s string) (*Cell, error) {
+  return ReadAllAb(s, 1)
+}
+
+// ReadAllAb wie ReadAll, zählt Zeilen aber ab zeile — für Blöcke aus einer
+// größeren Eingabe (stdin-Modus), damit Fehlerorte die Gesamtzeile nennen.
+func ReadAllAb(s string, zeile int) (*Cell, error) {
   r := NewReader(s)
+  r.line = zeile
   var forms []*Cell
   for {
     r.skipWS()

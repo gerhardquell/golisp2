@@ -11,6 +11,8 @@ package cli
 import (
   "bytes"
   "errors"
+  "io"
+  "os"
   "strings"
   "testing"
 
@@ -211,5 +213,36 @@ func TestSelftestZaehltFehler(t *testing.T) {
   }
   if got := test(env, "(car 5)"); got != 1 {
     t.Errorf("scheiternde Form zählt %d, want 1", got)
+  }
+}
+
+// runStdinMit füttert runStdin über Pipes und liefert stderr.
+func runStdinMit(t *testing.T, eingabe string) string {
+  t.Helper()
+  inR, inW, err := os.Pipe()
+  if err != nil { t.Fatal(err) }
+  errR, errW, err := os.Pipe()
+  if err != nil { t.Fatal(err) }
+  altIn, altErr := os.Stdin, os.Stderr
+  os.Stdin, os.Stderr = inR, errW
+  defer func() { os.Stdin, os.Stderr = altIn, altErr }()
+  inW.WriteString(eingabe)
+  inW.Close()
+  runStdin(lib.BaseEnv())
+  errW.Close()
+  b, _ := io.ReadAll(errR)
+  return string(b)
+}
+
+// Zeilennummern zählen über die ganze stdin-Eingabe, nicht pro Block.
+func TestRunStdinZeilenUeberGanzeEingabe(t *testing.T) {
+  if got := runStdinMit(t, "(print 1)\n)"); !strings.Contains(got, "in Zeile 2") {
+    t.Errorf("Reader-Fehler: stderr = %q, want Zeile 2", got)
+  }
+  if got := runStdinMit(t, "\n\n(print 1)\n)"); !strings.Contains(got, "in Zeile 4") {
+    t.Errorf("führende Leerzeilen: stderr = %q, want Zeile 4", got)
+  }
+  if got := runStdinMit(t, "(print 1)\n\n(print 2)\n\n(car 5)\n"); !strings.Contains(got, "in Zeile 5:") {
+    t.Errorf("Laufzeitfehler: stderr = %q, want Zeile 5", got)
   }
 }

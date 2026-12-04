@@ -34,7 +34,7 @@ func TestIntFormatExakt(t *testing.T) {
     // ~p, ~c und v-Parameter
     {`(format nil "~d cat~:p" 1)`, `"1 cat"`},
     {`(format nil "~d cat~:p" 9007199254740993)`, `"9007199254740993 cats"`},
-    {`(format nil "~c" 65)`, `"A"`},
+    {`(format nil "~c" 65)`, "ERR:~C braucht ein Zeichen"}, // CL: Zahl ist kein Zeichen (0.43.0)
     {`(format nil "~vd|" 5 3)`, `"    3|"`},
     {`(format nil "~v,vd|" 5 48 3)`, `"00003|"`},
     // printf/sprintf laufen über FORMAT

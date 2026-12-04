@@ -68,8 +68,8 @@ func TestBuchluecken20260818Makros(t *testing.T) {
 }
 
 func TestBuchluecken20260818Strings(t *testing.T) {
-  evalStdlibEq(t, `(coerce "abc" 'list)`, `("a" "b" "c")`)
-  evalStdlibEq(t, `(coerce (list "a" "b" "c") 'string)`, `"abc"`)
+  evalStdlibEq(t, `(coerce "abc" 'list)`, `(#\a #\b #\c)`) // Zeichen seit 0.43.0
+  evalStdlibEq(t, `(coerce (list #\a #\b #\c) 'string)`, `"abc"`)
   evalStdlibEq(t, `(string-find "cd" "abcdef")`, "2")
   evalStdlibEq(t, `(string-find "xy" "abcdef")`, "()")
 }

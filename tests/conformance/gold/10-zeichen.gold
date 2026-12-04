@@ -1,0 +1,47 @@
+#\a
+#\space
+#\space
+#\newline
+#\tab
+#\(
+(#\a #\b)
+t
+nil
+#\b
+ERROR
+97
+#\a
+#\space
+t
+nil
+nil
+ERROR
+t
+nil
+t
+nil
+nil
+ERROR
+#\a
+#\q
+#\1
+t
+nil
+7
+nil
+10
+nil
+"a"
+"ab"
+"a"
+"#\\a"
+"a"
+"#\\space"
+"#\\a"
+ERROR
+ERROR
+(#\a #\b)
+"ab"
+(#\b #\c)
+2
+1

@@ -114,6 +114,7 @@
 | `abs` | Absolutbetrag |
 | `alist-get` | Wert zu Key aus Assoziationsliste oder nil |
 | `alist-set` | Eintrag in Assoziationsliste setzen oder ersetzen |
+| `alpha-char-p` | t, wenn Zeichen ein Buchstabe ist |
 | `any` | t, wenn mindestens ein Element das Praedikat erfuellt |
 | `append` | Listen verketten; Atom als letztes Argument ergibt dotted pair |
 | `apply` | Funktion aufrufen, letztes Argument wird als Liste gesplict |
@@ -126,6 +127,7 @@
 | `assoc` | erstes (key . val)-Paar aus Assoziationsliste (equal?) |
 | `atom` | t, wenn x kein Cons ist |
 | `atom?` | Alias fuer atom |
+| `boundp` | |
 | `browser-open` | URL im Browser oeffnen (detached) |
 | `butlast` | (butlast l [n]): Liste ohne die letzten n Elemente (Default 1) |
 | `caar` | (car (car x)) |
@@ -145,8 +147,16 @@
 | `chan-send` | Wert in Channel senden (blockierend; geschlossener Channel -> Fehler) |
 | `chan-try-recv` | nicht blockierend empfangen: (values x t) oder sofort (values nil nil) |
 | `chan-try-send` | nicht blockierend senden: t gesendet, nil wenn Puffer voll |
+| `char` | Zeichen an Index (Rune-Index), ausserhalb → Fehler mit Index und Laenge |
+| `char-code` | Unicode-Codepunkt eines Zeichens |
+| `char-downcase` | Zeichen als Kleinbuchstabe |
+| `char-upcase` | Zeichen als Grossbuchstabe |
+| `char<` | t, wenn Zeichen streng aufsteigend (mehrstellig) |
+| `char=` | t, wenn alle Zeichen gleich (mehrstellig) |
+| `characterp` | t, wenn Zeichen |
 | `check-type` | Typ zusichern: (check-type x integer) → () oder Fehler; optional Beschreibung |
 | `clrhash` | Hash-Table leeren |
+| `code-char` | Zeichen zum Codepunkt, ungueltig (negativ, > #x10FFFF, Surrogat) → () |
 | `coerce` | Typumwandlung, unterstuetzt 'list und 'string |
 | `complement` | Funktion, die das Praedikat negiert |
 | `compose` | Funktion f(g(x)) |
@@ -170,6 +180,7 @@
 | `defsystem` | System aus Dateien (:components) mit Abhaengigkeiten (:depends-on) definieren |
 | `deftype` | Eigener Typname: (deftype ziffer () '(integer 0 9)), mit Parametern (deftype bis (&optional (n '*)) …) |
 | `defvar` | globale Variable definieren, nur wenn ungebunden; Name wird special (dynamisch per let/progv) |
+| `digit-char-p` | Ziffernwert in radix (Default 10) oder () |
 | `directory-files` | sortierte Namen in dir, optional Glob-Muster; Verzeichnisse mit / |
 | `documentation` | Docstring einer defun/defmacro abfragen ('function) |
 | `dolist` | Makro: ueber Liste iterieren, Ergebnisform () |
@@ -251,7 +262,7 @@
 | `lisp-error-msg` | :msg-Slot einer Condition liefern |
 | `lisp-implementation-version` | Version von golisp2 als String (CL) |
 | `list` | Liste aus den Argumenten erzeugen |
-| `list->string` | Stringliste zu einem String verketten |
+| `list->string` | Liste von Zeichen zu einem String |
 | `list-tail` | n-ten Rest der Liste |
 | `list?` | t, wenn Liste oder nil |
 | `load-system` | System topologisch sortiert laden (Abhaengigkeiten zuerst) |
@@ -364,7 +375,8 @@
 | `sqrt` | Quadratwurzel, immer Float: (sqrt 16) → 4.0 |
 | `square` | x quadrieren |
 | `sscanf` | String nach C-scanf-Muster parsen, Liste der Werte |
-| `string->list` | String in Liste von Einzelzeichen-Strings |
+| `string` | String-Designator: Zeichen → Ein-Zeichen-String, String → derselbe, Symbol → Name |
+| `string->list` | String in Liste von Zeichen: "ab" → (#\a #\b) |
 | `string->number` | String als Zahl parsen: "42" → Ganzzahl, "42.0" → Float |
 | `string-append` | Strings verketten |
 | `string-contains` | t, wenn Teilstring enthalten |

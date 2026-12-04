@@ -110,6 +110,8 @@ func eqlKey(c *Cell) string {
       return "i:" + strconv.FormatInt(c.Int, 10)
     }
     return "n:" + strconv.FormatFloat(c.Num, 'g', -1, 64)
+  case CHARACTER:
+    return "c:" + strconv.FormatInt(c.Int, 10)
   case ATOM:
     return "a:" + strconv.Quote(c.Val)
   case NIL:

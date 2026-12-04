@@ -246,3 +246,12 @@ func TestRunStdinZeilenUeberGanzeEingabe(t *testing.T) {
     t.Errorf("Laufzeitfehler: stderr = %q, want Zeile 5", got)
   }
 }
+
+// #\( #\) #\" sind Zeichen, keine Klammern oder Stringgrenzen.
+func TestCountParensZeichen(t *testing.T) {
+  for _, s := range []string{`(list #\( #\))`, `(list #\" "a")`, `(list #\\ #\()`, `(eql #\a #\a)`, `(list "#\(")`} {
+    if n := countParens(s); n != 0 {
+      t.Errorf("countParens(%q) = %d, want 0", s, n)
+    }
+  }
+}

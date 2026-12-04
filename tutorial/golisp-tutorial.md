@@ -890,7 +890,7 @@ Gibt t zurück, wenn x nil ist.
 
 **Syntax:** `(type-of x)`
 
-Typ eines Werts als Symbol: `integer`, `float`, `string`, `symbol`, `keyword`, `boolean`, `null`, `cons`, `function`, `compiled-function`, `macro`, `hash-table`, `vector` oder der Name eines Structs bzw. einer Condition. `3.0` ist `float`, nicht `integer` (Ganzzahl `int64` und Float `float64` sind verschiedene Zahlarten).
+Typ eines Werts als Symbol: `integer`, `float`, `string`, `character`, `symbol`, `keyword`, `boolean`, `null`, `cons`, `function`, `compiled-function`, `macro`, `hash-table`, `vector` oder der Name eines Structs bzw. einer Condition. `3.0` ist `float`, nicht `integer` (Ganzzahl `int64` und Float `float64` sind verschiedene Zahlarten).
 
 ```lisp
 (type-of 3)          ; => integer
@@ -1379,20 +1379,20 @@ Wandelt eine Zahl in einen String um — dieselbe Form wie der Printer: ganzzahl
 
 **Syntax:** `(string->list str)`
 
-Wandelt einen String in eine Liste von Einzelzeichen-Strings um.
+Wandelt einen String in eine Liste von Zeichen um (seit 0.43.0; vorher Ein-Zeichen-Strings).
 
 ```lisp
-(string->list "abc")
+(string->list "abc")   ; => (#\a #\b #\c)
 ```
 
 ### list->string
 
 **Syntax:** `(list->string liste)`
 
-Verkettet eine Liste von Strings zu einem String.
+Baut aus einer Liste von Zeichen einen String. Strings als Elemente sind ein Fehler — Strings verkettet `string-append`.
 
 ```lisp
-(list->string '("a" "b" "c"))
+(list->string (list #\a #\b #\c))   ; => "abc"
 ```
 
 ### string-replace
@@ -1572,7 +1572,7 @@ Mit Trenner wörtlich trennen, leere Felder bleiben; ohne Trenner an Whitespace 
 
 **Syntax:** `(string-join liste trenner)`
 
-Verbindet eine Liste von Strings; der Trenner ist Pflicht (ohne Trenner: `list->string`).
+Verbindet eine Liste von Strings; der Trenner ist Pflicht (ohne Trenner: `(apply string-append liste)`).
 
 ```lisp
 (string-join '("a" "b" "c") ", ")  ; => "a, b, c"
@@ -1644,6 +1644,98 @@ Trennt den String an den Treffern; leere Felder bleiben.
 (regex-split ",\\s*" "a, b,c")  ; => ("a" "b" "c")
 ```
 
+## Zeichen
+
+Zeichen sind ein eigener Typ wie in Common Lisp (seit 0.43.0): `#\a`, `#\ä`, benannt `#\Space #\Newline #\Tab #\Return` (Name ohne Groß-/Kleinschreibung). `#\ab` oder `#\Foo` sind Lesefehler. `print`/`~s` drucken `#\a` (Leerraum immer benannt), `~a`/`~c` das Zeichen selbst. `eql`/`equal?` vergleichen Zeichen nach Wert, ein Zeichen ist nie gleich einem String (`(equal? #\a "a")` → `()`); `eq` auf Zeichen ist wie bei Zahlen immer `()`, `=` nimmt nur Zahlen.
+
+### characterp
+
+**Syntax:** `(characterp x)`
+
+`t`, wenn x ein Zeichen ist.
+
+```lisp
+(characterp #\a)   ; => t
+(characterp "a")   ; => ()
+```
+
+### char
+
+**Syntax:** `(char string index)`
+
+Zeichen an Index (Zeichen-Index wie `subseq`). Index außerhalb → Fehler mit Index und Länge.
+
+```lisp
+(char "Käse" 1)    ; => #\ä
+```
+
+### char-code / code-char
+
+**Syntax:** `(char-code zeichen)` · `(code-char zahl)`
+
+Unicode-Codepunkt eines Zeichens und zurück. Ungültige Codepunkte (negativ, über `#x10FFFF`, Surrogate D800–DFFF) → `()`.
+
+```lisp
+(char-code #\a)    ; => 97
+(code-char 228)    ; => #\ä
+(code-char 55296)  ; => ()
+```
+
+### char= / char<
+
+**Syntax:** `(char= z1 z2 ...)` · `(char< z1 z2 ...)`
+
+Vergleich beliebig vieler Zeichen (CL): `char=` alle gleich, `char<` streng aufsteigend. Andere Argumente als Zeichen → Fehler.
+
+```lisp
+(char= #\a #\a #\a)  ; => t
+(char< #\a #\b #\c)  ; => t
+```
+
+### char-upcase / char-downcase
+
+**Syntax:** `(char-upcase zeichen)` · `(char-downcase zeichen)`
+
+Groß- bzw. Kleinbuchstabe; andere Zeichen bleiben.
+
+```lisp
+(char-upcase #\ä)  ; => #\Ä
+```
+
+### alpha-char-p
+
+**Syntax:** `(alpha-char-p zeichen)`
+
+`t` für Buchstaben (Unicode).
+
+```lisp
+(alpha-char-p #\ß)  ; => t
+(alpha-char-p #\1)  ; => ()
+```
+
+### digit-char-p
+
+**Syntax:** `(digit-char-p zeichen [radix])`
+
+Ziffernwert des Zeichens in der Basis radix (2–36, Default 10), sonst `()`.
+
+```lisp
+(digit-char-p #\7)     ; => 7
+(digit-char-p #\f 16)  ; => 15
+(digit-char-p #\a)     ; => ()
+```
+
+### string
+
+**Syntax:** `(string x)`
+
+String-Designator (CL): Zeichen → Ein-Zeichen-String, String → derselbe String, Symbol → sein Name.
+
+```lisp
+(string #\a)    ; => "a"
+(string 'foo)   ; => "foo"
+```
+
 ## Formatieren
 
 ### format
@@ -1662,6 +1754,7 @@ Gleitkomma wie CL: `~f` ist immer Festkomma mit Dezimalpunkt, `~e` exponentiell 
 (format nil "~,0f" 1.5)      ; => "2."
 (format nil "~e" 1.5)        ; => "1.5e+0"
 (format nil "~g" 1.5)        ; => "1.5    "
+(format nil "~c|~@c" #\a #\a) ; => "a|#\\a"   (~c nur mit Zeichen)
 ```
 
 ### sprintf

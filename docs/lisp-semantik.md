@@ -830,6 +830,49 @@ in der Sandbox nur reguläre Dateien — `/dev/zero`, FIFOs und `sys-stdin`
 
 ---
 
+## Zeichen (seit 0.43.0)
+
+Zeichen sind ein eigener Typ `character` wie in CL — eine Rune (Unicode-
+Codepunkt). Bis 0.42.0 gab es keine; `string->list` lieferte
+Ein-Zeichen-Strings.
+
+```lisp
+#\a  #\ä  #\(                       ; Literale: ein Zeichen nach #\
+#\Space #\Newline #\Tab #\Return    ; Namen, Groß-/Kleinschreibung egal
+(char "Käse" 1)                     ; → #\ä (Rune-Index wie subseq)
+(char "abc" 3)                      ; → Fehler: Index 3 außerhalb … (Länge 3)
+(char-code #\a) (code-char 97)      ; → 97, #\a
+(code-char 55296)                   ; → () (Surrogat; ebenso negativ, > #x10FFFF)
+(char= #\a #\a #\a) (char< #\a #\b #\c) ; mehrstellig wie CL
+(digit-char-p #\f 16)               ; → 15 (Ziffernwert, radix 2..36)
+(string #\a) (string 'foo)          ; → "a", "foo" (String-Designator)
+(string->list "ab")                 ; → (#\a #\b)
+(list->string (list #\a #\b))       ; → "ab"
+```
+
+- **Reader:** `#\ab`, `#\Foo`, `#\` am Eingabeende sind Lesefehler mit
+  Zeile — nie still das erste Zeichen nehmen. Nur die vier Namen oben
+  (keine vollständige CL-Namenstabelle).
+- **Drucker:** `print`/`~s` → `#\a`, Leerraum immer benannt
+  (`#\Space`) — `(read (format nil "~s" c))` liefert dasselbe Zeichen.
+  `~a` und `~c` → das Zeichen selbst; `~@c` → `#\a`, `~:c` → Name.
+  `princ`/`prin1` gibt es in golisp2 nicht; `print` druckt wie `prin1`.
+- **Vergleich:** `eql`/`equal?` nach Wert. Verschiedene Typen sind nie
+  gleich: `(equal? #\a "a")` → `()`, `(eql #\a 97)` → `()`. `eq` auf
+  Zeichen ist wie bei Zahlen immer `()` (kein Zeichen-Cache; CL lässt es
+  offen, clisp/sbcl liefern `t`). `=` und `<` nehmen nur Zahlen —
+  `char=`/`char<` verwenden. Hash-Schlüssel nach Wert (`eql` und `equal`).
+- **FORMAT `~c`** verlangt ein Zeichen; String oder Zahl → Fehler (CL).
+  `printf`/`sprintf` `%c` bleibt C-treu: Codepunkt, Zeichen oder
+  Ein-Zeichen-String. `sscanf` `%c` liefert weiter einen Ein-Zeichen-String.
+- **JSON:** ein Zeichen wird als Ein-Zeichen-String kodiert.
+- **Breaking (0.43.0):** `string->list` liefert Zeichen, `list->string`
+  nimmt nur Zeichen, `coerce` folgt (`(coerce "ab" 'list)` → `(#\a #\b)`).
+  Altcode mit `(equal? x "a")` auf Elementen von `string->list` liefert
+  still `()` — auf `(eql x #\a)` bzw. `char=` umstellen. Strings
+  verkettet `string-append`/`string-join`, nicht `list->string`.
+- Keine veränderbaren Strings (`(setf (char s i) …)` gibt es nicht).
+
 ## Typen: `type-of` und `typep`
 
 ```lisp
@@ -873,7 +916,8 @@ Condition.
 - Go-Handles (Channel, Lock, GA, Webserver, Maxima-Session,
   pg-Verbindung, Sandbox) sind `foreign`, Druckform `#<foreign channel>`
   usw.; `foreign` und `macro` sind golisp2-eigene Typen.
-- Keine Characters. Vektoren nur eindimensional, ohne Fill-Pointer. Das
+- `type-of` eines Zeichens ist `character` (clisp/sbcl: `standard-char`).
+- Vektoren nur eindimensional, ohne Fill-Pointer. Das
   Literal `#(…)` wertet seine Elemente nicht aus und liefert bei jedem
   Lesen einen neuen Vektor; Vektoren sind selbstauswertend. `equal?`
   vergleicht Vektoren nach Identität (CL `equal`). `sort` nimmt Vektoren
@@ -881,7 +925,8 @@ Condition.
   CL nur für Listen und werfen bei Vektoren oder Punktpaaren einen Fehler.
 - Sequenzfunktionen (`elt subseq copy-seq concatenate map some find
   find-if position position-if count count-if`) nehmen Listen und Vektoren,
-  **keine Strings** (keine Characters) — Ausnahme `subseq`/`copy-seq`:
+  **keine Strings** (Strings als Sequenzen zurückgestellt, Zeichen-Spec
+  2026-12-04 „Stufe 2“) — Ausnahme `subseq`/`copy-seq`:
   `(subseq "hallo" 1 3)` → `"al"`, Indizes nach Zeichen (Runes) wie
   `length`/`substring`. Nur `:test`/`:key`, kein
   `:start`/`:end`/`:from-end`. Default-Test `eql` (Go-Primitive; Zahlen nach Zahlart und

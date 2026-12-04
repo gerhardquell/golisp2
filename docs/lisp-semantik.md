@@ -520,9 +520,11 @@ bevor die Funktion läuft — wie bei `lambda`:
   max 4, `(member x l :test f :key k)` max 6. Die Zahlen folgen CL, soweit GoLisp2 die
   Argumente unterstützt — nicht unterstützte CL-Schlüssel (`:start`, `:end` …) sind
   ein Fehler statt still ignoriert.
-- Inkompatibel nur für Code, der von verworfenen Argumenten lebte, z. B.
-  `(error "fmt ~a" x)` (genau ein Argument). `mapcar` nimmt seit 0.39.1 wie CL
-  mehrere Listen.
+- Inkompatibel nur für Code, der von verworfenen Argumenten lebte. `mapcar`
+  nimmt seit 0.39.1 wie CL mehrere Listen, `error` seit 0.42.0 wie CL
+  `(error "fmt ~a" x)` (formatiert wie `format nil`; ohne Zusatzargumente
+  bleibt der Text unverändert, ein `~` darin literal — CL deutete es als
+  Direktive).
 - Abfragbar aus Go: `lib.Stellenzahl(cell)`.
 
 ## Rekursionstiefe und `parfunc`
@@ -550,6 +552,12 @@ Das Root-Env bewacht Redefinitionen über `(redefine-policy 'allow|'warn|'error)
   `(redef-log-clear)` leert.
 - `(makunbound 'sym)` entfernt eine Root-Bindung samt DefLoc-Eintrag.
   Fehler bei ungebundenem Symbol; auf FUNC/LAMBDA/MACRO greift die Policy.
+- `(boundp 'sym)` (CL, seit 0.42.0): `t`, wenn `sym` einen dynamischen
+  oder globalen Wert hat — lexikalische Bindungen zählen nicht
+  (`(let ((x 1)) (boundp 'x))` → `()`, sofern kein globales `x`). `nil`, `t`
+  und Keywords → `t`. golisp2 ist ein Lisp-1: Funktionen sind globale Werte,
+  darum `(boundp 'car)` → `t` (CL: `nil`, eigener Funktions-Namensraum).
+  `bound?` dagegen sieht auch lexikalische Bindungen.
 
 Bewusste Grenzen: `setq` am Root über LAMBDA bleibt still (kein
 Quell-Kontext); `progv` schreibt nicht ins Root-Env. FUNC-Log-Events kennen die neue Quelle nicht (`NewFile ""`).
@@ -873,7 +881,9 @@ Condition.
   CL nur für Listen und werfen bei Vektoren oder Punktpaaren einen Fehler.
 - Sequenzfunktionen (`elt subseq copy-seq concatenate map some find
   find-if position position-if count count-if`) nehmen Listen und Vektoren,
-  **keine Strings** (keine Characters). Nur `:test`/`:key`, kein
+  **keine Strings** (keine Characters) — Ausnahme `subseq`/`copy-seq`:
+  `(subseq "hallo" 1 3)` → `"al"`, Indizes nach Zeichen (Runes) wie
+  `length`/`substring`. Nur `:test`/`:key`, kein
   `:start`/`:end`/`:from-end`. Default-Test `eql` (Go-Primitive; Zahlen nach Zahlart und
   Wert, sonst Identität) — Strings mit `:test 'equal?` suchen.
 - `deftype`: `&optional` ohne Default ist `()`, nicht `*` — `(&optional (n '*))`

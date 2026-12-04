@@ -15,6 +15,7 @@
 package lib
 
 import (
+  "errors"
   "os"
   "path/filepath"
   "strings"
@@ -290,6 +291,31 @@ func TestPrimitiveError(t *testing.T) {
   if err2 == nil {
     t.Error(`(error 'my-err) sollte Fehler geben`)
   }
+}
+
+// (error control args…) formatiert wie (format nil …) (CL); ohne
+// Zusatzargumente bleibt der Text unverändert, auch mit ~ darin.
+func TestPrimitiveErrorFormat(t *testing.T) {
+  cases := []struct{ src, want string }{
+    {`(error "x ~a" 5)`, "x 5"},
+    {`(error "~a + ~s" 1 "b")`, `1 + "b"`},
+    {`(error "100~ ohne Argumente")`, "100~ ohne Argumente"},
+    {`(error "~a")`, "~a"},
+  }
+  for _, c := range cases {
+    _, err := evalStr(c.src)
+    var le *LispError
+    if !errors.As(err, &le) || le.Msg.Type != STRING || le.Msg.Val != c.want {
+      t.Errorf("%s: err=%v, will LispError %q", c.src, err, c.want)
+    }
+  }
+  if _, err := evalStr(`(error 'sym 5)`); err == nil || !strings.Contains(err.Error(), "error: ") {
+    t.Errorf(`(error 'sym 5): err=%v, will error:-Meldung`, err)
+  }
+  if _, err := evalStr(`(error "~a ~a" 1)`); err == nil {
+    t.Error(`(error "~a ~a" 1) sollte Format-Fehler geben`)
+  }
+  evalStdlibEq(t, `(handler-case (error "n=~a" 3) (error (c) (lisp-error-msg c)))`, `"n=3"`)
 }
 
 func TestPrimitiveMemstats(t *testing.T) {

@@ -1790,12 +1790,13 @@ Schreibt einen String auf stderr.
 
 ### error
 
-**Syntax:** `(error wert)`
+**Syntax:** `(error wert)` / `(error format-string arg ...)`
 
-Signalisiert einen Lisp-Laufzeitfehler, der von catch aufgefangen werden kann.
+Signalisiert einen Lisp-Laufzeitfehler, der von catch aufgefangen werden kann. Mit Zusatzargumenten (seit 0.42.0) wird der String wie bei `(format nil …)` formatiert; ohne bleibt er unverändert (ein `~` darin literal).
 
 ```lisp
 (error "etwas ist schief")
+(error "Wert ~a zu groß" 42)   ; Fehlertext: Wert 42 zu groß
 (catch (error 'x) (lambda (e) (println e)))
 ```
 
@@ -2016,6 +2017,19 @@ Definiert eine globale Variable und setzt sie **immer** — anders als `defvar`,
 (defparameter *grenze* 10)
 (defparameter *grenze* 20)
 *grenze*  ; => 20
+```
+
+### boundp
+
+**Syntax:** `(boundp 'symbol)`
+
+`t`, wenn das Symbol einen globalen oder dynamischen Wert hat (CL, seit 0.42.0). Lexikalische Bindungen zählen nicht — dafür gibt es `bound?`. golisp2 ist ein Lisp-1: Funktionen sind globale Werte, darum ist `(boundp 'car)` `t` (in CL `nil`).
+
+```lisp
+(define x 1)
+(boundp 'x)                   ; => t
+(let ((y 1)) (boundp 'y))     ; => ()
+(boundp 'car)                 ; => t
 ```
 
 ## Hash-Tables
@@ -2239,11 +2253,12 @@ Element an Position i; außerhalb → Fehler (auch bei Listen).
 
 **Syntax:** `(subseq seq start [end])`
 
-Teilsequenz vom gleichen Typ.
+Teilsequenz vom gleichen Typ. Strings (seit 0.42.0) zählen nach Zeichen (Runes) wie `length`/`substring`.
 
 ```lisp
 (subseq '(1 2 3 4) 1 3)  ; => (2 3)
 (subseq #(1 2 3) 1)      ; => #(2 3)
+(subseq "hallo" 1 3)     ; => "al"
 ```
 
 ### copy-seq

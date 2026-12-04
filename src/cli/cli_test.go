@@ -255,3 +255,25 @@ func TestCountParensZeichen(t *testing.T) {
     }
   }
 }
+
+// Charakterisierung: IST von countParens, Kommentar = Abweichung vom Reader.
+func TestCountParensIst(t *testing.T) {
+  for _, f := range []struct {
+    s string
+    n int
+  }{
+    {"(a ; (\n)", 1},              // Reader: 0 — ( im Kommentar gezählt
+    {"(a ; )\n b)", -1},           // Reader: 0 — ) im Kommentar gezählt
+    {"; \"\n(a\n", 0},             // Reader: 1 — " im Kommentar öffnet String
+    {"(a ; x\n (b))", 0},          // Reader: 0
+    {"#!/bin/x (\n(a)", 1},        // Reader: 0 — Shebang ist Kommentar
+    {"\"abc", 0},                  // Reader: offen (ungeschlossener String)
+    {"(list a#\\()", 0},           // Reader: 1 — a#\ ist ein Atom, ( öffnet
+    {`"\""`, 0},                   // Reader: 0
+    {`(list #\( #\) #\" #\;)`, 0}, // Reader: 0
+  } {
+    if n := countParens(f.s); n != f.n {
+      t.Errorf("countParens(%q) = %d, IST %d", f.s, n, f.n)
+    }
+  }
+}

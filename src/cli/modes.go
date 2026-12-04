@@ -126,21 +126,19 @@ func runStdin(env *lib.Env) int {
   input := string(data)
   lines := strings.Split(input, "\n")
 
-  for _, line := range lines {
+  blockStart := 1 // Zeile der Eingabe, mit der buffer beginnt
+  for i, line := range lines {
     buffer.WriteString(line)
     buffer.WriteString("\n")
 
     // Check if expression is complete
     if countParens(buffer.String()) <= 0 && strings.TrimSpace(buffer.String()) != "" {
-      expr := strings.TrimSpace(buffer.String())
-      if expr != "" {
-        cells, err := lib.ReadAll(expr)
-        if err != nil {
-          fmt.Fprintf(os.Stderr, "ERR read: %v\n", err)
-          hasError = true
-          buffer.Reset()
-          continue
-        }
+      // nicht trimmen: führende Leerzeilen zählen für die Zeilennummer
+      cells, err := lib.ReadAllAb(buffer.String(), blockStart)
+      if err != nil {
+        fmt.Fprintf(os.Stderr, "ERR read: %v\n", err)
+        hasError = true
+      } else {
         for cur := cells; cur != nil && cur.Type == lib.LIST; cur = cur.Cdr {
           form := cur.Car
           if form == nil {
@@ -156,6 +154,7 @@ func runStdin(env *lib.Env) int {
         }
       }
       buffer.Reset()
+      blockStart = i + 2
     }
   }
 

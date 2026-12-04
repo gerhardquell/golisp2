@@ -45,7 +45,7 @@ Shebang — beides ist für golisp2 dasselbe).
 - Fehlerort (seit 20261115): unter der `ERR:`-Zeile stehen auf stderr die fehlerhafte Form
   (`  in <datei>:<zeile>: <form>`) und die Aufrufkette von innen nach außen
   (`  aufgerufen von …`, höchstens 20, danach `… N weitere Aufrufe`). Ohne Datei (`-e`, REPL, stdin,
-  eingebettete Stdlib) nur `Zeile N`, bezogen auf die jeweilige Eingabe; zur Laufzeit gebaute Formen
+  eingebettete Stdlib) nur `Zeile N`, bezogen auf die jeweilige Eingabe (stdin: seit 0.40.1 die gesamte Eingabe, nicht der einzelne Block); zur Laufzeit gebaute Formen
   (Makro-Expansion) erscheinen ohne Ort. Tail-Calls hinterlassen keinen Eintrag außer dem ersten und
   letzten Aufruf eines Frames. Die Meldung selbst und die Exit-Codes sind unverändert.
   Aus Lisp: `(trap body (lambda (e ort) ...))` — ein Handler mit genau zwei Parametern bekommt
@@ -98,7 +98,7 @@ Shebang direkt ausgeführt, z. B. `./skript.lisp`) — dort bleibt stdin
 unberührt und mit dem Terminal verbunden.
 
 - **NICHT** im Default-stdin-Modus (kein Datei-Argument): `runStdin` in
-  `src/main.go` liest bereits vor der Auswertung das komplette stdin via
+  `src/cli/modes.go` liest bereits vor der Auswertung das komplette stdin via
   `io.ReadAll(os.Stdin)` als Programmquelle ein — `(read-line)` trifft dort
   zur Laufzeit auf EOF.
 - **NICHT** über `--swank`: kein Reverse-RPC zum Client, Emacs/SLIME leitet

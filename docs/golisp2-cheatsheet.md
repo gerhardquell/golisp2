@@ -247,7 +247,7 @@ Index und Anzahl müssen Ganzzahlen sein: `(nth 2.0 l)` ist ein Fehler,
 ```lisp
 (string? "a") (number? 42) (list? '(1))
 (symbol? 'foo) (atom? 'foo) (null? '())
-(type-of x)                       ; Typ als Symbol: integer, string, cons, Struct-Name …
+(type-of x)                       ; Typ als Symbol: integer, string, character, cons, Struct-Name …
 (typep x 'typ)                    ; Typprüfung inkl. (or …), (and …), (not …), (integer lo hi), (satisfies f)
 (typecase x (integer …) (otherwise …)) ; Verzweigung nach Typ; etypecase: ohne Treffer Fehler
 (check-type x (integer 0 *))      ; Typ zusichern → () oder Fehler
@@ -410,8 +410,13 @@ Details: `docs/lisp-semantik.md`, Abschnitt „Sandbox“.
 (string->number "42")             ; → 42 (Ganzzahl); "42.0" → 42.0 (Float)
 (number->string 42)               ; → "42"
 (number->string 1792441863.5)     ; → "1792441863.5" (Festkomma 1e-4 ≤ |x| < 1e16, sonst 1e-05)
-(string->list "abc")              ; → ("a" "b" "c")
-(list->string '("a" "b" "c"))     ; → "abc"
+(string->list "abc")              ; → (#\a #\b #\c)  Zeichen seit 0.43.0
+(list->string (list #\a #\b))     ; → "ab"  nur Zeichen
+(char "abc" 1)                    ; → #\b
+(char-code #\a) (code-char 97)    ; → 97, #\a
+(char= #\a #\a) (char< #\a #\b)   ; Zeichenvergleich (= nur für Zahlen)
+(string #\a)                      ; → "a"  auch String/Symbol
+(format nil "~c|~s" #\a #\Space)  ; → "a|#\\Space"
 (string-replace "abc" "b" "X")    ; → "aXc"
 (string-trim "  abc  ")           ; → "abc"
 (string-contains "abc" "b")       ; → t

@@ -598,7 +598,8 @@ erwartet, got "hallo"`.
 (Runes) wie `length`/`substring`: `(subseq "hallo" 1 3)` → `"al"`.
 Bereichsfehler wie bei Listen. Die übrigen Sequenzfunktionen (`elt`, `find`,
 `position`, `count`, `remove`, `member`, `map`, `some`, `concatenate 'string`,
-`reverse`) lehnen Strings weiter ab — golisp2 hat keine Characters.
+`reverse`) lehnen Strings weiter ab (Strings als Sequenzen zurückgestellt;
+seit 0.43.0 gibt es Zeichen, siehe P1).
 
 ### O2. `boundp` fehlte  [FIXED 0.42.0]
 **Symptom:** `(boundp 'x)` → `env: unbekanntes Symbol 'boundp'`.
@@ -625,3 +626,21 @@ Klammern selbst), darum kein Sentinel-Fehler.
 
 *Pflegehinweis:* Neue Funde unten anfügen (Datum + Kapitel + Status).
 Quelle der Wahrheit für die 8 Kern-Fallstricke bleibt CLAUDE.md.
+
+## P. Zeichen-Typ (20261204, 0.43.0)
+
+### P1. Keine Characters  [FIXED 0.43.0]
+**Symptom:** `#\a` → `reader: unbekanntes Dispatch-Zeichen #\ in Zeile 1`;
+`char`, `char-code`, `code-char`, `characterp` unbekannt;
+`(string->list "ab")` → `("a" "b")`; `(format nil "~c" "a")` → `"a"`.
+**Fix:** eigener Typ `character` (Rune in `Cell.Int`, Cell wächst nicht),
+Reader `#\a`/`#\Space`…, Drucker mit Round-Trip, `eql`/`equal?`/Hash nach
+Wert, Primitive `char characterp char-code code-char char= char<
+char-upcase char-downcase alpha-char-p digit-char-p string` (CL).
+**Breaking:** `string->list` liefert Zeichen, `list->string` nimmt nur
+Zeichen, `coerce` folgt; `~c` verlangt ein Zeichen. **Falle:** Altcode,
+der Elemente von `string->list` mit `(equal? z "(")` vergleicht, liefert
+still `()` — auf `(eql z #\()` oder `char=` umstellen.
+**Nebenbei:** die Klammerzähler von stdin-Modus und REPL (`countParens`,
+`countDepth`) überspringen `#\x` — sonst hielten sie `#\(` für eine offene
+Klammer und `#\"` für einen String-Anfang.

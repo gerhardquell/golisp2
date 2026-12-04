@@ -89,7 +89,8 @@
 | `(macroexpand form)` | 反复展开，直到不再是宏调用 → `(values form expanded-p)` | 非尾调用 |
 | `(macroexpand-1 form)` | 只展开一层 → `(values form expanded-p)` | 非尾调用 |
 | `(macroexpand-all form)` | 完全展开 | 非尾调用 |
-| `(bound? sym)` | 是否已绑定？ | sym 会被求值 |
+| `(bound? sym)` | 是否已绑定？ | sym 会被求值，含词法绑定 |
+| `(boundp 'sym)` | 有全局/动态值？（CL） | 词法绑定不算；Lisp-1：`(boundp 'car)` → `t` |
 | `(makunbound sym)` | 删除绑定 | |
 | `(exec "prog" param: "arg" … stdout: var stderr: var exitcd: var)` | 启动程序（不经过 shell！） | `stdout:`/`stderr:`/`exitcd:` 是变量名；`timeout: N` 秒（默认 60）；退出码 ≠ 0 不算错误 |
 | `(quasiquote x)` | 准引用 | `` `x ``，`,x`=unquote，`,@x`=splice |

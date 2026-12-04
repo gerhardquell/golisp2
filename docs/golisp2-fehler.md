@@ -600,6 +600,12 @@ Bereichsfehler wie bei Listen. Die übrigen Sequenzfunktionen (`elt`, `find`,
 `position`, `count`, `remove`, `member`, `map`, `some`, `concatenate 'string`,
 `reverse`) lehnen Strings weiter ab — golisp2 hat keine Characters.
 
+### O2. `boundp` fehlte  [FIXED 0.42.0]
+**Symptom:** `(boundp 'x)` → `env: unbekanntes Symbol 'boundp'`.
+**Fix:** `boundp` (CL) über `lookupSym` ab Root-Env: globaler oder
+dynamischer Wert → `t`, lexikalische Bindung nicht (anders als `bound?`).
+Lisp-1: `(boundp 'car)` → `t`.
+
 ---
 
 *Pflegehinweis:* Neue Funde unten anfügen (Datum + Kapitel + Status).

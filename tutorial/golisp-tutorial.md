@@ -2018,6 +2018,19 @@ Definiert eine globale Variable und setzt sie **immer** — anders als `defvar`,
 *grenze*  ; => 20
 ```
 
+### boundp
+
+**Syntax:** `(boundp 'symbol)`
+
+`t`, wenn das Symbol einen globalen oder dynamischen Wert hat (CL, seit 0.42.0). Lexikalische Bindungen zählen nicht — dafür gibt es `bound?`. golisp2 ist ein Lisp-1: Funktionen sind globale Werte, darum ist `(boundp 'car)` `t` (in CL `nil`).
+
+```lisp
+(define x 1)
+(boundp 'x)                   ; => t
+(let ((y 1)) (boundp 'y))     ; => ()
+(boundp 'car)                 ; => t
+```
+
 ## Hash-Tables
 
 ### make-hash-table

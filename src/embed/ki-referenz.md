@@ -91,7 +91,8 @@ Namen, 1 Implementierung), daher 60 Zweige aber 62 Namen.
 | `(macroexpand form)` | Makro expandieren, bis kein Makroaufruf bleibt → `(values form expandiert-p)` | Nicht-tail |
 | `(macroexpand-1 form)` | genau eine Expansionsstufe → `(values form expandiert-p)` | Nicht-tail |
 | `(macroexpand-all form)` | Komplett expandieren | Nicht-tail |
-| `(bound? sym)` | Gebunden? | sym wird ausgewertet |
+| `(bound? sym)` | Gebunden? | sym wird ausgewertet, auch lexikalisch |
+| `(boundp 'sym)` | Globaler/dynamischer Wert? (CL) | lexikalisch zählt nicht; Lisp-1: `(boundp 'car)` → `t` |
 | `(makunbound sym)` | Bindung entfernen | |
 | `(exec "prog" param: "arg" … stdout: var stderr: var exitcd: var)` | Programm starten (kein Shell!) | `stdout:`/`stderr:`/`exitcd:` sind Variablennamen; `timeout: N` s (Default 60); Exit ≠ 0 kein Fehler |
 | `(quasiquote x)` | Quasi-Quote | `` `x ``, `,x`=unquote, `,@x`=splice |

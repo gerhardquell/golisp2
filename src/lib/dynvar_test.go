@@ -470,3 +470,20 @@ func TestDynBinderPruefungVorAuswertung(t *testing.T) {
     evalStdlibEq(t, v+`(trap `+c+` (lambda (e) ())) dvf-se`, "0")
   }
 }
+
+// boundp (CL): globaler oder dynamischer Wert, lexikalische Bindungen zählen nicht.
+// golisp2 ist ein Lisp-1: Funktionen sind globale Werte, (boundp 'car) → t.
+func TestBoundp(t *testing.T) {
+  evalStdlibEq(t, `(boundp 'bp-gibts-nicht)`, "()")
+  evalStdlibEq(t, `(define bp-global 1) (boundp 'bp-global)`, "t")
+  evalStdlibEq(t, `(let ((bp-lex 1)) (boundp 'bp-lex))`, "()")
+  evalStdlibEq(t, `(progv '(*bp-dyn*) '(1) (boundp '*bp-dyn*))`, "t")
+  evalStdlibEq(t, `(defvar *bp-dv* 1) (let ((*bp-dv* 2)) (boundp '*bp-dv*))`, "t")
+  evalStdlibEq(t, `(define bp-weg 1) (makunbound 'bp-weg) (boundp 'bp-weg)`, "()")
+  evalStdlibEq(t, `(boundp 'car)`, "t")
+  evalStdlibEq(t, `(boundp nil)`, "t")
+  evalStdlibEq(t, `(boundp 't)`, "t")
+  evalStdlibEq(t, `(boundp :bp-kw)`, "t")
+  evalStdlibErr(t, `(boundp 5)`)
+  evalStdlibErr(t, `(boundp)`)
+}

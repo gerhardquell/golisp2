@@ -210,6 +210,29 @@ func checkLambdaList(who string, params *Cell, nested bool) error {
 func RegisterDynvar(env *Env) {
   defPrim(env, "%check-special", 2, 2, fnCheckSpecial)
   defPrim(env, "%declare-special", 1, 1, fnDeclareSpecial)
+  root := env.Root()
+  defCtxPrim(env, "boundp", 1, 1, func(args []*Cell, ectx evalCtx) (*Cell, error) {
+    return fnBoundp(root, args[0], ectx)
+  })
+}
+
+// fnBoundp (CL boundp): dynamische Bindung oder Root-Wert, lexikalische
+// Frames nicht — darum lookupSym ab Root. Lisp-1: (boundp 'car) → t.
+func fnBoundp(root *Env, sym *Cell, ectx evalCtx) (*Cell, error) {
+  sym = Primary(sym)
+  if sym.Type == NIL {
+    return cellT, nil
+  }
+  if sym.Type != ATOM {
+    return nil, fmt.Errorf("boundp: Symbol erwartet, got %s", sym)
+  }
+  if strings.HasPrefix(sym.Val, ":") {
+    return cellT, nil // Keywords sind Konstanten
+  }
+  if _, err := lookupSym(sym, root, ectx); err != nil {
+    return MakeNil(), nil
+  }
+  return cellT, nil
 }
 
 // checkSpecialName: darf sym special werden? Ein Name ohne *…* wäre ein

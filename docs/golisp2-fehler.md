@@ -138,7 +138,7 @@ golisp2 `define` nimmt nur `(define name value)`, keine Funktionsdefinition.
 Wer alle Werte will: `multiple-value-bind` / `multiple-value-list`.
 **Kapitel-Lehre:** Kap15 Abschnitt Mehrfachwerte + Konzept 5.
 
-### C5. `set!` gibt Symbol (Variablenname) zurueck, nicht den Wert  [KNOWN]
+### C5. `set!` gibt Symbol (Variablenname) zurueck, nicht den Wert  [FIXED 0.44.1]
 **Datum:** 20260815 (Kap17)
 **Symptom:** `(set! x (cons "neu" x))` → Rueckgabe ist das Symbol `x`,
 nicht die neue Liste. `(define r (set! x 5))` → `r` = Symbol `x`, nicht `5`.
@@ -152,6 +152,11 @@ angeben — in `cond`/Lambda-Bodies via `begin`:
 **Achtung:** Viele Closure-basierte Zustandssysteme (let-over-lambda)
 brauchen diese `begin`-Form — sonst gibt die Aktion den Namen statt des
 aktuellen Werts zurueck.
+**Fix (0.44.1):** `set!` teilt sich die Paar-Schleife mit `setq`
+(`setzePaare`): liefert den letzten Wert, setzt mehrere Paare
+(`(set! x 1 y 2)` → `2`; vorher still nur `x`, Rückgabe `x`), ungerade
+Anzahl → Fehler. Einziger Unterschied bleibt: ungebunden → Fehler statt
+globaler Neuanlage. Die `begin`-Form ist nicht mehr nötig.
 
 ---
 
@@ -531,7 +536,7 @@ das Makro expandierte zu `set!`). `push`/`pop` auf Places
 **Fix:** `push` und `pop` expandieren zu `setf` → `push` liefert die
 neue Liste `(1 2 3)` (CL), beide gehen auf jeden `setf`-Place.
 Place-Teilformen werden wie bei `incf`/`decf` zweimal ausgewertet.
-`pushnew` gibt es nicht. `set!` selbst liefert weiter das Symbol (C5).
+`pushnew` gibt es nicht. `set!` lieferte damals noch das Symbol (C5, seit 0.44.1 behoben).
 
 ### L6. Go-Handles als leere Liste oder Schein-Funktion  [FIXED 0.36.4]
 **Symptom:** `pg-connect`, `maxima-open` und `http-serve`/`webserv`

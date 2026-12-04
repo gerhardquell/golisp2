@@ -50,6 +50,10 @@ func TestIntCatchTagEql(t *testing.T) {
     {`(catch 'a (throw 'a 'ok))`, "ok"},
     {`(catch 9007199254740993 (throw 9007199254740992 'falsch))`, "ERR:throw: kein passendes catch"},
     {`(catch 1 (throw 1.0 'falsch))`, "ERR:throw: kein passendes catch"},
+    {`(catch nil (throw nil 'ok))`, "ok"},
+    // Strings wie CL nach Identität (seit 0.41.0), nicht nach Inhalt
+    {`(catch "x" (throw "x" 'falsch))`, "ERR:throw: kein passendes catch"},
+    {`(let ((tag "x")) (catch tag (throw tag 'ok)))`, "ok"},
   })
 }
 

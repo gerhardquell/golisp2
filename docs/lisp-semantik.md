@@ -234,7 +234,9 @@ Zwei getrennte Mechanismen, leicht zu verwechseln:
 
 - **`catch`/`throw`** (`(catch tag body…)` / `(throw tag wert)`) —
   CL-Semantik: dynamischer, nicht-lokaler Sprung zum nächsten `catch` mit
-  gleichem Tag. Fängt **ausschließlich** `throw`-Sentinels. Ein Fehler
+  gleichem Tag (verglichen per `eql`, Strings also nach Identität wie
+  in CL: `(catch "x" (throw "x" 1))` mit zwei Literalen fängt nicht —
+  Tags als Symbol schreiben). Fängt **ausschließlich** `throw`-Sentinels. Ein Fehler
   (`(error …)`, Go-Primitive-Fehler) läuft **durch** ein `catch` hindurch —
   es ist kein Error-Handler. Fehlt ein passendes `catch`, ist `throw` ein
   Laufzeitfehler.

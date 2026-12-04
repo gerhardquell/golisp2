@@ -59,7 +59,7 @@ Namen, 1 Implementierung), daher 60 Zweige aber 62 Namen.
 | `(return [val])` | `(return-from nil [val])` | |
 | `(tagbody stmt ...)` | Sprung-Tags | Atome = Tags |
 | `(go tag)` | Sprung | Lexikalisch, nicht evaluiert |
-| `(catch tag . body)` | Dynamic-Catch | Tag wird EVALUIERT |
+| `(catch tag . body)` | Dynamic-Catch | Tag wird EVALUIERT, Vergleich per `eql` (Strings nach Identität wie CL) — Tag als Symbol: `'tag` |
 | `(throw tag val)` | Dynamic-Throw | |
 | `(trap expr handler)` | Einfacher Catch | `(trap expr (lambda (e) ...))`, e = Msg-String; mit genau zwei Parametern `(lambda (e ort) ...)` ist `ort` der Fehlerort samt Aufrufkette als Text |
 | `(unwind-protect protected cleanup)` | Cleanup immer | |

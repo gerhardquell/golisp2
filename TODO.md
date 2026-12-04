@@ -35,3 +35,8 @@ Soll: z. B. „reader: überzählige ')' in Zeile N“.
 
 ## eql-Hash-Tabellen und Strings
 **Erledigt 04.12. (0.40.0, Breaking):** eql/eq-Tabellen unterscheiden Strings nach Identität wie CL; für String-Schlüssel `:test 'equal`.
+
+## Strings als Sequenzen (Stufe 2 des Zeichen-Typs) — zurückgestellt
+Spec: docs/superpowers/specs/2026-12-04-character-typ-design.md, Abschnitt „Stufe 2“.
+Erst angehen, wenn gezählte Modellfehler es zeigen. Regel statt Liste: Strings sind Sequenzen für alles in sequence.go;
+map/concatenate 'string verlangen Zeichen, keine Koersion. Risiko: seqItems trifft auch Listen/Vektoren.

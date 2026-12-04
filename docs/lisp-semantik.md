@@ -844,8 +844,17 @@ Ein-Zeichen-Strings.
 (char-code #\a) (code-char 97)      ; → 97, #\a
 (code-char 55296)                   ; → () (Surrogat; ebenso negativ, > #x10FFFF)
 (char= #\a #\a #\a) (char< #\a #\b #\c) ; mehrstellig wie CL
+(char/= #\a #\b #\a)                ; → () (alle paarweise verschieden?)
+(char-equal #\a #\A) (char-lessp #\a #\B) ; ohne Groß-/Kleinschreibung
+(upper-case-p #\Ä) (lower-case-p #\ß) ; → t, () (ß hat kein Gegenstück)
+(graphic-char-p #\Tab)              ; → () (Steuerzeichen; #\Space ist graphisch)
+(standard-char-p #\ä)               ; → () (nur die 96 CL-Standardzeichen)
 (digit-char-p #\f 16)               ; → 15 (Ziffernwert, radix 2..36)
+(digit-char 11 16)                  ; → #\B (Umkehrung, Buchstaben groß)
+(char-name #\Space) (name-char "tab") ; → "Space", #\Tab
 (string #\a) (string 'foo)          ; → "a", "foo" (String-Designator)
+(character "a") (coerce 'x 'character) ; → #\a, #\x (Designator der Länge 1)
+(string-upcase #\a) (string= #\a "a") ; → "A", t (String-Designator)
 (string->list "ab")                 ; → (#\a #\b)
 (list->string (list #\a #\b))       ; → "ab"
 ```
@@ -871,6 +880,29 @@ Ein-Zeichen-Strings.
   Altcode mit `(equal? x "a")` auf Elementen von `string->list` liefert
   still `()` — auf `(eql x #\a)` bzw. `char=` umstellen. Strings
   verkettet `string-append`/`string-join`, nicht `list->string`.
+- **Vergleiche (0.44.0):** alle zwölf CL-Vergleiche, mehrstellig.
+  `char/=`/`char-not-equal` prüfen alle Paare, die übrigen benachbarte.
+  Ohne Groß-/Kleinschreibung werden die Großbuchstaben verglichen (wie
+  clisp; sbcl nimmt die kleinen — sichtbar nur bei ``[\]^_` `` gegen
+  Buchstaben: `(char-lessp #\_ #\a)` → `()`, sbcl `t`).
+- **Prädikate:** `alpha-char-p`/`alphanumericp` nach Go-`unicode`
+  (Buchstabe, Ziffer — `alphanumericp` erkennt auch arabische Ziffern wie
+  clisp/sbcl, `digit-char-p` nur lateinische). `upper-case-p`/`lower-case-p`
+  nur mit Gegenstück: `ß` und Titelbuchstaben (`ǅ`) zählen nicht (wie clisp;
+  sbcl: `(both-case-p #\ǅ)` → `t`). `graphic-char-p`: alles außer
+  Steuerzeichen (C0, DEL, C1).
+- **Namen:** `char-name`/`name-char` kennen nur die vier Reader-Namen;
+  clisp/sbcl nennen jedes Zeichen (`"LATIN_SMALL_LETTER_A"`) und kennen
+  mehr Namen (`"Linefeed"`) — golisp2 liefert dort `()`.
+- **String-Designatoren:** `string`, `character`, `name-char`,
+  `string-upcase`/`string-downcase` und `string= string/= string<
+  string> string<= string>=` nehmen String, Zeichen oder Symbol (eine
+  Quelle: `stringDesignator`, `characters.go`). golisp2-eigene
+  String-Funktionen (`string-append`, `string-length` …) bleiben bei
+  Strings. Zahlen sind keine Designatoren: `(character 65)` → Fehler (CL;
+  clisp liefert `#\A`).
+- **Typen:** `standard-char` (Untertyp von `character`) und `base-char`
+  (jedes Zeichen, wie clisp; sbcl: nur Codes unter 128).
 - Keine veränderbaren Strings (`(setf (char s i) …)` gibt es nicht).
 
 ## Typen: `type-of` und `typep`

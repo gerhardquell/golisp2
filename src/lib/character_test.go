@@ -186,3 +186,65 @@ func TestZeichenStringListe(t *testing.T) {
   evalStdlibEq(t, `(coerce (coerce "ab" 'vector) 'string)`, `"ab"`)
   evalStdlibErr(t, `(coerce (list "a" "b") 'string)`)
 }
+
+// Zeichenfunktionen Teil 2 (0.44.0): restliche CL-Vergleiche, Prädikate,
+// Umwandlungen, Typen, String-Designatoren, coerce nach character.
+func TestZeichenVergleicheRest(t *testing.T) {
+  evalStdlibEq(t, `(list (char/= #\a #\b #\c) (char/= #\a #\b #\a) (char/= #\a))`, "(t () t)")
+  evalStdlibEq(t, `(list (char> #\c #\b #\a) (char> #\c #\c) (char<= #\a #\a #\b) (char<= #\b #\a) (char>= #\b #\b #\a) (char>= #\a #\b))`, "(t () t () t ())")
+  evalStdlibEq(t, `(list (char-equal #\a #\A #\a) (char-equal #\ä #\Ä) (char-equal #\a #\b))`, "(t t ())")
+  evalStdlibEq(t, `(list (char-not-equal #\a #\B #\c) (char-not-equal #\a #\B #\A))`, "(t ())")
+  evalStdlibEq(t, `(list (char-lessp #\a #\B #\c) (char-greaterp #\C #\b #\A) (char-not-greaterp #\a #\A #\b) (char-not-lessp #\b #\A #\a))`, "(t t t t)")
+  evalStdlibEq(t, `(char-lessp #\_ #\a)`, "()") // wie clisp: Vergleich der Großbuchstaben
+  evalStdlibErr(t, `(char/= #\a "b")`)
+  evalStdlibErr(t, `(char-equal #\a 97)`)
+}
+
+func TestZeichenPraedikate(t *testing.T) {
+  evalStdlibEq(t, `(list (upper-case-p #\A) (upper-case-p #\a) (upper-case-p #\Ä) (upper-case-p #\1))`, "(t () t ())")
+  evalStdlibEq(t, `(list (lower-case-p #\a) (lower-case-p #\A) (lower-case-p #\ä) (lower-case-p #\ß))`, "(t () t ())")
+  evalStdlibEq(t, `(list (both-case-p #\a) (both-case-p #\Z) (both-case-p #\1) (both-case-p #\ß))`, "(t t () ())")
+  evalStdlibEq(t, `(list (alphanumericp #\a) (alphanumericp #\7) (alphanumericp #\ä) (alphanumericp #\_) (alphanumericp #\Space))`, "(t t t () ())")
+  evalStdlibEq(t, `(list (graphic-char-p #\a) (graphic-char-p #\Space) (graphic-char-p #\Newline) (graphic-char-p #\Tab) (graphic-char-p #\ä) (graphic-char-p (code-char 127)) (graphic-char-p (code-char 173)))`, "(t t () () t () t)")
+  evalStdlibEq(t, `(list (standard-char-p #\a) (standard-char-p #\~) (standard-char-p #\Space) (standard-char-p #\Newline) (standard-char-p #\Tab) (standard-char-p #\ä))`, "(t t t t () ())")
+  evalStdlibErr(t, `(upper-case-p "A")`)
+  evalStdlibErr(t, `(standard-char-p 97)`)
+}
+
+func TestZeichenUmwandlung(t *testing.T) {
+  evalStdlibEq(t, `(list (character #\a) (character "b") (character 'c) (character "ä"))`, `(#\a #\b #\c #\ä)`)
+  evalErrText(t, `(character "ab")`, "character", `"ab"`)
+  evalErrText(t, `(character "")`, "character")
+  evalStdlibErr(t, `(character 65)`)
+  evalStdlibErr(t, `(character 'abc)`)
+  evalStdlibEq(t, `(list (digit-char 7) (digit-char 10) (digit-char 10 16) (digit-char 35 36) (digit-char 2 2) (digit-char 0 2))`, `(#\7 () #\A #\Z () #\0)`)
+  evalStdlibErr(t, `(digit-char -1)`)
+  evalStdlibErr(t, `(digit-char 1 37)`)
+  evalStdlibErr(t, `(digit-char #\a)`)
+  evalStdlibEq(t, `(list (char-int #\a) (char-int #\ä))`, "(97 228)")
+  evalStdlibEq(t, `(list (char-name #\Space) (char-name #\Newline) (char-name #\Tab) (char-name #\Return) (char-name #\a))`, `("Space" "Newline" "Tab" "Return" ())`)
+  evalStdlibEq(t, `(list (name-char "space") (name-char "NEWLINE") (name-char "Tab") (name-char 'return) (name-char "foo") (name-char "a"))`, `(#\Space #\Newline #\Tab #\Return () ())`)
+  evalStdlibEq(t, `(eql (name-char (char-name #\Tab)) #\Tab)`, "t")
+  evalStdlibErr(t, `(char-name "a")`)
+  evalStdlibErr(t, `(name-char 42)`)
+}
+
+func TestZeichenTypenRest(t *testing.T) {
+  evalStdlibEq(t, `(list (typep #\a 'standard-char) (typep #\ä 'standard-char) (typep #\Tab 'standard-char) (typep "a" 'standard-char))`, "(t () () ())")
+  evalStdlibEq(t, `(list (typep #\a 'base-char) (typep #\ä 'base-char) (typep "a" 'base-char))`, "(t t ())")
+  evalStdlibEq(t, `(type-of #\a)`, "character")
+  evalStdlibEq(t, `(list (subtypep 'standard-char 'character) (subtypep 'character 'standard-char) (subtypep 'standard-char 'base-char) (subtypep 'character 'base-char))`, "(t () t t)")
+}
+
+func TestZeichenStringDesignator(t *testing.T) {
+  evalStdlibEq(t, `(list (string-upcase #\a) (string-downcase #\A) (string-upcase 'abc) (string-downcase "ABC"))`, `("A" "a" "ABC" "abc")`)
+  evalStdlibEq(t, `(list (string= #\a "a") (string= "a" #\a) (string= 'abc "abc") (string< #\a "b") (string/= #\a #\b) (string>= #\b "a"))`, "(t t t 0 0 0)")
+  evalStdlibErr(t, `(string-upcase 42)`)
+  evalStdlibErr(t, `(string= 1 "1")`)
+}
+
+func TestZeichenCoerce(t *testing.T) {
+  evalStdlibEq(t, `(list (coerce "x" 'character) (coerce 'x 'character) (coerce #\y 'character))`, `(#\x #\x #\y)`)
+  evalStdlibErr(t, `(coerce "xy" 'character)`)
+  evalStdlibErr(t, `(coerce 65 'character)`)
+}

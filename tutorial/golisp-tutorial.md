@@ -1335,17 +1335,18 @@ Liefert den Teilstring von start (inklusiv) bis end (exklusiv).
 
 **Syntax:** `(string-upcase str)`
 
-Wandelt einen String in Großbuchstaben um.
+Wandelt einen String in Großbuchstaben um. Nimmt wie CL einen String-Designator (auch Zeichen oder Symbol).
 
 ```lisp
 (string-upcase "hallo")
+(string-upcase #\a)     ; => "A"
 ```
 
 ### string-downcase
 
 **Syntax:** `(string-downcase str)`
 
-Wandelt einen String in Kleinbuchstaben um.
+Wandelt einen String in Kleinbuchstaben um. Nimmt wie CL einen String-Designator (auch Zeichen oder Symbol).
 
 ```lisp
 (string-downcase "HALLO")
@@ -1419,7 +1420,7 @@ Entfernt führende und abschließende Leerzeichen.
 
 **Syntax:** `(string= a b)`
 
-Vergleicht zwei Strings (oder Symbole) zeichenweise: t bei Gleichheit, sonst (). Wie `equal?` auf Strings, nimmt aber auch Symbole.
+Vergleicht zwei String-Designatoren (Strings, Symbole, Zeichen) zeichenweise: t bei Gleichheit, sonst (). Wie `equal?` auf Strings, nimmt aber auch Symbole und Zeichen — das gilt für alle `string`-Vergleiche.
 
 ```lisp
 (string= "abc" "abc")
@@ -1513,13 +1514,15 @@ Liefert die Position (0-basiert) des ersten Vorkommens oder nil.
 
 **Syntax:** `(coerce x typ)`
 
-Typumwandlung. Unterstützte Typen: `'list` (String → Zeichenliste) und `'string` (Stringliste → String).
+Typumwandlung zwischen Sequenzen (`'list`, `'string`, `'vector`) und nach `'character` (wie `character`: Zeichen oder String-Designator der Länge 1).
 
 ```lisp
 (coerce "ab" 'list)
-; => ("a" "b")
-(coerce '("a" "b") 'string)
+; => (#\a #\b)
+(coerce '(#\a #\b) 'string)
 ; => "ab"
+(coerce "x" 'character)
+; => #\x
 ```
 
 ### symbol->string
@@ -1669,11 +1672,11 @@ Zeichen an Index (Zeichen-Index wie `subseq`). Index außerhalb → Fehler mit I
 (char "Käse" 1)    ; => #\ä
 ```
 
-### char-code / code-char
+### char-code / char-int / code-char
 
-**Syntax:** `(char-code zeichen)` · `(code-char zahl)`
+**Syntax:** `(char-code zeichen)` · `(char-int zeichen)` · `(code-char zahl)`
 
-Unicode-Codepunkt eines Zeichens und zurück. Ungültige Codepunkte (negativ, über `#x10FFFF`, Surrogate D800–DFFF) → `()`.
+Unicode-Codepunkt eines Zeichens und zurück; `char-int` ist in golisp2 dasselbe wie `char-code`. Ungültige Codepunkte (negativ, über `#x10FFFF`, Surrogate D800–DFFF) → `()`.
 
 ```lisp
 (char-code #\a)    ; => 97
@@ -1681,15 +1684,27 @@ Unicode-Codepunkt eines Zeichens und zurück. Ungültige Codepunkte (negativ, ü
 (code-char 55296)  ; => ()
 ```
 
-### char= / char<
+### char= / char/= / char< / char> / char<= / char>=
 
-**Syntax:** `(char= z1 z2 ...)` · `(char< z1 z2 ...)`
+**Syntax:** `(char= z1 z2 ...)` · `(char< z1 z2 ...)` usw.
 
-Vergleich beliebig vieler Zeichen (CL): `char=` alle gleich, `char<` streng aufsteigend. Andere Argumente als Zeichen → Fehler.
+Vergleich beliebig vieler Zeichen (CL): `char=` alle gleich, `char<` streng aufsteigend, `char<=` aufsteigend usw. — jeweils benachbarte Paare. `char/=` verlangt dagegen, dass **alle** Zeichen paarweise verschieden sind. Andere Argumente als Zeichen → Fehler.
 
 ```lisp
-(char= #\a #\a #\a)  ; => t
-(char< #\a #\b #\c)  ; => t
+(char= #\a #\a #\a)   ; => t
+(char< #\a #\b #\c)   ; => t
+(char/= #\a #\b #\a)  ; => ()  (erstes und letztes gleich)
+```
+
+### char-equal / char-not-equal / char-lessp / char-greaterp / char-not-greaterp / char-not-lessp
+
+**Syntax:** `(char-equal z1 z2 ...)` usw.
+
+Dieselben Vergleiche ohne Groß-/Kleinschreibung: `char-equal` ≙ `char=`, `char-not-equal` ≙ `char/=`, `char-lessp` ≙ `char<`, `char-greaterp` ≙ `char>`, `char-not-greaterp` ≙ `char<=`, `char-not-lessp` ≙ `char>=`. Verglichen werden die Großbuchstaben (wie clisp).
+
+```lisp
+(char-equal #\a #\A)        ; => t
+(char-lessp #\a #\B #\c)    ; => t
 ```
 
 ### char-upcase / char-downcase
@@ -1713,6 +1728,42 @@ Groß- bzw. Kleinbuchstabe; andere Zeichen bleiben.
 (alpha-char-p #\1)  ; => ()
 ```
 
+### upper-case-p / lower-case-p / both-case-p
+
+**Syntax:** `(upper-case-p zeichen)` · `(lower-case-p zeichen)` · `(both-case-p zeichen)`
+
+Groß- bzw. Kleinbuchstabe mit Gegenstück in der anderen Schreibung; `both-case-p`: eines von beiden. `ß` hat kein Gegenstück → überall `()`.
+
+```lisp
+(upper-case-p #\Ä)  ; => t
+(lower-case-p #\ß)  ; => ()
+(both-case-p #\1)   ; => ()
+```
+
+### alphanumericp
+
+**Syntax:** `(alphanumericp zeichen)`
+
+`t` für Buchstaben und Ziffern (Unicode).
+
+```lisp
+(alphanumericp #\7)  ; => t
+(alphanumericp #\_)  ; => ()
+```
+
+### graphic-char-p / standard-char-p
+
+**Syntax:** `(graphic-char-p zeichen)` · `(standard-char-p zeichen)`
+
+`graphic-char-p`: druckbar — alles außer Steuerzeichen, `#\Space` zählt dazu. `standard-char-p`: eines der 96 CL-Standardzeichen (druckbares ASCII und `#\Newline`). Passend dazu der Typ `standard-char`; `base-char` ist in golisp2 jedes Zeichen.
+
+```lisp
+(graphic-char-p #\Space)    ; => t
+(graphic-char-p #\Tab)      ; => ()
+(standard-char-p #\ä)       ; => ()
+(typep #\a 'standard-char)  ; => t
+```
+
 ### digit-char-p
 
 **Syntax:** `(digit-char-p zeichen [radix])`
@@ -1725,15 +1776,54 @@ Ziffernwert des Zeichens in der Basis radix (2–36, Default 10), sonst `()`.
 (digit-char-p #\a)     ; => ()
 ```
 
+### digit-char
+
+**Syntax:** `(digit-char gewicht [radix])`
+
+Umkehrung von `digit-char-p`: Ziffer zum Gewicht in der Basis radix (2–36, Default 10), Buchstaben groß; Gewicht ≥ radix → `()`.
+
+```lisp
+(digit-char 7)      ; => #\7
+(digit-char 11 16)  ; => #\B
+(digit-char 10)     ; => ()
+```
+
+### char-name / name-char
+
+**Syntax:** `(char-name zeichen)` · `(name-char name)`
+
+Name eines Zeichens und zurück — nur die vier Namen des Readers (`Space Newline Tab Return`), sonst `()`. `name-char` nimmt einen String-Designator, Groß-/Kleinschreibung egal.
+
+```lisp
+(char-name #\Space)    ; => "Space"
+(char-name #\a)        ; => ()
+(name-char "newline")  ; => #\Newline
+```
+
 ### string
 
 **Syntax:** `(string x)`
 
-String-Designator (CL): Zeichen → Ein-Zeichen-String, String → derselbe String, Symbol → sein Name.
+String-Designator (CL): Zeichen → Ein-Zeichen-String, String → derselbe String, Symbol → sein Name. Dieselbe Regel gilt für `string-upcase`, `string-downcase`, `string=`, `string/=`, `string<`, `string>`, `string<=`, `string>=` und `name-char`.
 
 ```lisp
-(string #\a)    ; => "a"
-(string 'foo)   ; => "foo"
+(string #\a)           ; => "a"
+(string 'foo)          ; => "foo"
+(string-upcase #\a)    ; => "A"
+(string= #\a "a")      ; => t
+```
+
+### character
+
+**Syntax:** `(character x)`
+
+Zeichen aus einem Zeichen oder einem String-Designator der Länge 1; sonst Fehler. `(coerce x 'character)` tut dasselbe.
+
+```lisp
+(character "a")          ; => #\a
+(character 'x)           ; => #\x
+(coerce "y" 'character)  ; => #\y
+(character "ab")         ; Fehler
 ```
 
 ## Formatieren

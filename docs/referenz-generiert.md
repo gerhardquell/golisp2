@@ -115,6 +115,7 @@
 | `alist-get` | Wert zu Key aus Assoziationsliste oder nil |
 | `alist-set` | Eintrag in Assoziationsliste setzen oder ersetzen |
 | `alpha-char-p` | t, wenn Zeichen ein Buchstabe ist |
+| `alphanumericp` | t, wenn Zeichen Buchstabe oder Ziffer ist |
 | `any` | t, wenn mindestens ein Element das Praedikat erfuellt |
 | `append` | Listen verketten; Atom als letztes Argument ergibt dotted pair |
 | `apply` | Funktion aufrufen, letztes Argument wird als Liste gesplict |
@@ -127,6 +128,7 @@
 | `assoc` | erstes (key . val)-Paar aus Assoziationsliste (equal?) |
 | `atom` | t, wenn x kein Cons ist |
 | `atom?` | Alias fuer atom |
+| `both-case-p` | t, wenn Zeichen Gross- und Kleinschreibung hat |
 | `boundp` | |
 | `browser-open` | URL im Browser oeffnen (detached) |
 | `butlast` | (butlast l [n]): Liste ohne die letzten n Elemente (Default 1) |
@@ -150,9 +152,22 @@
 | `char` | Zeichen an Index (Rune-Index), ausserhalb → Fehler mit Index und Laenge |
 | `char-code` | Unicode-Codepunkt eines Zeichens |
 | `char-downcase` | Zeichen als Kleinbuchstabe |
+| `char-equal` | wie char=, ohne Gross-/Kleinschreibung |
+| `char-greaterp` | wie char>, ohne Gross-/Kleinschreibung |
+| `char-int` | wie char-code (Zeichen ohne Attribute) |
+| `char-lessp` | wie char<, ohne Gross-/Kleinschreibung |
+| `char-name` | Name des Zeichens (Space, Newline, Tab, Return) oder () |
+| `char-not-equal` | wie char/=, ohne Gross-/Kleinschreibung |
+| `char-not-greaterp` | wie char<=, ohne Gross-/Kleinschreibung |
+| `char-not-lessp` | wie char>=, ohne Gross-/Kleinschreibung |
 | `char-upcase` | Zeichen als Grossbuchstabe |
+| `char/=` | t, wenn alle Zeichen paarweise verschieden (mehrstellig) |
 | `char<` | t, wenn Zeichen streng aufsteigend (mehrstellig) |
+| `char<=` | t, wenn Zeichen aufsteigend (mehrstellig) |
 | `char=` | t, wenn alle Zeichen gleich (mehrstellig) |
+| `char>` | t, wenn Zeichen streng absteigend (mehrstellig) |
+| `char>=` | t, wenn Zeichen absteigend (mehrstellig) |
+| `character` | Zeichen aus Zeichen oder String-Designator der Laenge 1 |
 | `characterp` | t, wenn Zeichen |
 | `check-type` | Typ zusichern: (check-type x integer) → () oder Fehler; optional Beschreibung |
 | `clrhash` | Hash-Table leeren |
@@ -180,6 +195,7 @@
 | `defsystem` | System aus Dateien (:components) mit Abhaengigkeiten (:depends-on) definieren |
 | `deftype` | Eigener Typname: (deftype ziffer () '(integer 0 9)), mit Parametern (deftype bis (&optional (n '*)) …) |
 | `defvar` | globale Variable definieren, nur wenn ungebunden; Name wird special (dynamisch per let/progv) |
+| `digit-char` | Ziffer zum Gewicht in radix (Default 10) oder () |
 | `digit-char-p` | Ziffernwert in radix (Default 10) oder () |
 | `directory-files` | sortierte Namen in dir, optional Glob-Muster; Verzeichnisse mit / |
 | `documentation` | Docstring einer defun/defmacro abfragen ('function) |
@@ -240,6 +256,7 @@
 | `getf` | Wert zu Key aus Property-Liste oder default |
 | `gethash` | Hash-Lookup: liefert Wert und t/nil als Gefunden-Indikator |
 | `gets` | eine Zeile von stdin lesen |
+| `graphic-char-p` | t, wenn Zeichen druckbar (kein Steuerzeichen) |
 | `handler-case` | Conditions und Laufzeitfehler typbasiert abfangen |
 | `hash-table-count` | Anzahl der Eintraege |
 | `hash-table-p` | Pruefung ob Hash-Table |
@@ -270,6 +287,7 @@
 | `lock-make` | Mutex fuer lock erzeugen |
 | `log` | natuerlicher Logarithmus, x > 0 |
 | `loop` | Iteration (CL-Praxis-Kern): for/repeat/when/collect/sum/... (loop.lisp) |
+| `lower-case-p` | t, wenn Kleinbuchstabe mit Grossbuchstaben-Gegenstueck |
 | `make-array` | Vektor der Laenge n anlegen, :initial-element (Default ()) |
 | `make-hash-table` | thread-sichere Hash-Table erzeugen |
 | `make-list` | Liste mit n Elementen (:initial-element) |
@@ -286,6 +304,7 @@
 | `min` | kleinste Zahl |
 | `minusp` | CL-Name fuer negative? |
 | `mod` | Rest wie CL: abgerundet, Vorzeichen des Divisors ((mod -3 2) → 1) |
+| `name-char` | Zeichen zum Namen (String-Designator, Gross-/Kleinschreibung egal) oder () |
 | `nconc` | Listen destruktiv aneinanderhaengen, ()-Argumente uebersprungen |
 | `negative?` | t, wenn kleiner 0 |
 | `nil` | NIL-Konstante (Singleton, MakeNil) |
@@ -375,6 +394,7 @@
 | `sqrt` | Quadratwurzel, immer Float: (sqrt 16) → 4.0 |
 | `square` | x quadrieren |
 | `sscanf` | String nach C-scanf-Muster parsen, Liste der Werte |
+| `standard-char-p` | t, wenn eines der 96 CL-Standardzeichen |
 | `string` | String-Designator: Zeichen → Ein-Zeichen-String, String → derselbe, Symbol → Name |
 | `string->list` | String in Liste von Zeichen: "ab" → (#\a #\b) |
 | `string->number` | String als Zahl parsen: "42" → Ganzzahl, "42.0" → Float |
@@ -391,7 +411,7 @@
 | `string/=` | Index der ersten Abweichung, () bei Gleichheit |
 | `string<` | Index der ersten Abweichung, wenn kleiner, sonst () |
 | `string<=` | wie string<, bei Gleichheit die Laenge |
-| `string=` | t, wenn Strings/Symbole zeichenweise gleich |
+| `string=` | t, wenn String-Designatoren zeichenweise gleich |
 | `string>` | Index der ersten Abweichung, wenn groesser, sonst () |
 | `string>=` | wie string>, bei Gleichheit die Laenge |
 | `string?` | t, wenn String |
@@ -416,6 +436,7 @@
 | `unless` | Makro: body nur auswerten, wenn test falsch ist |
 | `unload-system` | System aus Ladestatistik entfernen (Definitionen bleiben) |
 | `untrace` | Tracing deaktivieren |
+| `upper-case-p` | t, wenn Grossbuchstabe mit Kleinbuchstaben-Gegenstueck |
 | `values` | mehrere Werte liefern; Verwender sehen den Hauptwert |
 | `vector` | Vektor aus den Argumenten |
 | `vector-pop` | letztes Element entfernen und liefern |

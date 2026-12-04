@@ -46,7 +46,7 @@ Counted directly from the `switch expr.Car.Val` in `eval_core.go` (as of
 | `(defmacro m (p) . body)` | global macro | always global, like `defun`; so is `defstruct`. The lambda list destructures nested like `destructuring-bind` (also `macrolet`): `(defmacro m ((x y) &body b) …)`; in `defun`/`lambda` a pattern is a definition error (`defun: Parameter muss Atom sein`) |
 | `(defmain (args) . body)` | script entry point | only if the file is the main program (shebang/`golisp2 f.lisp`); runs after loading; return value = exit code 0–255; otherwise `nil`. `args` without binary/file name; only works at top level/inside special forms of the main file, not via `funcall`/`apply`/`mapcar` |
 | `(define sym val)` | variable definition | global or local; `(define (f p) body)` = shorthand for `(define f (lambda (p) body))` |
-| `(set! sym val)` | update one pair | only `env.Update` — **error if unbound**, creates nothing |
+| `(set! v1 val1 v2 val2 ...)` | sequential assignment like `setq` | pairwise, returns the last **value**; odd number of arguments → error; but **error if unbound**, creates nothing |
 | `(setq v1 val1 v2 val2 ...)` | sequential assignment (CL) | several pairs; unbound → created **globally** + `WARN` on stderr (like SBCL; also applies to `setq*`, `setf`, `multiple-value-setq`) |
 | `(setq* v1 val1 v2 val2 ...)` | sequential assignment, unbound → global + `WARN` | **returns:** the last **symbol** (not its value) — unlike `setq`, which returns the last **value** |
 | `(psetq v1 val1 v2 val2 ...)` | parallel assignment | evaluate all values first, then assign |

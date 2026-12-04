@@ -63,7 +63,9 @@ Wert (CL):
 Ist die Variable ungebunden, wird sie wie in SBCL **global** angelegt, mit
 Warnung auf stderr — auch aus einer Funktion heraus. Gilt gleich für
 `setq*`, `setf` (Symbol-Place) und `multiple-value-setq` (`assignVar` in
-`eval_specialforms.go`). `set!` bleibt strikt: Fehler bei ungebunden.
+`eval_specialforms.go`). `set!` ist `setq` mit einem Unterschied: es bleibt
+strikt, ungebunden ist ein Fehler. Paare und Rückgabe wie `setq`:
+`(set! x 1 y 2)` → `2`.
 
 ```lisp
 (defun f () (setq neu 5))

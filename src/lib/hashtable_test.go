@@ -147,3 +147,42 @@ func TestHashTableEqualSchluesselEindeutig(t *testing.T) {
       (puthash (list "x" ")") h 2)
       (hash-table-count h))`, "2")
 }
+
+// eql/eq-Tabellen: Strings nach Identität wie CL — ein frisch erzeugter
+// String gleichen Inhalts ist ein anderer Schlüssel. equal vergleicht
+// Strings weiter nach Inhalt; Zahlen und Symbole bleiben unverändert.
+func TestHashTableEqlStringIdentitaet(t *testing.T) {
+  evalEq(t, `
+    (let ((h (make-hash-table)))
+      (puthash "a" h 1)
+      (gethash (format nil "~a" "a") h))`, "()")
+  evalEq(t, `
+    (let ((h (make-hash-table :test 'eq)))
+      (puthash "a" h 1)
+      (multiple-value-list (gethash (format nil "~a" "a") h)))`, "(() ())")
+  // dasselbe String-Objekt findet sich
+  evalEq(t, `
+    (let ((h (make-hash-table)) (s (format nil "~a" "a")))
+      (puthash s h 1)
+      (puthash s h 2)
+      (list (gethash s h) (hash-table-count h)))`, "(2 1)")
+  // zwei gleiche Strings sind zwei Schlüssel
+  evalEq(t, `
+    (let ((h (make-hash-table)))
+      (puthash (format nil "~a" "a") h 1)
+      (puthash (format nil "~a" "a") h 2)
+      (hash-table-count h))`, "2")
+  // equal: frischer String findet, auch in Listen
+  evalEq(t, `
+    (let ((h (make-hash-table :test 'equal)))
+      (puthash "a" h 1)
+      (puthash (list "x" 1) h 2)
+      (list (gethash (format nil "~a" "a") h)
+            (gethash (list (format nil "~a" "x") 1) h)))`, "(1 2)")
+  // Zahlen nach Wert und Zahlart, Symbole nach Name
+  evalEq(t, `
+    (let ((h (make-hash-table)))
+      (puthash 1 h 'eins)
+      (puthash 'k h 'ka)
+      (list (gethash (+ 0 1) h) (gethash 1.0 h) (gethash (intern "k") h)))`, "(eins () ka)")
+}

@@ -136,7 +136,7 @@ func (r *Reader) readList() (*Cell, error) {
   r.skipWS()
 
   ch, ok := r.peek()
-  if !ok { return nil, fmt.Errorf("reader: unerwartetes EOF in Liste") }
+  if !ok { return nil, errFehlendeKlammer(startLine) }
   if ch == ')' { r.next(); return MakeNil(), nil }  // leere Liste ()
   r.tiefe++ // Fehler brechen das Lesen ab, nur der Erfolgsweg zählt zurück
 
@@ -145,7 +145,7 @@ func (r *Reader) readList() (*Cell, error) {
   if err != nil { return nil, err }
 
   // Rest der Liste rekursiv
-  cdr, err := r.readRest()
+  cdr, err := r.readRest(startLine)
   if err != nil { return nil, err }
 
   r.tiefe--
@@ -155,10 +155,16 @@ func (r *Reader) readList() (*Cell, error) {
   return cell, nil
 }
 
-func (r *Reader) readRest() (*Cell, error) {
+// errFehlendeKlammer: EOF in einer Liste — die Zeile der öffnenden Klammer
+// hilft mehr als das Dateiende.
+func errFehlendeKlammer(startLine int) error {
+  return fmt.Errorf("reader: fehlendes ) zu '(' aus Zeile %d", startLine)
+}
+
+func (r *Reader) readRest(startLine int) (*Cell, error) {
   r.skipWS()
   ch, ok := r.peek()
-  if !ok { return nil, fmt.Errorf("reader: fehlendes )") }
+  if !ok { return nil, errFehlendeKlammer(startLine) }
 
   if ch == ')' { r.next(); return MakeNil(), nil }
 
@@ -171,8 +177,9 @@ func (r *Reader) readRest() (*Cell, error) {
     // Explizit ')' prüfen – früher blind r.next() (verschluckte Müll
     // wie "(a . b x)" still). Siehe Todo #7, Reader-Test-Erkenntnis.
     closer, ok := r.peek()
-    if !ok || closer != ')' {
-      return nil, fmt.Errorf("reader: ) nach dotted pair erwartet, got %q", closer)
+    if !ok { return nil, errFehlendeKlammer(startLine) }
+    if closer != ')' {
+      return nil, fmt.Errorf("reader: ) nach dotted pair erwartet, got %q in Zeile %d", closer, r.line)
     }
     r.next() // ')' konsumieren
     return cdr, nil
@@ -180,7 +187,7 @@ func (r *Reader) readRest() (*Cell, error) {
 
   car, err := r.readExpr()
   if err != nil { return nil, err }
-  cdr, err := r.readRest()
+  cdr, err := r.readRest(startLine)
   if err != nil { return nil, err }
   return Cons(car, cdr), nil
 }
@@ -217,15 +224,16 @@ func (r *Reader) readUnquote() (*Cell, error) {
 
 // readString: "hallo welt"
 func (r *Reader) readString() (*Cell, error) {
+  startLine := r.line
   r.next() // öffnendes " überspringen
   var sb strings.Builder
   for {
     ch, ok := r.next()
-    if !ok { return nil, fmt.Errorf("reader: ungeschlossener String") }
+    if !ok { return nil, fmt.Errorf("reader: ungeschlossener String aus Zeile %d", startLine) }
     if ch == '"' { break }
     if ch == '\\' {
       esc, ok := r.next()
-      if !ok { return nil, fmt.Errorf("reader: EOF nach \\") }
+      if !ok { return nil, fmt.Errorf("reader: EOF nach \\ in Zeile %d", r.line) }
       switch esc {
       case 'n':  sb.WriteRune('\n')
       case 't':  sb.WriteRune('\t')
@@ -242,9 +250,10 @@ func (r *Reader) readString() (*Cell, error) {
 
 // readDispatch: #' → (function expr), #(…) → Vektor
 func (r *Reader) readDispatch() (*Cell, error) {
+  startLine := r.line
   r.next() // '#'
   ch, ok := r.peek()
-  if !ok { return nil, fmt.Errorf("reader: EOF nach #") }
+  if !ok { return nil, fmt.Errorf("reader: EOF nach # in Zeile %d", startLine) }
   if ch == '\'' {
     r.next()
     expr, err := r.readExpr()
@@ -255,10 +264,10 @@ func (r *Reader) readDispatch() (*Cell, error) {
     lst, err := r.readList()
     if err != nil { return nil, err }
     items, err := properList("reader", lst)
-    if err != nil { return nil, fmt.Errorf("reader: Punktnotation in #(…) nicht erlaubt") }
+    if err != nil { return nil, fmt.Errorf("reader: Punktnotation in #(…) nicht erlaubt in Zeile %d", startLine) }
     return makeVector(items), nil
   }
-  return nil, fmt.Errorf("reader: unbekanntes Dispatch-Zeichen #%c", ch)
+  return nil, fmt.Errorf("reader: unbekanntes Dispatch-Zeichen #%c in Zeile %d", ch, startLine)
 }
 
 // readAtomOrNum: Symbol oder Zahl
@@ -272,11 +281,11 @@ func (r *Reader) readAtomOrNum() (*Cell, error) {
     r.next()
   }
   token := sb.String()
-  if token == "" { return nil, fmt.Errorf("reader: leeres Token") }
+  if token == "" { return nil, fmt.Errorf("reader: leeres Token in Zeile %d", r.line) }
 
   n, zuGross := parseNumberToken(token)
   if zuGross {
-    return nil, fmt.Errorf("reader: Ganzzahl %s außerhalb des int64-Bereichs", token)
+    return nil, fmt.Errorf("reader: Ganzzahl %s außerhalb des int64-Bereichs in Zeile %d", token, r.line)
   }
   if n != nil {
     return n, nil

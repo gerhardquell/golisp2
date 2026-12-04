@@ -612,6 +612,15 @@ Lisp-1: `(boundp 'car)` → `t`.
 darin literal (CL deutete ihn als Direktive). `(error 'typ :slot v)` ist
 weiterhin kein CL-Condition-Aufruf — dafür `signal`.
 
+### O4. Reader-Fehler ohne Zeile  [FIXED 0.42.0]
+**Symptom:** `reader: fehlendes )`, `reader: ungeschlossener String`,
+`reader: unbekanntes Dispatch-Zeichen #q` — ohne Ort.
+**Fix:** alle Reader-Fehler nennen die Zeile. Offene Konstrukte nennen ihre
+Startzeile: `reader: fehlendes ) zu '(' aus Zeile N` (auch für das frühere
+`unerwartetes EOF in Liste`), `reader: ungeschlossener String aus Zeile N`;
+sonst `… in Zeile N`. Kein Code wertet die Texte aus (stdin/REPL zählen
+Klammern selbst), darum kein Sentinel-Fehler.
+
 ---
 
 *Pflegehinweis:* Neue Funde unten anfügen (Datum + Kapitel + Status).

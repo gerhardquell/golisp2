@@ -59,7 +59,7 @@ Counted directly from the `switch expr.Car.Val` in `eval_core.go` (as of
 | `(return [val])` | `(return-from nil [val])` | |
 | `(tagbody stmt ...)` | jump tags | atoms = tags |
 | `(go tag)` | jump | lexical, not evaluated |
-| `(catch tag . body)` | dynamic catch | tag IS EVALUATED |
+| `(catch tag . body)` | dynamic catch | tag IS EVALUATED, compared with `eql` (strings by identity like CL) — use a symbol: `'tag` |
 | `(throw tag val)` | dynamic throw | |
 | `(trap expr handler)` | simple catch | `(trap expr (lambda (e) ...))`, e = message string; with exactly two parameters `(lambda (e where) ...)`, `where` is the error location plus call chain as text |
 | `(unwind-protect protected cleanup)` | cleanup always | |

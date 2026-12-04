@@ -81,47 +81,6 @@ func runExpression(expr string, env *lib.Env, out io.Writer, errOut io.Writer) i
   return 0
 }
 
-// countParens counts open parentheses in a string
-func countParens(s string) int {
-  count := 0
-  inString := false
-  escape := false
-  zeichen := false // #\x: Backslash und das Zeichen danach zählen nie (#\( #\" …)
-  vorher := rune(0)
-  for _, ch := range s {
-    if zeichen {
-      zeichen = false
-      vorher = 0
-      continue
-    }
-    if !inString && vorher == '#' && ch == '\\' {
-      zeichen = true
-      continue
-    }
-    vorher = ch
-    if escape {
-      escape = false
-      continue
-    }
-    if ch == '\\' && inString {
-      escape = true
-      continue
-    }
-    if ch == '"' && !escape {
-      inString = !inString
-      continue
-    }
-    if !inString {
-      if ch == '(' {
-        count++
-      } else if ch == ')' {
-        count--
-      }
-    }
-  }
-  return count
-}
-
 // runStdin reads from stdin, collects complete expressions, executes them
 // Returns exit code 0 on success, 1 on error
 func runStdin(env *lib.Env) int {
@@ -144,7 +103,7 @@ func runStdin(env *lib.Env) int {
     buffer.WriteString("\n")
 
     // Check if expression is complete
-    if countParens(buffer.String()) <= 0 && strings.TrimSpace(buffer.String()) != "" {
+    if lib.KlammerTiefe(buffer.String()) <= 0 && strings.TrimSpace(buffer.String()) != "" {
       // nicht trimmen: führende Leerzeilen zählen für die Zeilennummer
       cells, err := lib.ReadAllAb(buffer.String(), blockStart)
       if err != nil {

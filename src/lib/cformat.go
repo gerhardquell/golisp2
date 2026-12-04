@@ -39,6 +39,7 @@ import (
   "strconv"
   "strings"
   "unicode"
+  "unicode/utf8"
 )
 
 // RegisterCFormat hängt die printf/sscanf-Familie ins Environment ein.
@@ -52,13 +53,12 @@ func RegisterCFormat(env *Env) {
 // ---- Übersetzer C-Format → CL-Format ----
 
 // cformatToCL übersetzt einen C-printf-Formatstring in einen CL-format-
-// Control-String. Rune-basiert. ganz[i] sagt, ob die i-te Direktive eine
-// Ganzzahl-Direktive ist (%d %i %x %X %o) — jede Direktive verbraucht genau
-// ein Argument.
-func cformatToCL(cfmt string) (string, []bool, error) {
+// Control-String. Rune-basiert. verbs[i] ist der Buchstabe der i-ten
+// Direktive — jede Direktive verbraucht genau ein Argument.
+func cformatToCL(cfmt string) (string, []rune, error) {
   src := []rune(cfmt)
   var out strings.Builder
-  var ganz []bool
+  var verbs []rune
   for i := 0; i < len(src); i++ {
     r := src[i]
     if r == '~' {
@@ -113,7 +113,7 @@ func cformatToCL(cfmt string) (string, []bool, error) {
       return "", nil, fmt.Errorf("cformat: Direktive ohne Verb am String-Ende")
     }
     verb := src[i]
-    ganz = append(ganz, strings.ContainsRune("dixXo", verb))
+    verbs = append(verbs, verb)
 
     switch verb {
     case 'd', 'i':
@@ -146,7 +146,7 @@ func cformatToCL(cfmt string) (string, []bool, error) {
       return "", nil, fmt.Errorf("cformat: unbekannte Direktive %%%c", verb)
     }
   }
-  return out.String(), ganz, nil
+  return out.String(), verbs, nil
 }
 
 // clInt: Integer-Direktive. Rechtsbündig über ~D/~X/~O (pad links),
@@ -206,17 +206,26 @@ func clFloat(width, prec int, zero, left, plus bool, verb rune) (string, error) 
 
 // cformatString übersetzt fmt und rendert mit der FORMAT-Engine.
 func cformatString(cfmt string, args []*Cell) (string, error) {
-  cl, ganz, err := cformatToCL(cfmt)
+  cl, verbs, err := cformatToCL(cfmt)
   if err != nil {
     return "", err
   }
   // C-treu: %d/%x/%o drucken einen Float mit ganzzahligem Wert als Ganzzahl
-  // (4.0 → 4); ~D selbst druckt Floats wie ~A.
+  // (4.0 → 4); ~D selbst druckt Floats wie ~A. %c nimmt wie C einen
+  // Codepunkt, dazu Zeichen und Ein-Zeichen-Strings — ~C selbst nur Zeichen.
   args = append([]*Cell(nil), args...)
   for i, c := range args {
-    if i < len(ganz) && ganz[i] && c != nil && c.Type == NUMBER && c.NumKind != NumInt &&
-      c.Num == math.Trunc(c.Num) && math.Abs(c.Num) < 9.2e18 {
+    if i >= len(verbs) || c == nil {
+      continue
+    }
+    switch {
+    case strings.ContainsRune("dixXo", verbs[i]) && c.Type == NUMBER && c.NumKind != NumInt &&
+      c.Num == math.Trunc(c.Num) && math.Abs(c.Num) < 9.2e18:
       args[i] = MakeInt(int64(c.Num))
+    case verbs[i] == 'c' && c.Type == NUMBER:
+      args[i] = MakeChar(rune(toInt(c)))
+    case verbs[i] == 'c' && c.Type == STRING && utf8.RuneCountInString(c.Val) == 1:
+      args[i] = MakeChar([]rune(c.Val)[0])
     }
   }
   res, err := fnFormat(nil, append([]*Cell{MakeNil(), MakeStr(cl)}, args...), evalCtx{})

@@ -33,6 +33,8 @@ func aesthetic(c *Cell) string {
     return c.Val
   case ATOM:
     return c.Val
+  case CHARACTER:
+    return string(rune(c.Int))
   default:
     return c.String()
   }
@@ -375,19 +377,20 @@ func emitP(st *fmtState, colon, at bool) {
 
 // ---- ~C ----
 
+// ~C nimmt nur Zeichen (CL); Strings und Zahlen sind ein lauter Fehler.
+// ~@C druckt lesbar (#\a), ~:C den Namen.
 func emitC(st *fmtState, params []pval, colon, at bool) {
   c := st.consume()
-  var r rune
-  switch {
-  case c.Type == STRING && utf8.RuneCountInString(c.Val) >= 1:
-    r, _ = utf8.DecodeRuneInString(c.Val)
-  case c.Type == NUMBER:
-    r = rune(toInt(c))
-  default:
-    st.err = fmt.Errorf("format: ~C braucht Zeichen (String oder Zahl)")
+  if c == nil || c.Type != CHARACTER {
+    st.err = fmt.Errorf("format: ~C braucht ein Zeichen, got %s", readable(c))
     return
   }
-  if colon || at {
+  r := rune(c.Int)
+  if at {
+    st.out.WriteString(c.String())
+    return
+  }
+  if colon {
     if name, ok := charName(r); ok {
       st.out.WriteString(name)
     } else {

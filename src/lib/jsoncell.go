@@ -98,6 +98,8 @@ func cellToJSONValue(c *Cell, depth int) (interface{}, error) {
     return c.Num, nil
   case STRING:
     return c.Val, nil
+  case CHARACTER: // als Ein-Zeichen-String, Escaping macht der String-Encoder
+    return string(rune(c.Int)), nil
   case ATOM:
     switch {
     case c == cellT:

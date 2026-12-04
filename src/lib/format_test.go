@@ -95,7 +95,7 @@ func TestFormatBasic(t *testing.T) {
     {`(format nil "Wert: ~3,'0d" 5)`, `"Wert: 005"`},
     {`(format nil "~@d" 5)`, `"+5"`},
     {`(format nil "~:d" 1234567)`, `"1,234,567"`},
-    {`(format nil "~c" 65)`, `"A"`},
+    {`(format nil "~c" #\A)`, `"A"`}, // ~c nur mit Zeichen (0.43.0)
     // ~:[ Default-Klausel via ~:;
     {`(format nil "~[zero~;one~:;many~]" 0)`, `"zero"`},
     {`(format nil "~[zero~;one~:;many~]" 1)`, `"one"`},

@@ -332,6 +332,9 @@ func resolveRune(st *fmtState, p pval, def rune) rune {
     return rune(p.ival)
   case pV:
     c := st.consume()
+    if c.Type == CHARACTER {
+      return rune(c.Int)
+    }
     if c.Type == STRING && utf8.RuneCountInString(c.Val) == 1 {
       r, _ := utf8.DecodeRuneInString(c.Val)
       return r

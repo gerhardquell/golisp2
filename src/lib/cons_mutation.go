@@ -59,6 +59,7 @@ func RegisterConsMutation(env *Env) {
   defPrim(env, "nthcdr", 2, 2, fnNthcdr)
   defPrim(env, "%last-cons", 1, 1, fnLastCons)
   defPrim(env, "%list-length", 1, 1, fnListLength)
+  defPrim(env, "%liste-pruefen", 2, 2, fnListePruefen)
   defPrim(env, "copy-list", 1, 1, fnCopyList)
   defPrim(env, "copy-tree", 1, 1, fnCopyTree)
 }
@@ -164,6 +165,18 @@ func fnLastCons(args []*Cell) (*Cell, error) {
     return nil, fmt.Errorf("%%last-cons: Liste erwartet, got %s", args[0])
   }
   return lastCons("%last-cons", args[0])
+}
+
+// %liste-pruefen: (%liste-pruefen name x) → x, Fehler, wenn x weder
+// Cons noch () ist. O(1), nur der Kopf — für dolist (stdlib.lisp).
+func fnListePruefen(args []*Cell) (*Cell, error) {
+  if args[0].Type != STRING {
+    return nil, fmt.Errorf("%%liste-pruefen: (name x) erwartet")
+  }
+  if x := args[1]; x.Type != LIST && x.Type != NIL {
+    return nil, fmt.Errorf("%s: Liste erwartet, got %s", args[0].Val, x)
+  }
+  return args[1], nil
 }
 
 // %list-length: Länge einer echten Liste für length (stdlib.lisp).

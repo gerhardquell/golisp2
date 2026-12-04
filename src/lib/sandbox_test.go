@@ -254,7 +254,7 @@ func TestSandboxErlaubtListe(t *testing.T) {
   slices.Sort(got)
   want := []string{
     "%cell-type", "%check-special", "%declare-special", "%ganzzahl-pruefen",
-    "%last-cons", "%list-length", "%list->vector", "%make-struct", "%vector->list", "%vector-length", "*", "+", "-", "/",
+    "%last-cons", "%list-length", "%list->vector", "%liste-pruefen", "%make-struct", "%vector->list", "%vector-length", "*", "+", "-", "/",
     "/=", "<", "<=", "=", ">", ">=", "abs", "append", "apply", "aref", "arrayp", "aset",
     "ash", "atom", "atom?", "car", "cdr", "ceiling", "chan-close", "chan-closed?",
     "chan-make", "chan-recv", "chan-select", "chan-send", "chan-try-recv", "chan-try-send",

@@ -1904,7 +1904,7 @@ alias
 m
 ; => ((1 2) (3 0))
 
-(define h (make-hash-table))
+(define h (make-hash-table :test 'equal))
 (setf (gethash "k" h) 7)
 (gethash "k" h)
 ; => 7
@@ -2022,12 +2022,14 @@ Definiert eine globale Variable und setzt sie **immer** — anders als `defvar`,
 
 ### make-hash-table
 
-**Syntax:** `(make-hash-table)`
+**Syntax:** `(make-hash-table [:test 'eql|'eq|'equal])`
 
-Erzeugt eine Hash-Table (thread-sicher).
+Erzeugt eine Hash-Table (thread-sicher). Mit dem Default `eql` sind Strings
+wie in CL nach Identität verschieden — zwei gleiche String-Literale sind zwei
+Schlüssel. Für String-Schlüssel `:test 'equal` nehmen.
 
 ```lisp
-(define h (make-hash-table))
+(define h (make-hash-table :test 'equal))
 ```
 
 ### gethash

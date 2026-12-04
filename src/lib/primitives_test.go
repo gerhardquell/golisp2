@@ -195,10 +195,11 @@ func TestPrimitiveStrings(t *testing.T) {
 func TestPrimitiveStringConvert(t *testing.T) {
   evalEq(t, `(string->number "42")`, "42")
   evalEq(t, `(string->number "3.14")`, "3.14")
-  // string->list: String → Liste von Einzelzeichen-Strings
-  evalEq(t, `(string->list "ab")`, `("a" "b")`)
-  // list->string: umgekehrt
-  evalEq(t, `(list->string (list "a" "b"))`, `"ab"`)
+  // string->list: String → Liste von Zeichen (seit 0.43.0, vorher Strings)
+  evalEq(t, `(string->list "ab")`, `(#\a #\b)`)
+  // list->string: umgekehrt; Strings als Elemente sind ein Fehler
+  evalEq(t, `(list->string (list #\a #\b))`, `"ab"`)
+  evalErr(t, `(list->string (list "a" "b"))`)
   evalEq(t, `(list->string ())`, `""`)
   // Kein stilles "" bei Nicht-Liste oder Dotted-Tail
   evalErr(t, `(list->string 5)`)

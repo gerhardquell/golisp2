@@ -117,7 +117,7 @@ func fnStringSplit(args []*Cell) (*Cell, error) {
 }
 
 // string-join: (string-join liste sep) → String; sep Pflicht — ohne
-// Trenner ist das list->string.
+// Trenner: (apply string-append liste).
 func fnStringJoin(args []*Cell) (*Cell, error) {
   if args[1].Type != STRING {
     return nil, fmt.Errorf("string-join: Trenner muss String sein, got %s", args[1])
@@ -252,7 +252,7 @@ func fnNumberToString(args []*Cell) (*Cell, error) {
   return MakeStr(numberStr(args[0])), nil
 }
 
-// string->list: Wandelt String in Liste von Single-Character-Strings um
+// string->list: String → Liste von Zeichen
 func fnStringToList(args []*Cell) (*Cell, error) {
   if len(args) < 1 || args[0].Type != STRING {
     return nil, fmt.Errorf("string->list: String erwartet")
@@ -260,21 +260,22 @@ func fnStringToList(args []*Cell) (*Cell, error) {
   runes := []rune(args[0].Val)
   result := MakeNil()
   for i := len(runes) - 1; i >= 0; i-- {
-    result = Cons(MakeStr(string(runes[i])), result)
+    result = Cons(MakeChar(runes[i]), result)
   }
   return result, nil
 }
 
-// list->string: Verkettet Liste von Strings zu einem String
+// list->string: Liste von Zeichen → String. Keine Koersion: ein
+// Ein-Zeichen-String ist kein Zeichen (Verketten: string-join/string-append).
 func fnListToString(args []*Cell) (*Cell, error) {
   lst := args[0]
   var sb strings.Builder
   for lst != nil && lst.Type == LIST {
-    elem := lst.Car
-    if elem.Type != STRING {
-      return nil, fmt.Errorf("list->string: Alle Elemente müssen Strings sein")
+    r, err := zeichenArg("list->string", lst.Car)
+    if err != nil {
+      return nil, err
     }
-    sb.WriteString(elem.Val)
+    sb.WriteRune(r)
     lst = lst.Cdr
   }
   if lst != nil && lst.Type != NIL {

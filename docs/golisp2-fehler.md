@@ -557,6 +557,28 @@ statt einer Meldung, die `length` nennt.
 **Fix:** `fnDiv` setzt bei einem Argument `1` davor und nutzt denselben
 Codepfad. `(/ 5)` → `0.2`, `(/ 0)` → `Division durch 0`, `(/)` → `/: min. 1 Argument`.
 
+## M. Fehlermeldungen (20261204, 0.39.2)
+
+### M1. `(let (x) …)` panikte  [FIXED 0.39.2]
+**Symptom:** `(let (x) (print x))` und `let*` ebenso → `eval: panic recovered:
+… nil pointer dereference`; `(let ((x 1 2)) x)` verwarf `2` still.
+**Fix:** `letBindung` (`eval_core.go`) für `let`/`let*` samt dynamischem
+Pfad: `x` und `(x)` binden NIL (CL), `(x init)` wie bisher, alles andere →
+`let: Bindung muss Symbol oder (symbol wert) sein, got 5`.
+
+### M2. `dolist` über Nicht-Liste meldete `car: Liste erwartet`  [FIXED 0.39.2]
+**Symptom:** `(dolist (z "a b") …)` → `car: Liste erwartet` an `(car G__1)`.
+**Fix:** das Makro prüft einmal vor der Schleife mit `%liste-pruefen`
+(O(1), nur der Kopf): `dolist: Liste erwartet, got "a b"`. Ein unechter
+Rest wie `(1 . 2)` fällt weiterhin erst im `car` auf.
+
+### M3. Überzählige `)` hieß `reader: leeres Token`  [FIXED 0.39.2]
+**Symptom:** `(print 1))` → `reader: leeres Token`, ohne Zeile.
+**Fix:** `readExpr` erkennt `)` selbst. Außerhalb jeder Liste:
+`reader: überzählige ')' in Zeile N`; nach `'`, `` ` ``, `,`, `#'` oder
+`.` in einer Liste: `reader: Ausdruck erwartet, ')' gefunden in Zeile N`.
+Zeilen zählen ab dem Anfang des gelesenen Texts (bei `Read` nach `TrimSpace`).
+
 ---
 
 *Pflegehinweis:* Neue Funde unten anfügen (Datum + Kapitel + Status).

@@ -39,11 +39,10 @@ type HashTable struct {
 }
 
 // keyOf bildet den Map-Schlüssel je nach Testmodus.
-// eql/eq: Zahlen nach Wert, Symbole nach Name, Strings nach Inhalt
-// (bewusste Abweichung: CL-eql vergleicht Strings nach Identität, und
-// auch golisp2s eql/eq unterscheiden gleiche Strings — (eql "a" "a") → ().
-// Die Tabelle weicht davon ab, damit String-Schlüssel ohne :test 'equal
-// wie erwartet funktionieren), alles andere nach Pointer. equal: Listen strukturell, Elemente wie eql
+// eql/eq: Zahlen nach Wert und Zahlart, Symbole nach Name, alles andere
+// — auch Strings — nach Pointer (CL: (eql "a" "a") → (); seit 0.40.0).
+// Die Adresse bleibt gültig, weil hashEntry die Schlüssel-Cell hält.
+// equal: Strings nach Inhalt, Listen strukturell, sonst wie eql
 // (mutable Objekte nach Identität, wie CL-equal).
 func (ht *HashTable) keyOf(name string, c *Cell) (string, error) {
   if ht.test == "equal" {
@@ -60,11 +59,15 @@ func (ht *HashTable) keyOfAtom(c *Cell) string {
   return k
 }
 
-// equalKey: Listen elementweise, Rest via eqlKey. Nicht über Print —
-// sonst kollidieren alle #<hash-table>/#<lambda>. eqlKey quotet Inhalte,
-// damit "a s:b" nicht wie die Liste ("a" "b") aussieht. Ringliste oder
-// Car-Tiefe über maxTiefe → Fehler statt Endlosschleife.
+// equalKey: Strings nach Inhalt, Listen elementweise, Rest via eqlKey.
+// Nicht über Print — sonst kollidieren alle #<hash-table>/#<lambda>.
+// Inhalte werden gequotet, damit "a s:b" nicht wie die Liste ("a" "b")
+// aussieht. Ringliste oder Car-Tiefe über maxTiefe → Fehler statt
+// Endlosschleife.
 func equalKey(name string, c *Cell, tiefe int) (string, error) {
+  if c != nil && c.Type == STRING {
+    return "s:" + strconv.Quote(c.Val), nil
+  }
   if c == nil || c.Type != LIST {
     return eqlKey(c), nil
   }
@@ -109,8 +112,6 @@ func eqlKey(c *Cell) string {
     return "n:" + strconv.FormatFloat(c.Num, 'g', -1, 64)
   case ATOM:
     return "a:" + strconv.Quote(c.Val)
-  case STRING:
-    return "s:" + strconv.Quote(c.Val)
   case NIL:
     return "a:" + strconv.Quote("nil")
   default:

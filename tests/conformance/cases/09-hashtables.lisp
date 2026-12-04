@@ -31,3 +31,8 @@
 (defvar *h3* (make-hash-table :test 'eq))
 (setf (gethash 'k *h3*) 9)
 (gethash 'k *h3*)
+;; eql/eq: Strings nach Identität (CL), equal nach Inhalt
+(defvar *h4* (make-hash-table))
+(setf (gethash "a" *h4*) 1)
+(gethash (format nil "~a" "a") *h4*)
+(gethash (format nil "~a" "s") *h2*)

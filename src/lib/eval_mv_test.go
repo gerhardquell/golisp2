@@ -67,8 +67,8 @@ func TestEvalMVPropagierung(t *testing.T) {
 // packen MV über Primary aus (Task 1, 0.2.1).
 func TestEvalMVLock(t *testing.T) {
   evalEq(t, `(let ((h (make-hash-table)))
-               (puthash "mu" h (lock-make))
-               (lock (gethash "mu" h) 7))`, "7")
+               (puthash 'mu h (lock-make))
+               (lock (gethash 'mu h) 7))`, "7")
 }
 
 func TestEvalMVCase(t *testing.T) {

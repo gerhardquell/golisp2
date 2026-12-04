@@ -167,7 +167,8 @@ Wichtige:
 (macroexpand form)                ; Makro expandieren, bis kein Makroaufruf bleibt
 (macroexpand-1 form)              ; genau eine Stufe; beide → (values form expandiert-p)
 (macroexpand-all form)            ; Komplett expandieren
-(bound? sym)                      ; → t wenn gebunden, sonst nil
+(bound? sym)                      ; → t wenn gebunden (auch lexikalisch), sonst nil
+(boundp 'sym)                     ; → t bei globalem/dynamischem Wert (CL); Lisp-1: (boundp 'car) → t
 (makunbound sym)                  ; Bindung entfernen
 (function fn)                     ; Function-Literal (#' reader-sugar)
 (exec "shell-cmd")                ; Shell-Kommando ausführen

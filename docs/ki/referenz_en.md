@@ -91,7 +91,8 @@ Counted directly from the `switch expr.Car.Val` in `eval_core.go` (as of
 | `(macroexpand form)` | expand until no macro call is left → `(values form expanded-p)` | non-tail |
 | `(macroexpand-1 form)` | exactly one expansion step → `(values form expanded-p)` | non-tail |
 | `(macroexpand-all form)` | expand fully | non-tail |
-| `(bound? sym)` | bound? | sym is evaluated |
+| `(bound? sym)` | bound? | sym is evaluated, lexical too |
+| `(boundp 'sym)` | global/dynamic value? (CL) | lexical does not count; Lisp-1: `(boundp 'car)` → `t` |
 | `(makunbound sym)` | remove binding | |
 | `(exec "prog" param: "arg" … stdout: var stderr: var exitcd: var)` | start a program (no shell!) | `stdout:`/`stderr:`/`exitcd:` are variable names; `timeout: N` s (default 60); exit ≠ 0 is no error |
 | `(quasiquote x)` | quasi-quote | `` `x ``, `,x`=unquote, `,@x`=splice |

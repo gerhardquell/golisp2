@@ -550,6 +550,12 @@ Das Root-Env bewacht Redefinitionen über `(redefine-policy 'allow|'warn|'error)
   `(redef-log-clear)` leert.
 - `(makunbound 'sym)` entfernt eine Root-Bindung samt DefLoc-Eintrag.
   Fehler bei ungebundenem Symbol; auf FUNC/LAMBDA/MACRO greift die Policy.
+- `(boundp 'sym)` (CL, seit 0.42.0): `t`, wenn `sym` einen dynamischen
+  oder globalen Wert hat — lexikalische Bindungen zählen nicht
+  (`(let ((x 1)) (boundp 'x))` → `()`, sofern kein globales `x`). `nil`, `t`
+  und Keywords → `t`. golisp2 ist ein Lisp-1: Funktionen sind globale Werte,
+  darum `(boundp 'car)` → `t` (CL: `nil`, eigener Funktions-Namensraum).
+  `bound?` dagegen sieht auch lexikalische Bindungen.
 
 Bewusste Grenzen: `setq` am Root über LAMBDA bleibt still (kein
 Quell-Kontext); `progv` schreibt nicht ins Root-Env. FUNC-Log-Events kennen die neue Quelle nicht (`NewFile ""`).

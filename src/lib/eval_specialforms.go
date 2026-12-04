@@ -69,13 +69,31 @@ func defineIn(target *Env, form *Cell, env *Env, ectx evalCtx) (*Cell, error) {
 // letzten Wert (CL). Bestehende Bindung wird entlang der Env-Kette
 // aktualisiert; ungebundene Variable siehe assignVar.
 func evalSetq(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
+  return setzePaare("setq", args, env, ectx, assignVar)
+}
+
+// set!: wie setq, aber strikt — ungebundene Variable ist ein Fehler
+// (Scheme-artig, docs/lisp-semantik.md), keine globale Neuanlage.
+func evalSet(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
+  return setzePaare("set!", args, env, ectx, assignBestehend)
+}
+
+func assignBestehend(env *Env, name string, val *Cell, ectx evalCtx) error {
+  if assignLexOrDyn(env, name, val, ectx) {
+    return nil
+  }
+  return env.Update(name, val)
+}
+
+func setzePaare(form string, args *Cell, env *Env, ectx evalCtx,
+  assign func(*Env, string, *Cell, evalCtx) error) (*Cell, error) {
   result := MakeNil()
   for a := args; a != nil && a.Type == LIST; a = a.Cdr.Cdr {
     if a.Car == nil || a.Car.Type != ATOM {
-      return nil, fmt.Errorf("setq: Variable muss ein Symbol sein")
+      return nil, fmt.Errorf("%s: Variable muss ein Symbol sein", form)
     }
     if a.Cdr == nil || a.Cdr.Type != LIST {
-      return nil, fmt.Errorf("setq: ungerade Argumentzahl")
+      return nil, fmt.Errorf("%s: ungerade Argumentzahl", form)
     }
     val, err := evalWithCtx(a.Cdr.Car, env, ectx.child())
     if err != nil {
@@ -86,7 +104,7 @@ func evalSetq(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
     if err != nil {
       return nil, err
     }
-    if err := assignVar(env, name, val, ectx); err != nil {
+    if err := assign(env, name, val, ectx); err != nil {
       return nil, err
     }
     result = val
@@ -326,21 +344,6 @@ func evalBegin(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
     args = args.Cdr
   }
   return result, nil
-}
-
-func evalSet(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
-  if args == nil || args.Type != LIST || args.Car == nil || args.Car.Type != ATOM ||
-     args.Cdr == nil || args.Cdr.Type != LIST || args.Cdr.Car == nil {
-    return nil, fmt.Errorf("set!: Syntax: (set! name value)")
-  }
-  val, err := evalWithCtx(args.Cdr.Car, env, ectx.child())
-  if err != nil { return nil, err }
-  name, err := symMacroTarget(env, args.Car.Val)
-  if err != nil { return nil, err }
-  if assignLexOrDyn(env, name, Primary(val), ectx) {
-    return MakeAtom(args.Car.Val), nil
-  }
-  return MakeAtom(args.Car.Val), env.Update(name, Primary(val))
 }
 
 // setq*: (setq* var1 val1 var2 val2 ...) → sequentielles Setzen

@@ -44,7 +44,7 @@
 | `(defmacro m (p) . body)` | 全局宏 | 总是全局，同 `defun`；`defstruct` 亦然。lambda 列表像 `destructuring-bind` 一样嵌套解构（`macrolet` 亦然）：`(defmacro m ((x y) &body b) …)`；在 `defun`/`lambda` 中模式是定义错误（`defun: Parameter muss Atom sein`） |
 | `(defmain (args) . body)` | 脚本入口 | 仅当文件为主程序时（shebang/`golisp2 f.lisp`）；加载后运行；返回值 = 退出码 0–255；否则为 `nil`。`args` 不含程序名/文件名；只在主文件顶层/特殊形式中生效，经由 `funcall`/`apply`/`mapcar` 不生效 |
 | `(define sym val)` | 变量定义 | 全局或局部；`(define (f p) body)` = `(define f (lambda (p) body))` 的简写 |
-| `(set! sym val)` | 更新一对 | 仅 `env.Update` —— **未绑定时报错**，不新建绑定 |
+| `(set! v1 val1 v2 val2 ...)` | 顺序赋值，同 `setq` | 成对赋值，返回最后一个**值**；参数个数为奇数 → 报错；但**未绑定时报错**，不新建绑定 |
 | `(setq v1 val1 v2 val2 ...)` | 顺序赋值（CL） | 可多对；未绑定 → **全局**创建 + 向 stderr 输出 `WARN`（同 SBCL；也适用于 `setq*`、`setf`、`multiple-value-setq`） |
 | `(setq* v1 val1 v2 val2 ...)` | 顺序赋值，未绑定 → 全局 + `WARN` | **返回值：** 最后一个**符号**（而非其值）——与返回最后一个**值**的 `setq` 不同 |
 | `(psetq v1 val1 v2 val2 ...)` | 并行赋值 | 先求值所有值，再赋值 |

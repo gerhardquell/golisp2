@@ -613,12 +613,14 @@
 
 ;; --- Strings ---
 
-;; coerce: Sequenzen String/Liste/Vektor ineinander.
+;; coerce: Sequenzen String/Liste/Vektor ineinander; nach 'character wie
+;; CL über character (Zeichen oder String-Designator der Länge 1).
 ;; Wie CL: Zieltyp schon erfüllt → x unverändert; Nicht-Sequenz → Fehler.
 (defun coerce (x type)
   (let ((vec? (eq (%cell-type x) 'vector)))
-    (cond ((not (or (equal? type 'list) (equal? type 'string) (equal? type 'vector)))
-           (error (format nil "coerce: Typ '~a' nicht unterstützt (nur 'list/'string/'vector)" type)))
+    (cond ((equal? type 'character) (character x))
+          ((not (or (equal? type 'list) (equal? type 'string) (equal? type 'vector)))
+           (error (format nil "coerce: Typ '~a' nicht unterstützt (nur 'list/'string/'vector/'character)" type)))
           ((not (or (list? x) (string? x) vec?))
            (error (format nil "coerce: ~s ist keine Sequenz, nicht nach '~a wandelbar" x type)))
           ((equal? type 'vector) (if vec? x (%list->vector (if (string? x) (string->list x) x))))

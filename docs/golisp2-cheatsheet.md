@@ -405,7 +405,7 @@ Details: `docs/lisp-semantik.md`, Abschnitt „Sandbox“.
 (string-length "abc")             ; → 3
 (string-append "a" "b" "c")       ; → "abc"
 (substring "abc" 0 2)             ; → "ab"
-(string-upcase "abc")             ; → "ABC"
+(string-upcase "abc")             ; → "ABC"  auch Zeichen/Symbol (#\a → "A")
 (string-downcase "ABC")           ; → "abc"
 (string->number "42")             ; → 42 (Ganzzahl); "42.0" → 42.0 (Float)
 (number->string 42)               ; → "42"
@@ -415,7 +415,14 @@ Details: `docs/lisp-semantik.md`, Abschnitt „Sandbox“.
 (char "abc" 1)                    ; → #\b
 (char-code #\a) (code-char 97)    ; → 97, #\a
 (char= #\a #\a) (char< #\a #\b)   ; Zeichenvergleich (= nur für Zahlen)
+(char/= #\a #\b) (char> #\b #\a) (char<= #\a #\a) (char>= #\b #\a)
+(char-equal #\a #\A) (char-lessp #\a #\B) ; ohne Groß-/Kleinschreibung
+(upper-case-p #\A) (lower-case-p #\a) (both-case-p #\1) ; → t t ()
+(alphanumericp #\7) (graphic-char-p #\Space) (standard-char-p #\ä) ; → t t ()
+(digit-char 11 16) (char-name #\Space) (name-char "tab") ; → #\B "Space" #\Tab
 (string #\a)                      ; → "a"  auch String/Symbol
+(character "a") (coerce 'x 'character) ; → #\a #\x
+(string= #\a "a")                 ; → t  string=, string< … nehmen Designatoren
 (format nil "~c|~s" #\a #\Space)  ; → "a|#\\Space"
 (string-replace "abc" "b" "X")    ; → "aXc"
 (string-trim "  abc  ")           ; → "abc"

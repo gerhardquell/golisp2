@@ -253,3 +253,35 @@ func TestReaderShebang(t *testing.T) {
     t.Errorf("#'car = %q, want (function car)", fn.String())
   }
 }
+
+// KlammerTiefe folgt den Reader-Regeln. Kommentar: Wert der alten Zähler
+// countParens (stdin) / countDepth (REPL) bis 0.43.0, wo sie abwichen.
+func TestKlammerTiefe(t *testing.T) {
+  for _, f := range []struct {
+    s string
+    n int
+  }{
+    {"(a ; (\n)", 0},              // alt 1/1 — ( im Kommentar
+    {"(a ; )\n b)", 0},            // alt -1/1 — ) im Kommentar, countDepth ignorierte ab ; alles
+    {"; \"\n(a\n", 1},             // alt 0/0 — " im Kommentar öffnete String
+    {"(a ; x\n (b))", 0},          // alt countDepth 1 — mehrzeilige Form mit Kommentar endete nie
+    {"#!/bin/x (\n(a)", 0},        // alt 1/1 — Shebang ist Kommentar
+    {"\"abc", 1},                  // alt 0/0 — offener String ist unvollständig
+    {"(a \"x\ny\")", 0},
+    {"(list a#\\()", 1},           // alt 0/0 — a#\ ist ein Atom, ( öffnet
+    {"a;(", 1},                    // ; mitten im Atom ist kein Kommentar
+    {`"\""`, 0},
+    {`(list #\( #\) #\" #\; #\\)`, 0},
+    {`(list #\Space #\a)`, 0},
+    {"(list #\\\n)", 0},           // #\ + Zeilenumbruch ist #\Newline
+    {`(list "#\(")`, 0},
+    {"#(1 (2)", 1},
+    {"'(a `(b ,@(c)))", 0},
+    {") (", -1},                   // überzählige ) → sofort vollständig, Reader meldet
+    {"", 0},
+  } {
+    if n := KlammerTiefe(f.s); n != f.n {
+      t.Errorf("KlammerTiefe(%q) = %d, want %d", f.s, n, f.n)
+    }
+  }
+}

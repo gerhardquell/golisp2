@@ -247,33 +247,25 @@ func TestRunStdinZeilenUeberGanzeEingabe(t *testing.T) {
   }
 }
 
-// #\( #\) #\" sind Zeichen, keine Klammern oder Stringgrenzen.
-func TestCountParensZeichen(t *testing.T) {
-  for _, s := range []string{`(list #\( #\))`, `(list #\" "a")`, `(list #\\ #\()`, `(eql #\a #\a)`, `(list "#\(")`} {
-    if n := countParens(s); n != 0 {
-      t.Errorf("countParens(%q) = %d, want 0", s, n)
+// Vollständigkeit folgt den Reader-Regeln (lib.KlammerTiefe): Klammern und
+// " in Kommentaren zählen nicht, Rest am Ende bleibt ein Fehler.
+func TestRunStdinKlammerTiefe(t *testing.T) {
+  for _, ok := range []string{
+    "(+ 1 2) ; offen (\n(+ 3 4)\n",                        // blieb hängen: unbalanced
+    "(list 1 ; zu )\n 2)\n",                               // trennte falsch
+    "(defun f (x)\n  ; Kommentar (\n  (* x 2))\n(f 21)\n", // blieb hängen
+    "(list 1 ; \"\n 2)\n",                                 // " im Kommentar öffnete String
+    "#!/bin/golisp2 (\n(list 1)\n",                        // Shebang ist Kommentar
+    "(list #\\( #\\) #\\\" #\\;)\n",
+  } {
+    if got := runStdinMit(t, ok); got != "" {
+      t.Errorf("%q: stderr = %q, want leer", ok, got)
     }
   }
-}
-
-// Charakterisierung: IST von countParens, Kommentar = Abweichung vom Reader.
-func TestCountParensIst(t *testing.T) {
-  for _, f := range []struct {
-    s string
-    n int
-  }{
-    {"(a ; (\n)", 1},              // Reader: 0 — ( im Kommentar gezählt
-    {"(a ; )\n b)", -1},           // Reader: 0 — ) im Kommentar gezählt
-    {"; \"\n(a\n", 0},             // Reader: 1 — " im Kommentar öffnet String
-    {"(a ; x\n (b))", 0},          // Reader: 0
-    {"#!/bin/x (\n(a)", 1},        // Reader: 0 — Shebang ist Kommentar
-    {"\"abc", 0},                  // Reader: offen (ungeschlossener String)
-    {"(list a#\\()", 0},           // Reader: 1 — a#\ ist ein Atom, ( öffnet
-    {`"\""`, 0},                   // Reader: 0
-    {`(list #\( #\) #\" #\;)`, 0}, // Reader: 0
-  } {
-    if n := countParens(f.s); n != f.n {
-      t.Errorf("countParens(%q) = %d, IST %d", f.s, n, f.n)
-    }
+  if got := runStdinMit(t, "(+ 1 2) ; (\n(car 5)\n"); !strings.Contains(got, "in Zeile 2:") {
+    t.Errorf("Zeile nach Kommentar-(: stderr = %q, want Zeile 2", got)
+  }
+  if got := runStdinMit(t, "(+ 1 1)\n(list 1\n"); !strings.Contains(got, "ERR: unbalanced expression") {
+    t.Errorf("Rest am Ende: stderr = %q, want unbalanced", got)
   }
 }

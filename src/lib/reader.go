@@ -302,7 +302,7 @@ func (r *Reader) readAtomOrNum() (*Cell, error) {
   for {
     ch, ok := r.peek()
     if !ok { break }
-    if unicode.IsSpace(ch) || ch == '(' || ch == ')' || ch == '"' || ch == '`' || ch == ',' { break }
+    if atomEnde(ch) { break }
     sb.WriteRune(ch)
     r.next()
   }
@@ -320,6 +320,49 @@ func (r *Reader) readAtomOrNum() (*Cell, error) {
   if token == "nil" || token == "NIL" { return MakeNil(), nil }
 
   return MakeAtom(token), nil
+}
+
+// atomEnde: Trenner, an dem ein Symbol- oder Zahl-Token endet. ; und '
+// gehören mitten im Token dazu (a;b ist ein Symbol).
+func atomEnde(ch rune) bool {
+  return unicode.IsSpace(ch) || strings.ContainsRune("()\"`,", ch)
+}
+
+// KlammerTiefe: offene Listen am Ende von s, gelesen mit den lexikalischen
+// Regeln des Readers (Kommentare, Shebang, Strings, #\x, Atome). Die eine
+// Quelle für „ist die Eingabe vollständig?“ (stdin-Modus, REPL).
+// > 0: es fehlen ) oder ein String ist offen; < 0: überzählige ) — der
+// Reader meldet sie, also sofort zurück; 0: vollständig.
+// Baut keine Cells außer Strings/Zeichen und interniert keine Symbole.
+func KlammerTiefe(s string) int {
+  r := NewReader(s)
+  for {
+    r.skipWS()
+    ch, ok := r.peek()
+    if !ok { return r.tiefe }
+    switch {
+    case ch == '(':
+      r.next()
+      r.tiefe++
+    case ch == ')':
+      r.next()
+      r.tiefe--
+      if r.tiefe < 0 { return r.tiefe }
+    case ch == '"':
+      if _, err := r.readString(); err != nil { return r.tiefe + 1 } // nur EOF-Fehler möglich
+    case ch == '#' && r.pos+1 < len(r.src) && r.src[r.pos+1] == '\\':
+      r.next()
+      r.next()
+      r.readZeichen(r.line) // unbekannter Name: Fehler meldet später der Reader
+    case strings.ContainsRune("'`,#", ch):
+      r.next() // Quote-/Dispatch-Präfix; #( öffnet im nächsten Schritt
+    default:
+      for ok && !atomEnde(ch) {
+        r.next()
+        ch, ok = r.peek()
+      }
+    }
+  }
 }
 
 // parseNumberToken ist die eine Zahlenregel für Reader und string->number:

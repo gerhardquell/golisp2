@@ -38,7 +38,7 @@ golisp2/
                          + Small-Int-Cache; Primary() — MV-Regel lebt hier
       types_helpers.go   SliceToCell, Append, CellToSlice, IsTruthy
       types_test.go      …
-      reader.go          Parser: String → Cell-Baum (NewReader, Read, ReadAll)
+      reader.go          Parser: String → Cell-Baum (NewReader, Read, ReadAll, KlammerTiefe)
       env.go             Environment: Get, Set, Update, Symbols (verkettete
                          Scopes, RWMutex); Set-Hook für Redefine-Guard
       dynvar.go          Dynamische Variablen: Special-Menge, Bindungskette,

@@ -193,6 +193,20 @@ man über `multiple-value-call`:
 
 `puthash` ist die setf-Expansion von `(gethash key h)`.
 
+**Schlüsselvergleich (`:test`):** Default `eql` (auch `eq`) — Zahlen nach
+Wert und Zahlart (`1` ≠ `1.0`), Symbole nach Name, alles andere nach
+Identität. Seit 0.40.0 gilt das wie in CL auch für Strings: zwei gleiche
+String-Literale oder ein frisch gebauter String sind ein anderer Schlüssel.
+`:test 'equal` vergleicht Strings nach Inhalt und Listen strukturell —
+die Wahl für String-Schlüssel (JSON-Objekte und sigo-Ergebnisse sind schon
+`equal`-Tabellen).
+
+```lisp
+(let ((h (make-hash-table)))
+  (setf (gethash "a" h) 1)
+  (gethash (format nil "~a" "a") h))   ; → ()  (mit :test 'equal → 1)
+```
+
 ---
 
 ## `case` – syntaktischer Zucker für `cond`

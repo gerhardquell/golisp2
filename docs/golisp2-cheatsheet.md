@@ -454,7 +454,8 @@ Details: `docs/lisp-semantik.md`, Abschnitt „Sandbox“.
 
 ### Hashtable (CL-kompatibel)
 ```lisp
-(define h (make-hash-table))
+(define h (make-hash-table))         ; Default eql: Strings nach Identität (CL)
+(define hs (make-hash-table :test 'equal)) ; String-Schlüssel nach Inhalt
 (puthash 'key h "val")            ; (puthash key TABELLE wert) — Tabelle 2.!
 (gethash 'key h)                  ; → "val"; als MV: (wert gefunden?)
 (remhash 'key h)

@@ -51,6 +51,8 @@ func cellTypeName(c *Cell) string {
     return "number"
   case STRING:
     return "string"
+  case CHARACTER:
+    return "character"
   case ATOM:
     return "symbol"
   case LIST:

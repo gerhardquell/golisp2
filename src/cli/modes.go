@@ -86,7 +86,19 @@ func countParens(s string) int {
   count := 0
   inString := false
   escape := false
+  zeichen := false // #\x: Backslash und das Zeichen danach zählen nie (#\( #\" …)
+  vorher := rune(0)
   for _, ch := range s {
+    if zeichen {
+      zeichen = false
+      vorher = 0
+      continue
+    }
+    if !inString && vorher == '#' && ch == '\\' {
+      zeichen = true
+      continue
+    }
+    vorher = ch
     if escape {
       escape = false
       continue

@@ -363,7 +363,7 @@ func fnEqual(args []*Cell) (*Cell, error) {
 // damit (eq 5 5) weiterhin () liefert.
 func fnEqPtr(args []*Cell) (*Cell, error) {
 	if args[0] == args[1] {
-		if args[0] != nil && args[0].Type == NUMBER {
+		if args[0] != nil && (args[0].Type == NUMBER || args[0].Type == CHARACTER) {
 			return MakeNil(), nil
 		}
 		return cellT, nil
@@ -376,11 +376,16 @@ func numEql(a, b *Cell) bool {
 	return a.NumKind == b.NumKind && numEq(a, b)
 }
 
-// eql: Zahlen nach Zahlart und Wert, sonst Pointer-Identität wie eq.
-// Default-Test der Sequenzfunktionen.
+// eql: Zahlen nach Zahlart und Wert, Zeichen nach Wert, sonst
+// Pointer-Identität wie eq. Default-Test der Sequenzfunktionen.
 func eql(a, b *Cell) bool {
-	if a != nil && b != nil && a.Type == NUMBER && b.Type == NUMBER {
-		return numEql(a, b)
+	if a != nil && b != nil && a.Type == b.Type {
+		switch a.Type {
+		case NUMBER:
+			return numEql(a, b)
+		case CHARACTER:
+			return a.Int == b.Int
+		}
 	}
 	return a == b
 }
@@ -572,6 +577,8 @@ func cellEqualTiefe(a, b *Cell, tiefe int) (bool, error) {
 			return true, nil
 		case NUMBER:
 			return numEql(a, b), nil
+		case CHARACTER:
+			return a.Int == b.Int, nil
 		case ATOM, STRING:
 			return a.Val == b.Val, nil
 		case LIST, LAMBDA, MACRO:

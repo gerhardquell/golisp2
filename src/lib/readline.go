@@ -161,7 +161,12 @@ func countDepth(s string) int {
   depth  := 0
   inStr  := false
   escape := false
+  zeichen := false // #\x: das Zeichen nach dem Backslash zählt nie (#\( #\" …)
+  vorher := rune(0)
   for _, ch := range s {
+    if zeichen { zeichen = false; vorher = 0; continue }
+    if !inStr && vorher == '#' && ch == '\\' { zeichen = true; continue }
+    vorher = ch
     if escape  { escape = false; continue }
     if ch == '\\' && inStr { escape = true; continue }
     if ch == '"' { inStr = !inStr; continue }

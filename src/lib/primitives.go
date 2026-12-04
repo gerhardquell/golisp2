@@ -117,6 +117,9 @@ func BaseEnv() *Env {
 	// String-Funktionen
 	RegisterStringFuncs(env)
 
+	// Zeichen (CL-Zeichentyp)
+	RegisterCharacters(env)
+
 	// Reguläre Ausdrücke (Go regexp)
 	RegisterRegex(env)
 

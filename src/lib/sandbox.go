@@ -31,7 +31,7 @@ var sandboxGruppen = []func(*Env){
   RegisterArith, RegisterStringFuncs, RegisterRegex, RegisterVector,
   RegisterSequence, RegisterHashtables, RegisterJSON, RegisterCellType,
   RegisterCLCompatPrims, RegisterFormat, RegisterCFormat, RegisterTime,
-  RegisterDynvar, RegisterConsMutation,
+  RegisterDynvar, RegisterConsMutation, RegisterCharacters,
 }
 
 // sandboxNichtErlaubt: Ausnahmen in sandboxGruppen. fprintf schreibt Dateien.

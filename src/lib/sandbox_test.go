@@ -255,8 +255,9 @@ func TestSandboxErlaubtListe(t *testing.T) {
   want := []string{
     "%cell-type", "%check-special", "%declare-special", "%ganzzahl-pruefen",
     "%last-cons", "%list-length", "%list->vector", "%liste-pruefen", "%make-struct", "%vector->list", "%vector-length", "*", "+", "-", "/",
-    "/=", "<", "<=", "=", ">", ">=", "abs", "append", "apply", "aref", "arrayp", "aset",
+    "/=", "<", "<=", "=", ">", ">=", "abs", "alpha-char-p", "append", "apply", "aref", "arrayp", "aset",
     "ash", "atom", "atom?", "boundp", "car", "cdr", "ceiling", "chan-close", "chan-closed?",
+    "char", "char-code", "char-downcase", "char-upcase", "char<", "char=", "characterp", "code-char", "digit-char-p", "string",
     "chan-make", "chan-recv", "chan-select", "chan-send", "chan-try-recv", "chan-try-send",
     "clrhash", "concatenate", "cons", "copy-list", "copy-seq", "copy-tree", "count", "count-if", "defined-in",
     "directory-files", "documentation", "drop", "elt", "env-symbols", "eq", "eq?", "eql",

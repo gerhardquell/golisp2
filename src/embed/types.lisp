@@ -22,6 +22,7 @@
     (real             (number))
     (number           (t))
     (string           (sequence))
+    (character        (t))
     (vector           (sequence))
     (keyword          (symbol))
     (boolean          (symbol))

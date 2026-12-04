@@ -32,6 +32,7 @@ const (
 	SYMMACRO               // symbol-macrolet-Marker: Car = unausgewertete Expansion
 	FOREIGN                // Go-Objekt (Obj), Val = Art-Tag z. B. "view"
 	VECTOR                 // CL-Vektor (mutable, Pointer-Identität), Env = *Vector
+	CHARACTER              // CL-Zeichen: eine Rune in Int, kein Cache (eq → ())
 )
 
 // NumKind sagt bei NUMBER-Cells, welches Feld maßgeblich ist. NumFloat
@@ -154,6 +155,22 @@ func MakeInt(i int64) *Cell {
 }
 func MakeStr(s string) *Cell     { return &Cell{Type: STRING, Val: s} }
 
+// MakeChar erzeugt ein Zeichen. Bewusst ohne Cache: eq auf Zeichen ist
+// wie bei Zahlen immer () — eine Identitätsinvariante gäbe es nicht.
+func MakeChar(r rune) *Cell { return &Cell{Type: CHARACTER, Int: int64(r)} }
+
+// zeichenNamen: die vier benannten Zeichen (Reader und Drucker). Der
+// Drucker nennt Whitespace immer beim Namen — read(print x) bleibt treu.
+var zeichenNamen = map[rune]string{' ': "Space", '\n': "Newline", '\t': "Tab", '\r': "Return"}
+
+// zeichenLiteral: #\a bzw. #\Space — die prin1-Form eines Zeichens.
+func zeichenLiteral(r rune) string {
+	if name, ok := zeichenNamen[r]; ok {
+		return `#\` + name
+	}
+	return `#\` + string(r)
+}
+
 // MakeForeign verpackt ein Go-Objekt als Lisp-Wert. tag nennt die Art
 // (z. B. "view", "window") und erscheint in der Ausgabe. obj wird im
 // bestehenden Env-Feld abgelegt (wie gaHandle/goChannel/pgConn u. a.) —
@@ -260,6 +277,8 @@ func (c *Cell) String() string {
 		return numberStr(c)
 	case STRING:
 		return fmt.Sprintf("%q", c.Val)
+	case CHARACTER:
+		return zeichenLiteral(rune(c.Int))
 	case FUNC:
 		return "#<func>"
 	case LAMBDA:

@@ -260,6 +260,10 @@ func (r *Reader) readDispatch() (*Cell, error) {
     if err != nil { return nil, err }
     return Cons(MakeAtom("function"), Cons(expr, MakeNil())), nil
   }
+  if ch == '\\' {
+    r.next()
+    return r.readZeichen(startLine)
+  }
   if ch == '(' { // #(…) → Vektor, Elemente unausgewertet (CL)
     lst, err := r.readList()
     if err != nil { return nil, err }
@@ -268,6 +272,28 @@ func (r *Reader) readDispatch() (*Cell, error) {
     return makeVector(items), nil
   }
   return nil, fmt.Errorf("reader: unbekanntes Dispatch-Zeichen #%c in Zeile %d", ch, startLine)
+}
+
+// readZeichen: #\a, #\ä, #\Space/#\Newline/#\Tab/#\Return (Namen ohne
+// Groß-/Kleinschreibung). Das erste Zeichen nach #\ gilt immer, auch ein
+// Trenner wie ( oder Leerraum; danach läuft das Token bis zum nächsten
+// Trenner. Mehr als ein Zeichen muss ein bekannter Name sein — nie still
+// das erste nehmen und den Rest liegen lassen.
+func (r *Reader) readZeichen(startLine int) (*Cell, error) {
+  erstes, ok := r.next()
+  if !ok { return nil, fmt.Errorf("reader: #\\ ohne Zeichen am Eingabeende in Zeile %d", startLine) }
+  token := []rune{erstes}
+  for {
+    ch, ok := r.peek()
+    if !ok || unicode.IsSpace(ch) || strings.ContainsRune("()\"'`,;", ch) { break }
+    token = append(token, ch)
+    r.next()
+  }
+  if len(token) == 1 { return MakeChar(erstes), nil }
+  for code, name := range zeichenNamen {
+    if strings.EqualFold(name, string(token)) { return MakeChar(code), nil }
+  }
+  return nil, fmt.Errorf("reader: unbekannter Zeichenname #\\%s in Zeile %d", string(token), startLine)
 }
 
 // readAtomOrNum: Symbol oder Zahl

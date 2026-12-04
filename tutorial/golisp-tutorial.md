@@ -2239,11 +2239,12 @@ Element an Position i; außerhalb → Fehler (auch bei Listen).
 
 **Syntax:** `(subseq seq start [end])`
 
-Teilsequenz vom gleichen Typ.
+Teilsequenz vom gleichen Typ. Strings (seit 0.42.0) zählen nach Zeichen (Runes) wie `length`/`substring`.
 
 ```lisp
 (subseq '(1 2 3 4) 1 3)  ; => (2 3)
 (subseq #(1 2 3) 1)      ; => #(2 3)
+(subseq "hallo" 1 3)     ; => "al"
 ```
 
 ### copy-seq

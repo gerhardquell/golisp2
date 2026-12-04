@@ -5,8 +5,8 @@
 //  Copyright: 2026 Gerhard Quell - SKEQuell
 //  Erstellt : 20261029
 //**********************************************************************
-// CL-Sequenzfunktionen für Listen und Vektoren (keine Strings — golisp2
-// hat keine Characters):
+// CL-Sequenzfunktionen für Listen und Vektoren (Strings nur bei subseq und
+// copy-seq — golisp2 hat keine Characters, Indizes zählen Runes):
 //   (elt s i)  (subseq s start [end])  (copy-seq s)
 //   (concatenate 'list|'vector s…)  (map 'list|'vector|nil f s…)
 //   (some p s…)  find/position/count x s &key test key
@@ -87,27 +87,43 @@ func fnElt(args []*Cell) (*Cell, error) {
 }
 
 func fnSubseq(args []*Cell) (*Cell, error) {
-  items, isVec, err := seqItems("subseq", args[0])
-  if err != nil {
-    return nil, err
+  var runes []rune
+  var items []*Cell
+  var isVec bool
+  var err error
+  n := 0
+  if args[0] != nil && args[0].Type == STRING {
+    runes = []rune(args[0].Val)
+    n = len(runes)
+  } else {
+    if items, isVec, err = seqItems("subseq", args[0]); err != nil {
+      return nil, err
+    }
+    n = len(items)
   }
   start, err := intArg("subseq", args[1])
   if err != nil {
     return nil, err
   }
-  end := len(items)
+  end := n
   if len(args) == 3 {
     if end, err = intArg("subseq", args[2]); err != nil {
       return nil, err
     }
   }
-  if start < 0 || start > end || end > len(items) {
-    return nil, fmt.Errorf("subseq: Bereich %d..%d außerhalb 0..%d", start, end, len(items))
+  if start < 0 || start > end || end > n {
+    return nil, fmt.Errorf("subseq: Bereich %d..%d außerhalb 0..%d", start, end, n)
+  }
+  if args[0] != nil && args[0].Type == STRING {
+    return MakeStr(string(runes[start:end])), nil
   }
   return makeSeq(items[start:end], isVec), nil
 }
 
 func fnCopySeq(args []*Cell) (*Cell, error) {
+  if args[0] != nil && args[0].Type == STRING {
+    return MakeStr(args[0].Val), nil
+  }
   items, isVec, err := seqItems("copy-seq", args[0])
   if err != nil {
     return nil, err

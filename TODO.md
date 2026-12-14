@@ -40,3 +40,22 @@ Soll: z. B. „reader: überzählige ')' in Zeile N“.
 Spec: docs/superpowers/specs/2026-12-04-character-typ-design.md, Abschnitt „Stufe 2“.
 Erst angehen, wenn gezählte Modellfehler es zeigen. Regel statt Liste: Strings sind Sequenzen für alles in sequence.go;
 map/concatenate 'string verlangen Zeichen, keine Koersion. Risiko: seqItems trifft auch Listen/Vektoren.
+
+# 20261214 - aus dem KI-Codevergleich (Strata/Qwen4, Haiku, Opus)
+Quelle: /u/ki-projekte/Strata/tmp/vergleich-golisp2/ (bericht.md, review/bewertung.md). Alle Punkte geprüft gegen golisp2 0.44.1.
+
+## `return-from` aus einer `defun` ohne `block`
+`(defun g () (return-from g 1))` → `(g)` meldet nur `ERR: return-from: g`; `defun` legt keinen impliziten Block an (anders als CL).
+`(trap (g) handler)` fängt das **nicht** – das Laden bricht ab. Mehrere Modelle griffen zu dieser CL-Gewohnheit.
+Soll: entweder impliziter Block wie CL, oder klare Meldung („return-from: kein umgebender block g – defun legt keinen an“) und Eintrag in ki-referenz.md Abschnitt 9 (Gotchas).
+
+## ki-referenz.md: fehlende Angaben
+- `string-trim` nimmt nur **ein** Argument (Leerraum inkl. CR); die CL-Form `(string-trim zeichen s)` ist ein Fehler. `string-right-trim`/`string-left-trim` fehlen.
+- `*error-output*` fehlt; nach stderr schreibt man mit `err-write` (nur in der Liste genannt, nicht als Ersatz).
+- `numberp`, `listp`, `symbolp` fehlen (nur `?`-Formen); Zeile 297 nennt bisher nur `stringp`/`consp`.
+- `quotient` fehlt (Ganzzahldivision über `floor`/`truncate`).
+- `(argv)` liefert im Skript auch `"golisp2"` und den Skriptnamen (`("golisp2" "s.lisp" "a" "b")`); nur die `defmain`-Argumente lassen beide weg.
+Soll: in Abschnitt 3/9 ergänzen (und prüfen, ob `string-trim` mit Zeichenmenge sinnvoll wäre).
+
+## Konventionen in KI-Prompts
+Keine der 15 KI-Lösungen hielt Kopf und `;;;;`-Trenner aus lisp.md ein. Wenn das zählt: in ki-referenz.md oder im `sigo`-Vorspann ausdrücklich verlangen.

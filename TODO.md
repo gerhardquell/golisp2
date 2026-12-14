@@ -42,7 +42,7 @@ Erst angehen, wenn gezählte Modellfehler es zeigen. Regel statt Liste: Strings 
 map/concatenate 'string verlangen Zeichen, keine Koersion. Risiko: seqItems trifft auch Listen/Vektoren.
 
 # 20261214 - aus dem KI-Codevergleich (Strata/Qwen4, Haiku, Opus)
-Quelle: /u/ki-projekte/Strata/tmp/vergleich-golisp2/ (bericht.md, review/bewertung.md). Alle Punkte geprüft gegen golisp2 0.44.1.
+Quelle: /u/ki-projekte/Strata/docs/vergleich-golisp2/ (bericht.md, review/bewertung.md). Alle Punkte geprüft gegen golisp2 0.44.1.
 
 ## `return-from` aus einer `defun` ohne `block`
 `(defun g () (return-from g 1))` → `(g)` meldet nur `ERR: return-from: g`; `defun` legt keinen impliziten Block an (anders als CL).

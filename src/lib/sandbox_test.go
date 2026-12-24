@@ -273,7 +273,7 @@ func TestSandboxErlaubtListe(t *testing.T) {
     "now", "nth", "nthcdr", "null", "null?", "number->string", "number?", "parse-float", "parse-int",
     "position", "position-if", "print", "printf", "println", "puthash", "random", "read",
     "regex-find", "regex-find-all", "regex-match", "regex-replace", "regex-split", "rem",
-    "remove",
+    "remove", "remove-duplicates",
     "remainder", "remhash", "round", "rplaca", "rplacd", "shell-assoc",
     "sleep", "some", "sort", "spawn", "sprintf", "sqrt", "sscanf",
     "string->list", "string->number", "string-append", "string-contains",

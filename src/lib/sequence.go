@@ -12,13 +12,17 @@
 //   (some p s…)  find/position/count x s &key test key
 //   find-if/position-if/count-if p s &key key
 //   member x liste / remove x s &key test test-not key
+//   remove-duplicates liste
 // Alles nicht-destruktiv. Default-Test ist eql (arith_prims.go), bei
 // member/remove equal? (historisch, CL wäre eql).
 //**********************************************************************
 
 package lib
 
-import "fmt"
+import (
+  "fmt"
+  "hash/maphash"
+)
 
 func RegisterSequence(env *Env) {
   defPrim(env, "elt", 2, 2, fnElt)
@@ -33,6 +37,7 @@ func RegisterSequence(env *Env) {
   }
   defCtxPrim(env, "member", 2, 6, seqSearchFn(env, "member", false))
   defCtxPrim(env, "remove", 2, 6, seqSearchFn(env, "remove", false))
+  defCtxPrim(env, "remove-duplicates", 1, 1, fnRemoveDuplicates)
 }
 
 // seqItems: Elemente einer Liste (properList) oder eine Kopie der
@@ -315,4 +320,115 @@ func seqSearchFn(env *Env, name string, isIf bool) ctxFn {
     }
     return MakeNil(), nil
   }
+}
+
+// korbKnoten: so viele Knoten eines Elements gehen in seinen Korb-Schlüssel
+// ein. Listen mit längerem gemeinsamem Anfang teilen sich einen Korb. Muss
+// unter maxTiefe bleiben.
+const korbKnoten = 256
+
+// korbBytes: so viele Bytes von Anfang und Ende eines Strings gehen neben der
+// Länge in den Schlüssel ein. Nur der Anfang genügt nicht: gleich lange Pfade
+// mit langem gemeinsamem Anfang lägen alle in einem Korb.
+const korbBytes = 4096
+
+// remove-duplicates: (remove-duplicates liste) → frische Liste, erstes
+// Vorkommen je Wert bleibt, Vergleich wie member (cellEqual). Der Schlüssel
+// verteilt nur auf Körbe, darin entscheidet cellEqual, neueste zuerst —
+// Ergebnis und Fehler sind die des paarweisen Vergleichs aller Elemente.
+func fnRemoveDuplicates(args []*Cell, ectx evalCtx) (*Cell, error) {
+  items, err := properList("remove-duplicates", args[0])
+  if err != nil {
+    return nil, err
+  }
+  schluessel := make([]uint64, len(items))
+  var h maphash.Hash
+  for i, x := range items {
+    if err := ectx.check(); err != nil {
+      return nil, err
+    }
+    h.Reset()
+    rest := korbKnoten
+    if korbSchluessel(&h, x, &rest) {
+      clear(schluessel) // alle in einen Korb
+      break
+    }
+    schluessel[i] = h.Sum64()
+  }
+  var behalten []*Cell
+  var davor []int              // je behaltenem Element das vorige im Korb, -1 = keins
+  korb := make(map[uint64]int) // Schlüssel → neuestes behaltenes Element
+naechstes:
+  for i, x := range items {
+    neuestes, belegt := korb[schluessel[i]]
+    if !belegt {
+      neuestes = -1
+    }
+    for j := neuestes; j >= 0; j = davor[j] {
+      if err := ectx.check(); err != nil {
+        return nil, err
+      }
+      gleich, err := cellEqual(x, behalten[j])
+      if err != nil {
+        return nil, fmt.Errorf("remove-duplicates: %w", err)
+      }
+      if gleich {
+        continue naechstes
+      }
+    }
+    korb[schluessel[i]] = len(behalten)
+    behalten = append(behalten, x)
+    davor = append(davor, neuestes)
+  }
+  return SliceToCell(behalten), nil
+}
+
+// korbSchluessel schreibt die ersten rest Knoten von c nach h, in der
+// Reihenfolge, in der cellEqual sie besucht: verschiedene Schlüssel heißen,
+// dass cellEqual vorher einen Unterschied findet. Das gilt nicht, wenn
+// cellEqual auf dem Weg dorthin einen Ring meldet — dann true.
+func korbSchluessel(h *maphash.Hash, c *Cell, rest *int) bool {
+  ring := neuerRing(c)
+  for c != nil && *rest > 0 {
+    *rest--
+    h.WriteByte(byte(c.Type))
+    switch c.Type {
+    case NIL:
+      return false
+    case NUMBER:
+      switch {
+      case c.NumKind == NumInt:
+        maphash.WriteComparable(h, c.Int)
+      case c.Num != c.Num: // NaN gleicht nur sich selbst (Zeiger)
+        maphash.WriteComparable(h, c)
+      default: // 0.0 und -0.0 gleich
+        maphash.WriteComparable(h, c.Num)
+      }
+      return false
+    case CHARACTER:
+      maphash.WriteComparable(h, c.Int)
+      return false
+    case ATOM, STRING:
+      maphash.WriteComparable(h, len(c.Val))
+      if len(c.Val) <= 2*korbBytes {
+        h.WriteString(c.Val)
+      } else {
+        h.WriteString(c.Val[:korbBytes])
+        h.WriteString(c.Val[len(c.Val)-korbBytes:])
+      }
+      return false
+    case LIST, LAMBDA, MACRO:
+      if korbSchluessel(h, c.Car, rest) {
+        return true
+      }
+      c = c.Cdr
+      if c != nil && c.Type == LIST && ring.zirkulaer(c) {
+        return true
+      }
+    default: // Vektor, Hash-Tabelle, Go-Funktion …: Identität
+      maphash.WriteComparable(h, c)
+      return false
+    }
+  }
+  return false
 }

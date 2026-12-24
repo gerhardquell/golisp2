@@ -128,6 +128,7 @@
     ("position-if" . "(position-if predicate sequence &key key)")
     ("count" . "(count item sequence &key test key)")
     ("count-if" . "(count-if predicate sequence &key key)")
+    ("remove-duplicates" . "(remove-duplicates list)")
     ("eql" . "(eql a b)")
     ("string-join" . "(string-join list sep)")
     ("json-parse" . "(json-parse text)")

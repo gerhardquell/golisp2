@@ -137,7 +137,9 @@ m                                  ; → (9 2 3)
   mit sich selbst). Der Drucker bricht mit Markierung ab —
   `(1 2 3 1 2 3 …zirkulär)`, Car-Tiefe über 10000 als `…` —, `length`,
   `equal?`, `copy-tree`, `append`/`apply` (`properList`), `equal`-Hash-Schlüssel
-  melden laut `…: zirkuläre Liste`. Keine `#1=`-Notation.
+  melden laut `…: zirkuläre Liste`, seit 0.46.1 auch `filter` (und was darauf
+  baut: `remove-if`, `union` …), `flatten`, `zip` (beide Listen Ringe),
+  `alist-set` (Schlüssel fehlt) und `remove-duplicates`. Keine `#1=`-Notation.
 - **Zyklen über Vektoren und Hash-Tabellen** (0.38.2): ein Vektor auf dem
   eigenen Druckpfad erscheint als `#<…zirkulär>` — `(aset v 0 v)` druckt
   `#(#<…zirkulär> 0)`, auch gemischt `(1 #((1 #<…zirkulär>)))`. Geteilte,

@@ -68,13 +68,10 @@
               (equal? (substring (symbol-name x) 0 1) ":"))          'keyword)
         (t                                                            'symbol)))
 
-;; %proper-length: Länge einer echten Liste, -1 bei improper list — schützt
-;; vor dem length-Crash (cdr: Liste erwartet) auf z. B. (cons 'punkt 2).
+;; %proper-length: Länge einer echten Liste, sonst -1 (Punkt- oder
+;; Ringliste, keine Liste) — wo length ein Fehler wäre.
 (defun %proper-length (x)
-  (cond ((null x)        0)
-        ((not (pair? x)) -1)
-        (t (let ((n (%proper-length (cdr x))))
-             (if (= n -1) -1 (+ n 1))))))
+  (trap (%list-length x) (lambda (e) -1)))
 
 ;; %struct-instance?: x ist Struct name — registriert UND Länge passt.
 (defun %struct-instance? (x name)

@@ -2565,7 +2565,7 @@ Betrifft `cmd/golisp2d` + `cmd/golisp2-client`. Env-only-Nutzung bleibt erhalten
 - `cmd/golisp2d/main.go` war bereits auf `swank.RunServer` umgestellt (Refactor 20260618), CLAUDE.md aber nie — die "Custom-RPC"-Beschreibung war reine Doku-Drift, kein Code-Realität. Semantischer Konflikt aus TODO ("golisp2d soll SWANK-Server sein") war längst gelöst.
 - `golisp2-client` sprach noch Custom-RPC obwohl der Server SWANK spricht — Client/Server-Protokoll-Mismatch seit 20260618 unentdeckt, weil der Client nie gegen den neuen Server getestet wurde.
 - "Shared Environment" in der alten Doku war faktisch falsch seit SWANK-Umstellung: `handleConn` erzeugt pro TCP-Verbindung ein eigenes `env`. Alte Custom-RPC-Annahme (ein globaler Server-Env) galt nicht mehr.
-- Remote `origin` → `/u/lisp-projekte/golisp-kimi` war ein **Non-Bare-Repo mit ausgechecktem main** plus uncommitteten getrackten Änderungen. Push wurde von Git korrekt abgelehnt; `reset --hard` hätte dort Arbeit zerstört. → `origin` entfernt, `golisp-kimi` als frozen erklärt (Memory `golisp-kimi-frozen`).
+- Remote `origin` → das alte Repo war ein **Non-Bare-Repo mit ausgechecktem main** plus uncommitteten getrackten Änderungen. Push wurde von Git korrekt abgelehnt; `reset --hard` hätte dort Arbeit zerstört. → `origin` entfernt, `golisp-kimi` als frozen erklärt (Memory `golisp-kimi-frozen`).
 - `define`-curried-Syntax `(define (name args) body)` wird nicht unterstützt — nur `defun`. Präexistent, kein Rename-Bug.
 
 ---

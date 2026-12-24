@@ -68,3 +68,15 @@ docs/TODO-20260928-1.md
 docs/superpowers/
 MITSCHRIFT.md.d/
 RESUME.md
+
+# Bereinigung 20261224: lokal behalten, nicht im öffentlichen Repo
+/docs/artikel/pn-paip.epub
+/docs/artikel/gps1.txt
+/TODO.md
+/examples/RETROSPECTIVE.md
+/docs/artikel/Artikel-v2.md
+/docs/artikel/golisp-artikel-v1-neu.md
+/docs/artikel/lispbuch1.epub
+/docs/20261114-abschaetzung-sbcl-golisp2.md
+/docs/cl-konformitaet/lisp-symbole.epub
+/examples/parvmira-web/

@@ -11,7 +11,7 @@ C-formatierte Ausgabe (printf-Familie), CLI/Environment-Zugriff, CLOS-light
 ## Was wurde gebaut?
 
 Fünf Commits, fünf Features, alle aus TODO.md (20260813), ausgelöst durch
-einen Live-Befund aus dem externes-Projekt-Projekt über SWANK:
+einen Live-Befund aus einem externen Projekt über SWANK:
 
 - **Punkt 1 + 2.1 — working-directory (Commit `5bf8d00`):**
   `file-write`/`file-append` ignorierten `set-working-directories` komplett —
@@ -116,7 +116,7 @@ einen Live-Befund aus dem externes-Projekt-Projekt über SWANK:
 
 | # | Aufgabe | Priorität |
 |---|---------|-----------|
-| 1 | externes-Projekt-Projekt: `/tmp`-Workaround entfernen, auf `set-working-directory` umstellen (der ursprüngliche Auslöser der TODO) | Hoch |
+| 1 | Externes Projekt: `/tmp`-Workaround entfernen, auf `set-working-directory` umstellen (der ursprüngliche Auslöser der TODO) | Hoch |
 | 2 | Doku-Notiz: `%.2f`-Rundung ist half-to-even (Go), nicht half-up (C) — in cheatsheet/referenz explizit machen | Niedrig |
 | 3 | Memory-Eintrag `golisp2-laufzeit-fallen` um "kein cadr, keine Makro-Destrukturierung verschachtelter Lambda-Listen" ergänzen (dort nur teilweise erfasst) | Niedrig |
 | 4 | CL-Konformitätsliste (`docs/cl-konformitaet/symbole.csv`): printf/gets/environ/defgeneric/defmethod nachpflegen | Niedrig |

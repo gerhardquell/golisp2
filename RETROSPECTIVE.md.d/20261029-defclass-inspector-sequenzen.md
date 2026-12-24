@@ -85,7 +85,7 @@ Go-Tests: 634 grün, Lisp-Suite 168 → 174 PASS.
 - Lispbuch: `src/ch2/` (lispbuch2-Kopie) hat alle alten Aussagen; Repo
   bleibt bewusst lokal (5 Commits). Kap. 15 Header-Zeile „Inhalt“ ohne
   `handler-case` (Header-Regel).
-- Zutat-Kopien `golisp2.md` in externes-Projekt, externes-Projekt, externes-Projekt: „10.2 Kein CLOS“.
+- Zutat-Kopien `golisp2.md` in drei anderen Projekten: „10.2 Kein CLOS“.
 - cltl2: `docs/` nie committet, Korrekturen nur auf Platte.
 - Vektoren Stufe 3 (mehrdimensional, Fill-Pointer) erst bei Bedarf;
   Laufzeit der Sequenzfunktionen (kopieren je einmal) nicht gemessen.

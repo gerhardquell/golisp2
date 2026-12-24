@@ -3,11 +3,11 @@
 ## 2026-12-04 — Fehlermeldungen, CL-Gleichheit, Zeichen-Typ (0.39.2 → 0.44.1)
 
 **Ergebnis:** acht Versionen an einem Tag, alle gemergt, gepusht und installiert. Gearbeitet wurde als Teamleiter, Opus-Agenten in Worktrees haben codiert; jeder Diff wurde gelesen, jeder Merge auf `main` neu getestet.
-- **0.39.2:** Code-Mode-Funde aus externes-Projekt.
+- **0.39.2:** Code-Mode-Funde aus einem externen Projekt.
   - `(let (x) …)` bindet nil statt Panic, ungültige Bindungen melden laut.
   - `dolist` nennt Namen und Wert, `%liste-pruefen`.
   - Überzählige `)` mit Zeile statt „leeres Token“.
-- **0.40.0 (Breaking):** `eql`-Hash-Tabellen unterscheiden Strings nach Identität wie CL. Externe Projekte bekamen `:test 'equal` (externes-Projekt, externes-Projekt, externes-Projekt, externes-Projekt-Plan).
+- **0.40.0 (Breaking):** `eql`-Hash-Tabellen unterscheiden Strings nach Identität wie CL. Externe Projekte bekamen `:test 'equal` (vier Projekte).
 - **0.40.1:** Fehlerzeilen zählen über die ganze Eingabe: stdin (`ReadAllAb`), `read`, `LoadString` trimmen nicht mehr.
 - **0.41.0 (Breaking):** catch/throw-Tags per `eql`, `sameTag` entfernt.
 - **0.42.0:**
@@ -25,8 +25,8 @@
 - **0.44.1:** `set!` setzt Paare wie `setq`, beide über `setzePaare`; `set!` bleibt bei ungebundenen Symbolen strikt.
 - **Außerdem:**
   - `examples/konstanten` (41 Konstanten, 18 per Maxima beliebig genau)
-  - Lispbuch, lispbuch2, md2html/examples, cltl2/docs und externes-Projekt nachgezogen (sieben dort veraltete Karten korrigiert)
-  - externes-Projekt neu importiert (389 Einträge)
+  - Lispbuch, lispbuch2, md2html/examples, cltl2/docs und die Lernkarten nachgezogen (sieben veraltete Karten korrigiert)
+  - Hilfe-Datenbank neu importiert (389 Einträge)
 
 **Was gut lief**
 - **Eine Quelle statt zwei, jedes Mal.** `sameTag` → `eql`, `evalSet` → `setzePaare`, zwei Klammerzähler → `KlammerTiefe`, `stringDesignator` für alle Designator-Funktionen. Bei jedem Brief stand „keine zweite Kopie“; die Agenten haben das eingehalten und Duplikate selbst gemeldet.
@@ -38,7 +38,7 @@
 - **Breaking Changes brechen fremden Code still, nicht laut.**
   - Kap. 23 im Lispbuch (`(member "@" (string->list email))`) und 22-QA lieferten seit 0.43.0 falsche Ergebnisse ohne Fehlermeldung, ebenso `kiAbgleich.lisp form-spannen`.
   - Lehre: Bei jeder Änderung an Gleichheit oder Darstellung alle `equal?`/`member`/`find`-Vergleiche gegen die geänderten Werte in den Nachbarprojekten suchen, nicht nur die Funktionsnamen.
-- **Doku-Kopien veralten unbemerkt.** Dieselbe falsche Zeile zu `#\(` stand in den Zutaten und in zwei CLAUDE.md, das Tutorial hatte eine Kopie in externes-Projekt, das Lispbuch zwei Kopien außerhalb seines Repos. `git merge-file` hat die Kopien sauber nachgezogen; `rtk` verfälscht dagegen `git diff` für `patch`, also `rtk proxy` nehmen.
+- **Doku-Kopien veralten unbemerkt.** Dieselbe falsche Zeile zu `#\(` stand in den Zutaten und in zwei CLAUDE.md, das Tutorial hatte eine Kopie in der Hilfe-Datenbank, das Lispbuch zwei Kopien außerhalb seines Repos. `git merge-file` hat die Kopien sauber nachgezogen; `rtk` verfälscht dagegen `git diff` für `patch`, also `rtk proxy` nehmen.
 - **Push ohne ausdrückliches Wort wird geblockt.** Die Freigabe galt für 0.43.0, nicht für 0.43.1. Pro Version fragen.
 - **Agent-Versionsangaben gegenlesen.** Ein Agent hat `#\(` auf „seit 0.44“ datiert, richtig war 0.43.
 - **Nutzungslimit mitten im Agentenlauf.** Die Arbeit lag uncommittet im Worktree und ließ sich per SendMessage fortsetzen; nichts ging verloren.
@@ -56,7 +56,7 @@
 - **0.39.0:** Go-Primitiven lehnen eine falsche Argumentanzahl laut ab.
   - Registrierung nur noch über `defPrim(env, name, min, max, f)` bzw. `defCtxPrim`. Ein Test über alle Bindungen von `BaseEnv` braucht keine Liste von Hand.
   - 152 innere Längenprüfungen sind entfernt, `not` ist korrigiert, Fib wird 1,7–2 % langsamer.
-  - Die fremden Suiten (externes-Projekt, externes-Projekt, externes-Projekt) zeigen keine neuen Fehler.
+  - Die Suiten dreier externer Projekte zeigen keine neuen Fehler.
 - **0.39.1:** `mapcar` nimmt mehrere Listen wie CL, „zu wenige Werte“, Cheatsheet-Beispiel zu `error` korrigiert.
 - **Advocatus:** Das Modell liefert jetzt Suchphrasen für kh, es gibt einen Projektfilter und `max_tokens` 12000.
 
@@ -144,7 +144,7 @@
 - **0.38.0:** `butlast n`, `assert` mit Meldung, `every` mehrstellig, `macroexpand` voll, `block nil` in `loop`/`dotimes`/`dolist`, `member`/`remove` mit `:key`/`:test`.
 
 Daneben:
-- externes-Projekt an 0.37 angepasst.
+- Externes Projekt an 0.37 angepasst.
 - Lispbuch (beide Bücher):
   - auf 0.37 gebracht;
   - rund 40 Dateien mit Altfehlern korrigiert;
@@ -155,7 +155,7 @@ Go-Tests 795 → 806, Lisp-Suite 180 grün.
 **Was gut lief**
 - **Phasen bei Breaking Changes.** Zuerst Charakterisierungstests, die das IST festhalten (Phase 1). Dann die Spec mit Gerhards Entscheidungen per Fragen mit Optionen. Erst danach der Umbau. Die `TestHeute…`-Tests zeigten beim Umdrehen genau, was sich ändert.
 - **Externe Suiten vor dem Install.**
-  - externes-Projekt brach unter 0.37.0, weil es defstruct-Setter funktional nutzte. Das fiel auf, bevor das neue Binary installiert war.
+  - Ein externes Projekt brach unter 0.37.0, weil es defstruct-Setter funktional nutzte. Das fiel auf, bevor das neue Binary installiert war.
   - Die Anpassung lief als eigener Agent parallel zum Sandbox-Fix.
 - **Messen statt vermuten.**
   - Die Messung vorher/nachher bei `length` zeigte 40× schneller, beim Drucker 1200× schneller. Der Drucker hatte quadratisches `s +=`.
@@ -184,10 +184,10 @@ Go-Tests 795 → 806, Lisp-Suite 180 grün.
 - Das neue md2xhtml2 ist noch nicht nach `/usr/local/bin` installiert.
 - Kap. 3 des Lispbuchs definiert `compose`/`square` neu (REDEF).
 
-## 2026-10-03 — Lückenliste aus externes-Projekt: coerce, Zeit, Shell, Strings, Verzeichnisse, JSON
+## 2026-10-03 — Lückenliste aus einem externen Projekt: coerce, Zeit, Shell, Strings, Verzeichnisse, JSON
 
 **Ergebnis:** Grundlage war `TODO-20261003-luecken.md`, entstanden bei
-der Arbeit am Projekt externes-Projekt. Zuerst die 21 liegengebliebenen
+der Arbeit an einem externen Projekt. Zuerst die 21 liegengebliebenen
 Commits gepusht (defmain, gogui-API), dann fünf Commits, alle gepusht
 (bis 0952814):
 - `coerce`/`list->string`: kein stilles `""` mehr, eigene Fehlertexte,
@@ -210,7 +210,7 @@ Go-Tests 438 → 472, Lisp-Suite 141 grün.
   2208988800, also exakt CL). Das doppelte Echo bei `-e` erwies sich als
   gewollt.
 - **Erst Wirkung prüfen, dann entscheiden.** Vor der JSON-Entscheidung
-  alle Nutzer der Bridge durchsucht (golisp2, externes-Projekt, externes-Projekt). Es
+  alle Nutzer der Bridge durchsucht (golisp2 und zwei externe Projekte). Es
   gab genau eine betroffene Funktion. Damit konnte Gerhard den harten
   Schnitt wählen (Heuristik raus) statt eines Kompatibilitäts-Duplikats.
 - **Fragen mit Preview** bei jeder Ausweitung des Designs (Signaturen,
@@ -221,7 +221,7 @@ Go-Tests 438 → 472, Lisp-Suite 141 grün.
   `list->string`, das Nicht-Listen still übersprang. Ursache in der
   Primitive suchen, nicht im Symptom-Wrapper.
 - **Doku-Fehler mit Folgen.** `ki-referenz.md` beschrieb `exec` als
-  `(exec shell-cmd)`. Deshalb kannte die externes-Projekt-Session es nicht
+  `(exec shell-cmd)`. Deshalb kannte die andere Session es nicht
   und lagerte Arbeit nach Python/Go aus. Die Referenz ist Vorspann jedes
   `sigo`-Calls und damit Code, kein Begleittext.
 - **JSON-Heuristik war schon kaputt, ohne dass es auffiel.**
@@ -249,7 +249,7 @@ Go-Tests 438 → 472, Lisp-Suite 141 grün.
   umsetzen (Gerhard: auf das Budget achten).
 - sigoREST-`TODO.md` hat zwei neue, uncommittete Punkte
   (`response_format`, `cost_usd: null`).
-- `externes-Projekt/exp/archiv/parvmira-web/server.lisp` braucht dieselbe Umstellung
+- Eine Archivkopie eines Web-Servers braucht dieselbe Umstellung
   `punkt->alist` → `punkt->hash`, falls es wieder gestartet wird.
 - Lückenliste: Regex, Vektoren, Doku `~/.claude/zutaten/sprachen/golisp2.md`
   (Hash-Maps, `sigo*`), `the` mit „kein Typsystem“ in ki-referenz prüfen,

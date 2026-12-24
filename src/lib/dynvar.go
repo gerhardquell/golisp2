@@ -53,9 +53,10 @@ func declareSpecial(sym *Cell) bool {
 // eines let gilt einfach wieder die alte Kette. Veränderlich ist nur die
 // Box (setq) — darum der Mutex, Worker können sie später teilen.
 type dynBinding struct {
-  sym  *Cell
-  box  *dynBox
-  next *dynBinding
+  sym   *Cell
+  box   *dynBox
+  block *Cell // Block-Marke: Name eines aktiven block; sym und box sind dann nil
+  next  *dynBinding
 }
 
 type dynBox struct {
@@ -108,7 +109,46 @@ func (d *dynBinding) without(old *dynBinding) *dynBinding {
   if d == old {
     return old.next
   }
-  return &dynBinding{sym: d.sym, box: d.box, next: d.next.without(old)}
+  return &dynBinding{sym: d.sym, box: d.box, block: d.block, next: d.next.without(old)}
+}
+
+// Block-Marken: jeder aktive block hängt seinen Namen in die Kette (find sucht
+// nie nach sym == nil, sieht sie also nicht). return-from erkennt daran, ob
+// sein Sprung ankommen kann.
+
+// mitBlock hängt die Marke für name an; ist der Name schon aktiv, bleibt die
+// Kette gleich — Rekursion durch einen block lässt sie nicht wachsen.
+func (d *dynBinding) mitBlock(name *Cell) *dynBinding {
+  if d.hatBlock(blockName(name)) {
+    return d
+  }
+  return &dynBinding{block: name, next: d}
+}
+
+func (d *dynBinding) hatBlock(name string) bool {
+  for ; d != nil; d = d.next {
+    if d.block != nil && blockName(d.block) == name {
+      return true
+    }
+  }
+  return false
+}
+
+// nurBlocks filtert die Kette: true behält nur die Block-Marken (sandbox-eval:
+// Sprung heraus ja, Host-Bindungen nein), false nur die Variablen (Goroutinen
+// und load: dort kommt kein Sprung beim äußeren block an).
+func (d *dynBinding) nurBlocks(marken bool) *dynBinding {
+  if d == nil {
+    return nil
+  }
+  rest := d.next.nurBlocks(marken)
+  switch {
+  case (d.block != nil) != marken:
+    return rest
+  case rest == d.next:
+    return d
+  }
+  return &dynBinding{sym: d.sym, box: d.box, block: d.block, next: rest}
 }
 
 // lookupSym ist der einzige Lese-Weg für Variablen (Spec §4): lexikalische

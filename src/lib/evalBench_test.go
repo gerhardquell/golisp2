@@ -131,3 +131,18 @@ func BenchmarkMapcar1(b *testing.B) {
     (define bm-l (iota-l 1000 '()))`,
     `(mapcar (lambda (x) (+ x 1)) bm-l)`)
 }
+
+// BenchmarkBlock: block/return-from je Runde (dotimes liegt selbst in
+// block nil), dazu ein globaler Lesezugriff bei aktivem Block.
+func BenchmarkBlock(b *testing.B) {
+  benchEval(b, `
+    (define grenze 500)
+    (defun bl (n) (dotimes (i n) (block b (if (> i grenze) (return-from b i) i))))`,
+    `(bl 1000)`)
+}
+
+// BenchmarkFibImBlock: fib unter einem aktiven Block — misst, was die
+// Block-Marke in ectx.dyn den Code darunter kostet.
+func BenchmarkFibImBlock(b *testing.B) {
+  benchEval(b, fibDefSrc, `(block nil (fib 20))`)
+}

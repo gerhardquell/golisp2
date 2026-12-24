@@ -210,7 +210,7 @@ func fnGaCalc(args []*Cell, ectx evalCtx) (*Cell, error) {
   ga := h.ga
   // Gesetzt vor dem Start der Worker, gelöscht nach ihrem Ende (GaCalc
   // wartet); paralleles ga-calc auf denselben GA war schon vorher ein Race.
-  h.dyn = ectx.dyn
+  h.dyn = ectx.dyn.nurBlocks(false)
   defer func() { h.dyn = nil }() // auch bei Panic im Worker
   if err := GaCalc(ga); err != nil {
     return nil, fmt.Errorf("ga-calc: %v", err)

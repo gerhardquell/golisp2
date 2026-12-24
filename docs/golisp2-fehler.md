@@ -661,3 +661,15 @@ nie), Shebang-Zeilen zählten, `a#\(` galt als Zeichen statt als Atom + `(`.
 **Fix:** eine Quelle `KlammerTiefe` in `reader.go`, sie läuft mit dem
 Reader selbst (`skipWS`, `readString`, `readZeichen`, `atomEnde`). Ein
 offener String gilt jetzt als unvollständig (Fortsetzung statt Lesefehler).
+
+## Q. return-from (20261224, 0.44.2)
+
+### Q1. `return-from` ohne `block`: nichtssagend und nicht fangbar  [FIXED 0.44.2]
+**Symptom:** `(defun g () (return-from g 1)) (g)` → `ERR: return-from: g`
+ohne Ort; `trap`/`ignore-errors`/`handler-case` fingen es nicht, weil das
+Sprungsignal als Kontrollfluss durchlief.
+**Fix:** aktive Blöcke stehen als Marken in `ectx.dyn` (`mitBlock`,
+`hatBlock` in `dynvar.go`). Ohne passende Marke gibt es einen normalen
+Fehler mit Ort und Aufrufkette. `defun` legt bewusst weiter keinen Block an
+(TCO).
+**Offen:** `(go tag)` ohne `tagbody` hat dasselbe Problem.

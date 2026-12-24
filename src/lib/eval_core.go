@@ -46,7 +46,7 @@ func SetMaxEvalDepth(v int) {
 type evalCtx struct {
   depth int
   run   *runState   // laufweite Felder hinter einem Zeiger; nil = keine
-  dyn   *dynBinding // dynamische Bindungen (dynvar.go); nil = keine
+  dyn   *dynBinding // dynamische Bindungen, Block-Marken (dynvar.go); nil = keine
 }
 
 // runState bündelt, was sich nur an Einstiegen ändert (parfunc, eval, load,

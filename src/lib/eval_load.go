@@ -57,6 +57,9 @@ func loadFile(filename string, env *Env, ectx evalCtx) (*Cell, error) {
   // statt jede ihren eigenen Header zu tragen.
   srcPath := &resolvedPath
 
+  // Der Fehler unten wird umhüllt: ein return-from erreicht keinen block um load.
+  ectx.dyn = ectx.dyn.nurBlocks(false)
+
   // Mehrere Ausdrücke in der Datei nacheinander auswerten
   r := NewReader(src)
   r.file = srcPath

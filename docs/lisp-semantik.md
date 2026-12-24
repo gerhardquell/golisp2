@@ -250,6 +250,14 @@ Zwei getrennte Mechanismen, leicht zu verwechseln:
   `handler-case` gibt den Ort nicht weiter. Kontrollfluss-
   Sentinels (`throw`, `return-from`, `parfunc`-Signale) reicht `trap`
   unverändert durch — es fängt nur echte Fehler.
+- **`return-from` ohne aktiven `block`** ist seit 0.44.2 ein solcher echter
+  Fehler, fangbar mit `trap`/`ignore-errors`/`handler-case`:
+  `return-from: kein umgebender block g – defun legt keinen an`. Anders als
+  in CL legt `defun` keinen Block seines Namens an (er würde die
+  Tail-Rekursion kosten) — bei Bedarf selbst schreiben:
+  `(defun g () (block g … (return-from g 1)))`. Gesucht wird dynamisch: auch
+  ein `block` des Aufrufers zählt. Nicht erreichbar ist ein `block` außerhalb
+  von `parfunc`-Zweig, `spawn`, `pool-map`, `ga-calc`-Fitness und `load`.
 
 Kurz: **Fehler → `trap`. Nicht-lokaler Sprung ohne Fehler → `catch`/`throw`.**
 Quelle: `src/lib/eval_control.go` (`evalCatch`, `evalThrow`, `evalTrap`).

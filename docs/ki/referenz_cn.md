@@ -290,7 +290,7 @@ case 分支立即返回或委托给 `eval*` 辅助函数（例如 `catch`、
 | 数字 | 只有 `int64` 和 `float64`；`(/ 7 2)` → `3.5`；溢出 = 报错；`(type-of 3.0)` → `float` | 大整数、分数（`7/2`）、`single-float`/`double-float` |
 | `(format nil "~d" 3.0)` | `"3.0"`（浮点数走 `~a` 的路径） | `"3.0"` |
 | `(puthash k h v)` | 表在第 2 个位置；优先用 `(setf (gethash k h) v)` | Emacs Lisp：`(puthash k v h)` |
-| `stringp` `consp` `equal` | 不存在 → 报错 „unbekanntes Symbol“（未知符号）；改用 `string?`、`(typep x 'cons)`、`equal?` | 存在 |
+| `stringp` `consp` `equal` `numberp` `listp` `symbolp` | 不存在 → 报错 „unbekanntes Symbol“（未知符号）；改用 `string?`、`(typep x 'cons)`、`equal?`、`number?`、`list?`、`symbol?` | 存在 |
 | `&optional`/`&key`/`&rest` 中的模式（`destructuring-bind`、`defmacro`） | 报错 —— 模式只能在必需位置 | 允许 |
 | `(member x l)`、`(remove x l)` | 默认用 `equal?` 而非 CL 的 `eql`（有意为之）：字符串和列表按结构比较；`find`/`position`/`count` 用 `eql` | `eql`（字符串需 `:test 'equal`） |
 | `(last l)` | 返回**元素**，不是 cons 单元 | 最后一个 cons 单元 |
@@ -298,6 +298,10 @@ case 分支立即返回或委托给 `eval*` 辅助函数（例如 `catch`、
 | 输入结束时的 `(gets)` | 报错 `gets: EOF`，不是 `nil` | `read-line` → `nil`/EOF 值 |
 | `(sleep ms)` 与 `:timeout sec` | `sleep` 单位为**毫秒**，`:timeout` 单位为**秒** —— `(sleep 0.05)` 无效果 | `sleep` 单位为秒 |
 | `(parfunc r :timeout N …)` | `N` 只能是数字字面量（不求值），≥ 0，可用小数；`:timeout 0` = **没有**超时（而 `chan-recv`/`chan-select` 中：立即返回） | – |
+| `(string-trim s)` | 只接受**1 个参数**；去除空白（含 CR）；`(string-trim 字符集 s)` → 报错 „zu viele Argumente“（参数过多）；`string-left-trim`/`string-right-trim` 不存在 | `(string-trim bag s)`，`-left-`/`-right-` 存在 |
+| `*error-output*` | 不存在；写入 stderr 用 `err-write` | `*error-output*` 流 |
+| `quotient` | 不存在；整数除法用 `(floor a b)` 或 `(truncate a b)`（第一个值为商） | 同样不存在（Scheme）；用 `floor`/`truncate` |
+| `(argv)` 在脚本中 | `("golisp2" "skript.lisp" "a" …)`：程序名（按调用方式）、脚本路径、参数；只有 `defmain` 不含这两项，只返回参数 | – |
 
 ---
 

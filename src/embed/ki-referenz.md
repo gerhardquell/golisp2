@@ -294,7 +294,7 @@ Typisch: `(exit (run-tests))` → Exit-Code = FAILs.
 | Zahlen | nur `int64` und `float64`; `(/ 7 2)` → `3.5`; Überlauf = Fehler; `(type-of 3.0)` → `float` | Bignum, Brüche (`7/2`), `single-float`/`double-float` |
 | `(format nil "~d" 3.0)` | `"3.0"` (Float geht den `~a`-Weg) | `"3.0"` |
 | `(puthash k h v)` | Tabelle an 2. Stelle; `(setf (gethash k h) v)` bevorzugen | Emacs Lisp: `(puthash k v h)` |
-| `stringp` `consp` `equal` | fehlen → Fehler „unbekanntes Symbol“; nutze `string?`, `(typep x 'cons)`, `equal?` | vorhanden |
+| `stringp` `consp` `equal` `numberp` `listp` `symbolp` | fehlen → Fehler „unbekanntes Symbol“; nutze `string?`, `(typep x 'cons)`, `equal?`, `number?`, `list?`, `symbol?` | vorhanden |
 | Muster in `&optional`/`&key`/`&rest` (`destructuring-bind`, `defmacro`) | Fehler — Muster nur an Pflichtstellen | erlaubt |
 | `(member x l)`, `(remove x l)` | Default `equal?` statt CL-`eql` (bewusst): vergleicht Strings und Listen strukturell; `find`/`position`/`count` nehmen `eql` | `eql` (Strings nur mit `:test 'equal`) |
 | `(last l)` | liefert das **Element**, nicht die Zelle | letzte Cons-Zelle |
@@ -302,6 +302,10 @@ Typisch: `(exit (run-tests))` → Exit-Code = FAILs.
 | `(gets)` am Eingabeende | Fehler `gets: EOF`, nicht `nil` | `read-line` → `nil`/EOF-Wert |
 | `(sleep ms)` vs. `:timeout sek` | `sleep` in **Millisekunden**, `:timeout` in **Sekunden** — `(sleep 0.05)` wirkt nicht | `sleep` in Sekunden |
 | `(parfunc r :timeout N …)` | `N` nur Zahl-Literal (nicht ausgewertet), Zahl ≥ 0, Bruchteile ok; `:timeout 0` = **kein** Timeout (bei `chan-recv`/`chan-select` dagegen: sofort zurück) | – |
+| `(string-trim s)` | genau **1 Argument**; entfernt Leerraum inkl. CR; `(string-trim zeichen s)` → Fehler „zu viele Argumente“; `string-left-trim`/`string-right-trim` fehlen | `(string-trim bag s)`, `-left-`/`-right-` vorhanden |
+| `*error-output*` | fehlt; nach stderr schreibt `err-write` | `*error-output*`-Stream |
+| `quotient` | fehlt; Ganzzahldivision über `(floor a b)` oder `(truncate a b)` (erster Wert = Quotient) | fehlt auch (Scheme); `floor`/`truncate` |
+| `(argv)` im Skript | `("golisp2" "skript.lisp" "a" …)`: Programmname (wie aufgerufen), Skriptpfad, Argumente; nur `defmain` bekommt ohne beides nur die Argumente | – |
 
 ---
 

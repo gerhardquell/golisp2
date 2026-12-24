@@ -500,21 +500,34 @@ GoLisp's `load` function searches for libraries through a defined path list, sim
 
 When you call `(load "filename.lisp")`, GoLisp searches in this order:
 
-1. **As-is** — Current directory or absolute/relative path
-2. **`/lib/golib`** — System-wide libraries
-3. **`/usr/local/lib/golib`** — Local system libraries
-4. **`./golib`** — Project-local libraries
-5. **`GOLISP_PATH`** — Colon-separated custom paths from environment variable
+1. **Absolute path** — used directly, no further search
+2. **Project** — `set-working-directory` (if set), then the current directory
+3. **`GOLISP_PATH`** — your own directories, colon-separated, left to right
+4. **`/usr/local/lib/golisp2`** — locally installed libraries
+5. **`/usr/lib/golisp2`** — libraries from a package
+
+`load-system`, `defined-in` and `get-file-path` search the same way. All other
+file functions (`file-read`, `file-exists?`, `directory-files` …) and the main
+program `golisp2 file.lisp` only use steps 1 and 2. A library reads its own data
+with `(file-read (get-file-path "name/data.txt"))`.
+
+`GOLISP_PATH` is read once per process; changes take effect after a restart.
+
+### Installing the Bundled Libraries
+
+```bash
+./installLib.sh                  # test-framework.lisp and konstanten.lisp to /usr/local/lib/golisp2
+./installLib.sh ~/mylisp         # or to your own directory (then set GOLISP_PATH)
+```
 
 ### Examples
 
 ```lisp
-; Load from current directory (backward compatible)
-(load "myscript.lisp")
+; Load from the project, otherwise from a library location
+(load "test-framework.lisp")
 
-; Load from ./golib/ subdirectory
-; (searches ./golib/utils.lisp)
-(load "utils.lisp")
+; Part of a library with its own directory: always include the directory
+(load "name/part.lisp")
 
 ; Absolute paths work as always
 (load "/home/user/projects/common/stdlib.lisp")
@@ -523,22 +536,21 @@ When you call `(load "filename.lisp")`, GoLisp searches in this order:
 ### Setting Custom Paths
 
 ```bash
-# Add custom library directories
-export GOLISP_PATH=/opt/golisp2:/home/user/mylisp
+# Your own library directories, searched before the installed ones
+export GOLISP_PATH=/opt/mylisp:/home/user/mylisp
 
-./build/golisp2 -e '(load "mylib.lisp")'  ; Searches GOLISP_PATH too
+./build/golisp2 -e '(load "mylib.lisp")'  # Searches GOLISP_PATH too
 ```
 
 ### Project Structure Example
 
 ```
-my-project/
-├── golib/              # Project-local libraries
-│   ├── utils.lisp
-│   └── helpers.lisp
-├── main.lisp           # Entry point: (load "utils.lisp")
+my-project/                 # start here
+├── main.lisp               # Entry point: (load "src/utils.lisp")
+├── src/
+│   └── utils.lisp
 └── tests/
-    └── test-main.lisp  # Can also (load "utils.lisp")
+    └── test-main.lisp      # (load "test-framework.lisp") from the library location
 ```
 
 ---

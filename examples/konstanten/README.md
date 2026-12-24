@@ -10,6 +10,8 @@ Stellen über Maxima.
 ```lisp
 (load "examples/konstanten/konstanten.lisp")   ; aus dem Repo-Wurzelverzeichnis
 
+(load "konstanten.lisp")                       ; von überall, nach ./installLib.sh
+
 *catalan*                     ; → 0.915965594177219
 (konstante '*catalan*)        ; → "0.915965594177219015054603514932" (30 Stellen)
 (konstante '*pi* 50)          ; → 50 gültige Stellen als String

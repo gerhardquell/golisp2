@@ -491,21 +491,33 @@ GoLisp 的 `load` 函数通过定义的搜索路径列表查找库，类似于 P
 
 当您调用 `(load "filename.lisp")` 时，GoLisp 按以下顺序搜索：
 
-1. **按原样** — 当前目录或绝对/相对路径
-2. **`/lib/golib`** — 系统范围的库
-3. **`/usr/local/lib/golib`** — 本地系统库
-4. **`./golib`** — 项目本地库
-5. **`GOLISP_PATH`** — 环境变量中冒号分隔的自定义路径
+1. **绝对路径** — 直接使用，不再继续搜索
+2. **项目** — `set-working-directory`（如已设置），然后是当前目录
+3. **`GOLISP_PATH`** — 自己的目录，冒号分隔，从左到右
+4. **`/usr/local/lib/golisp2`** — 本地安装的库
+5. **`/usr/lib/golisp2`** — 软件包提供的库
+
+`load-system`、`defined-in` 和 `get-file-path` 的搜索方式相同。其他文件函数
+（`file-read`、`file-exists?`、`directory-files` 等）以及主程序 `golisp2 文件.lisp`
+只使用第 1 和第 2 步。库读取自己的数据：`(file-read (get-file-path "name/data.txt"))`。
+
+`GOLISP_PATH` 每个进程只读取一次；修改后需重启才生效。
+
+### 安装自带的库
+
+```bash
+./installLib.sh                  # 将 test-framework.lisp 和 konstanten.lisp 复制到 /usr/local/lib/golisp2
+./installLib.sh ~/mylisp         # 或复制到自己的目录（然后设置 GOLISP_PATH）
+```
 
 ### 示例
 
 ```lisp
-; 从当前目录加载（向后兼容）
-(load "myscript.lisp")
+; 先从项目加载，否则从库目录加载
+(load "test-framework.lisp")
 
-; 从 ./golib/ 子目录加载
-; （搜索 ./golib/utils.lisp）
-(load "utils.lisp")
+; 拥有独立目录的库的一部分：始终带上目录名
+(load "name/part.lisp")
 
 ; 绝对路径照常工作
 (load "/home/user/projects/common/stdlib.lisp")
@@ -514,22 +526,21 @@ GoLisp 的 `load` 函数通过定义的搜索路径列表查找库，类似于 P
 ### 设置自定义路径
 
 ```bash
-# 添加自定义库目录
-export GOLISP_PATH=/opt/golisp2:/home/user/mylisp
+# 自己的库目录，优先于已安装的库
+export GOLISP_PATH=/opt/mylisp:/home/user/mylisp
 
-./build/golisp2 -e '(load "mylib.lisp")'  ; 也搜索 GOLISP_PATH
+./build/golisp2 -e '(load "mylib.lisp")'  # 也搜索 GOLISP_PATH
 ```
 
 ### 项目结构示例
 
 ```
-my-project/
-├── golib/              # 项目本地库
-│   ├── utils.lisp
-│   └── helpers.lisp
-├── main.lisp           # 入口点: (load "utils.lisp")
+my-project/                 # 从这里启动
+├── main.lisp               # 入口点: (load "src/utils.lisp")
+├── src/
+│   └── utils.lisp
 └── tests/
-    └── test-main.lisp  ; 也可以 (load "utils.lisp")
+    └── test-main.lisp      # 从库目录 (load "test-framework.lisp")
 ```
 
 ---

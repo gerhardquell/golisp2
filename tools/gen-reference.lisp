@@ -207,7 +207,7 @@
     (ga? . "Pruefung ob GA-Handle")
     (gcd . "groesster gemeinsamer Teiler")
     (gensym . "eindeutiges Symbol fuer Makros")
-    (get-file-path . "Pfad aufloesen (load-Suchpfad-Logik)")
+    (get-file-path . "Pfad aufloesen wie load (Projekt, dann Library-Orte)")
     (get-universal-time . "Sekunden seit 1.1.1900 00:00 UTC")
     (get-working-directory . "aktuelles Arbeitsverzeichnis")
     (getenv . "Wert einer Umgebungsvariablen oder nil")

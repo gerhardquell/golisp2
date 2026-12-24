@@ -62,13 +62,13 @@ func RemoveDefinition(name string) {
 
 // defined-in: (defined-in "pfad") → sortierte Liste der Symbole, deren
 // DefLoc.File dem normalisierten Pfad entspricht. Normalisierung identisch
-// zu load (resolvePath + filepath.Abs), damit relative Angaben matchen.
+// zu load (resolveLibPath + filepath.Abs), damit relative Angaben matchen.
 // Leere Liste, wenn die Datei nichts definiert hat.
 func fnDefinedIn(args []*Cell) (*Cell, error) {
   if args[0].Type != STRING {
     return nil, fmt.Errorf("defined-in: String erwartet")
   }
-  resolved, err := resolvePath(args[0].Val)
+  resolved, err := resolveLibPath(args[0].Val)
   if err != nil {
     return nil, fmt.Errorf("defined-in: %v", err)
   }

@@ -206,21 +206,27 @@ Die Funktion `load` durchsucht eine definierte Liste von Pfaden, ähnlich wie Py
 
 **Suchreihenfolge:**
 
-1. **Wie angegeben** — Aktuelles Verzeichnis oder absoluter/relativer Pfad
-2. **`/lib/golib`** — Systemweite Bibliotheken
-3. **`/usr/local/lib/golib`** — Lokale Systembibliotheken
-4. **`./golib`** — Projektlokale Bibliotheken
-5. **`GOLISP_PATH`** — Benutzerdefinierte Pfade (doppelpunkt-getrennt)
+1. **Absoluter Pfad** — wird direkt benutzt, danach keine weitere Suche
+2. **Projekt** — `set-working-directory` (falls gesetzt), dann aktuelles Verzeichnis
+3. **`GOLISP_PATH`** — eigene Verzeichnisse, doppelpunkt-getrennt, von links nach rechts
+4. **`/usr/local/lib/golisp2`** — selbst installierte Bibliotheken (`./installLib.sh`)
+5. **`/usr/lib/golisp2`** — Bibliotheken aus einem Paket
+
+Ebenso suchen `load-system`, `defined-in` und `get-file-path`. Alle anderen
+Dateifunktionen und das Hauptprogramm `golisp2 datei.lisp` kennen nur die
+Stufen 1 und 2.
 
 **Beispiele:**
 
 ```lisp
-; Aus aktuellem Verzeichnis laden (rückwärtskompatibel)
-(load "meinskript.lisp")
+; Aus dem Projekt laden, sonst aus einem Library-Ort
+(load "test-framework.lisp")
 
-; Aus ./golib/ Unterverzeichnis laden
-; (sucht ./golib/utils.lisp)
-(load "utils.lisp")
+; Teil einer Bibliothek mit eigenem Verzeichnis: immer mit Verzeichnis laden
+(load "name/teil.lisp")
+
+; Bibliothek liest ihre eigenen Daten
+(file-read (get-file-path "name/daten.txt"))
 
 ; Absolute Pfade funktionieren wie immer
 (load "/home/user/lib/stdlib.lisp")
@@ -229,10 +235,10 @@ Die Funktion `load` durchsucht eine definierte Liste von Pfaden, ähnlich wie Py
 **Umgebungsvariable:**
 
 ```bash
-# Benutzerdefinierte Bibliotheksverzeichnisse hinzufügen
-export GOLISP_PATH=/opt/golisp2:/home/user/mylisp
+# Eigene Bibliotheksverzeichnisse, Vorrang vor den installierten
+export GOLISP_PATH=/opt/mylisp:/home/user/mylisp
 
-./build/golisp2 -e '(load "mylib.lisp")'  ; Durchsucht auch GOLISP_PATH
+./build/golisp2 -e '(load "mylib.lisp")'  # durchsucht auch GOLISP_PATH
 ```
 
 ### KI (sigoREST)

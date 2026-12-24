@@ -35,9 +35,9 @@ func evalLoad(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
 }
 
 // loadFile ist der einzige Dateilade-Pfad: genutzt von evalLoad und
-// RunScript (eval_script.go). Pfadauflösung zentral über resolvePath.
+// RunScript (eval_script.go). Pfadauflösung zentral über resolveLibPath.
 func loadFile(filename string, env *Env, ectx evalCtx) (*Cell, error) {
-  resolvedPath, err := resolvePath(filename)
+  resolvedPath, err := resolveLibPath(filename)
   if err != nil {
     return nil, fmt.Errorf("load: %v", err)
   }

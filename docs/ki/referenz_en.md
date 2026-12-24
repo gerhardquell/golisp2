@@ -65,7 +65,7 @@ Counted directly from the `switch expr.Car.Val` in `eval_core.go` (as of
 | `(unwind-protect protected cleanup)` | cleanup always | |
 | `(lock mutex . body)` | critical section | `mutex` from `lock-make`; body like `begin` |
 | `(eval form)` | global eval | always `Env.Root()` |
-| `(load "file")` | load file | always runs in the global env (CL), even from inside a function; does not see the caller's local variables |
+| `(load "file")` | load file | always runs in the global env (CL), even from inside a function; does not see the caller's local variables. Relative names: project first, then the library locations `$GOLISP_PATH`, `/usr/local/lib/golisp2`, `/usr/lib/golisp2` (same for `load-system`, `defined-in`, `get-file-path`; not for `file-read`/`file-exists?`) |
 | `(prog1 first . rest)` | return first value | |
 | `(prog2 a b . rest)` | return b | |
 | `(cond (test result) ...)` | conditional | `else`/`t` = default |

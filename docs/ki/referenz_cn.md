@@ -282,6 +282,7 @@ case 分支立即返回或委托给 `eval*` 辅助函数（例如 `catch`、
 | `(eq 5 5)` | `()` —— `eq` 对数字总是 `()`（设计如此） | 常为 `t`（小整数） |
 | 以 `defvar` 名字作 lambda 参数、`do`、`multiple-value-bind` 变量 | 报错 “… ist special — mit let binden” | 动态绑定 |
 | `declare` | 空操作 | 类型检查 |
+| `(defun f …)` 中的 `(return-from f x)` | 报错 “kein umgebender block”（可捕获）—— 需自己写 `(block f …)` | `defun` 自动建立 block |
 | `the` | 忽略类型 | 类型检查 |
 | `(eval form)` | 全局 | 全局（一致） |
 | `macrolet` | 非递归 | 递归 |

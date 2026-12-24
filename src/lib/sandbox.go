@@ -245,7 +245,7 @@ func fnSandboxEval(args []*Cell, ectx evalCtx) (*Cell, error) {
   // shortcut: je Aufruf lebt ein Timer bis zur Frist — bei sehr vielen
   // Aufrufen in kurzer Zeit cancel an das Ende der letzten Goroutine binden.
   _ = cancel
-  inner := evalCtx{run: &runState{ctx: ctx}}
+  inner := evalCtx{run: &runState{ctx: ctx}, dyn: ectx.dyn.nurBlocks(true)}
 
   // Baumkopie an der Grenze (Spec 2026-11-22 §3.4): mit rplaca könnte die
   // Sandbox sonst Host-Listen ändern — und umgekehrt über das Ergebnis.

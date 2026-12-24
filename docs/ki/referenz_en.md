@@ -286,6 +286,7 @@ Typical: `(exit (run-tests))` → exit code = FAILs.
 | `(eq 5 5)` | `()` — `eq` on numbers always `()` (design) | often `t` (small int) |
 | lambda parameter, `do`, `multiple-value-bind` on a `defvar` name | error "… ist special — mit let binden" | binds dynamically |
 | `declare` | no-op | type checks |
+| `(return-from f x)` in `(defun f …)` | error "kein umgebender block" (trappable) — write `(block f …)` yourself | `defun` creates the block |
 | `the` | type ignored | type checks |
 | `(eval form)` | global | global (ok) |
 | `macrolet` | non-recursive | recursive |

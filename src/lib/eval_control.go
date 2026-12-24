@@ -278,7 +278,9 @@ func evalBlock(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
     return nil, fmt.Errorf("block: Syntax: (block name body...)")
   }
   name := blockName(args.Car)
-  result, err := evalWithCtx(wrapBegin(args.Cdr), env, ectx.child())
+  inner := ectx.child()
+  inner.dyn = inner.dyn.mitBlock(args.Car)
+  result, err := evalWithCtx(wrapBegin(args.Cdr), env, inner)
   if err != nil {
     if br, ok := err.(*blockReturn); ok && br.name == name {
       return br.value, nil
@@ -351,7 +353,19 @@ func evalReturnFrom(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
     val, err = evalWithCtx(args.Cdr.Car, env, ectx.child())
     if err != nil { return nil, err }
   }
-  return nil, &blockReturn{name: name, value: val}
+  return nil, blockAusstieg("return-from", name, val, ectx)
+}
+
+// blockAusstieg liefert das Sprungsignal zum aktiven block name. Ohne einen
+// solchen gibt es einen normalen, mit trap fangbaren Fehler.
+func blockAusstieg(who, name string, val *Cell, ectx evalCtx) error {
+  switch {
+  case ectx.dyn.hatBlock(name):
+    return &blockReturn{name: name, value: val}
+  case name == "nil":
+    return fmt.Errorf("%s: kein umgebender block nil – dolist, dotimes und loop legen einen an", who)
+  }
+  return fmt.Errorf("%s: kein umgebender block %s – defun legt keinen an", who, name)
 }
 
 // return: (return [value]) — CL-Abkürzung für (return-from nil [value]).
@@ -362,7 +376,7 @@ func evalReturn(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
     val, err = evalWithCtx(args.Car, env, ectx.child())
     if err != nil { return nil, err }
   }
-  return nil, &blockReturn{name: "nil", value: val}
+  return nil, blockAusstieg("return", "nil", val, ectx)
 }
 
 // catch: (catch tag body...) → CL-Semantik: dynamischer nicht-lokaler
@@ -529,10 +543,11 @@ func evalParfunc(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
   workerCtx, cancel := context.WithCancel(workerParent)
   defer cancel()
   workerRun := &runState{ctx: workerCtx}
+  workerDyn := ectx.dyn.nurBlocks(false)
 
   for i, expr := range exprList {
     go func(idx int, e *Cell) {
-      val, err := evalWithCtx(e, env, evalCtx{depth: 0, run: workerRun, dyn: ectx.dyn}) // Spec §3.5
+      val, err := evalWithCtx(e, env, evalCtx{depth: 0, run: workerRun, dyn: workerDyn}) // Spec §3.5
       // Fehler nicht verschlucken: (:error text) an der Stelle, wie pool-map
       if err != nil { val = List(MakeAtom(":error"), MakeStr(err.Error())) }
       ch <- parfuncResult{idx, Primary(val)}

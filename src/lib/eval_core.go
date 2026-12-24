@@ -6,7 +6,7 @@
 //  Erstellt : 20260616 (aufgespalten aus eval.go)
 //**********************************************************************
 // Herzstück: der Eval-Trampolin-Loop mit TCO.
-// Die Tail-Spezialformen (if, begin, let, let*, cond, case) bleiben hier
+// Die Tail-Spezialformen (if, begin, and, or, let, let*, cond, case) bleiben hier
 // INLINE – sie setzen expr/env und machen continue im for-Loop. Auslagern
 // würde das Trampolin zerstören (echter Funktionsaufruf statt O(1)-Loop).
 // Nur case delegiert an evalCase (Rückgabe-Tripel) in eval_specialforms.go.
@@ -218,8 +218,6 @@ func evalWithCtx(expr *Cell, env *Env, ectx evalCtx) (res *Cell, err error) {
       case "set!":         return evalSet(expr.Cdr, env, ectx)
       case "setq*":        return evalSetQStar(expr.Cdr, env, ectx)
       case "load":         return evalLoad(expr.Cdr, env, ectx)
-      case "and":          return evalAnd(expr.Cdr, env, ectx)
-      case "or":           return evalOr(expr.Cdr, env, ectx)
       case "not":          return evalNot(expr.Cdr, env, ectx)
       case "parfunc":      return evalParfunc(expr.Cdr, env, ectx)
       case "lock":         return evalLock(expr.Cdr, env, ectx)
@@ -282,6 +280,32 @@ func evalWithCtx(expr *Cell, env *Env, ectx evalCtx) (res *Cell, err error) {
           args = args.Cdr
         }
         if args == nil || args.Type != LIST { return MakeNil(), nil }
+        expr = args.Car
+        continue
+
+      // and: () beim ersten falschen Wert, or: Primärwert des ersten wahren;
+      // die letzte Form ist Tail und reicht mehrfache Werte durch (CL).
+      // (and) → cellT, nie eine frische Cell: eine zweite t-Instanz bräche eq.
+      case "and", "or":
+        istAnd := expr.Car.Val == "and"
+        args := expr.Cdr
+        if args == nil || args.Type != LIST {
+          if istAnd { return cellT, nil }
+          return MakeNil(), nil
+        }
+        for args.Cdr != nil && args.Cdr.Type == LIST {
+          val, err := evalWithCtx(args.Car, env, ectx.child())
+          if err != nil { return nil, err }
+          if IsTruthy(val) != istAnd {
+            if istAnd { return MakeNil(), nil }
+            return Primary(val), nil
+          }
+          args = args.Cdr
+        }
+        // Ein Atom braucht kein Trampolin; so bleibt expr für die Fehlerzeile
+        if args.Car == nil || args.Car.Type != LIST {
+          return evalWithCtx(args.Car, env, ectx.child())
+        }
         expr = args.Car
         continue
 

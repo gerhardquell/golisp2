@@ -550,6 +550,8 @@ bevor die Funktion läuft — wie bei `lambda`:
   (auch aus der Sandbox). Folge: *endliche* Rekursion über Rückrufe reicht
   weniger tief, über `mapcar` rund 16000 statt 165000 Ebenen. `spawn` und
   `sandbox-eval` beginnen bei 0 – eigene Goroutine, eigener Stack.
+- Die letzte Form von `and`/`or` ist seit 0.46.2 Tail-Position (O(1) Stack) und
+  reicht mehrfache Werte immer durch, auch `(and t (values nil 2))`.
 - `(parfunc erg [:timeout N] e1 e2 ...)` wertet die Formen als parallele Zweige aus.
   `:timeout N` (Sekunden, Zahl-Literal direkt nach dem Namen) bricht wartende Zweige ab,
   an ihrer Stelle steht `()`. Scheitert ein Zweig, steht dort `(:error "text")` (seit 0.25.1,

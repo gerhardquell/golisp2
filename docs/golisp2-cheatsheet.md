@@ -34,8 +34,8 @@ GoLisp2 wertet einen Ausdruck `expr` in Umgebung `env` aus:
    - **MACRO** → expandieren, Ergebnis neu evaluieren
    - **FUNC/LAMBDA** → Argumente auswerten, `apply`
 
-Tail-Calls (`if`, `begin`, `let`, `case`, `cond`, `prog1/2`, `catch`, `throw`,
-`tagbody/go`, `block/return-from`, `do`) setzen `expr`/`env` und machen `continue`
+Tail-Calls (`if`, `begin`/`progn`/`locally`, `and`, `or`, `let`, `let*`,
+`destructuring-bind`, `cond`, `case`) setzen `expr`/`env` und machen `continue`
 im `for {}-Loop` — **kein neuer Stack-Frame**, O(1) Stack bei beliebig tiefer
 Tail-Rekursion.
 

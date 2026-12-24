@@ -169,3 +169,37 @@ func TestCancellationReachesTailLoop(t *testing.T) {
     t.Fatal("Cancellation erreicht die Tail-Schleife nicht — haengt")
   }
 }
+
+// TestAndOrTail: die letzte Form von and/or verbraucht keine Tiefe, die
+// übrige Semantik bleibt.
+func TestAndOrTail(t *testing.T) {
+  withDepth(t, 50, func() {
+    for src, want := range map[string]string{
+      "(defun ta (n) (and t (if (= n 0) 'ok (ta (- n 1))))) (ta 5000)":  "ok",
+      "(defun to (n) (or nil (if (= n 0) 'ok (to (- n 1))))) (to 5000)": "ok",
+      "(defun g? (n) (or (= n 0) (u? (- n 1)))) (defun u? (n) (and (> n 0) (g? (- n 1)))) (g? 5000)": "t",
+      "(list (and) (or) (and nil) (or nil) (and 1) (or 1))":              "(t () () () 1 1)",
+      "(let ((n 0)) (list (and nil (setq n 1)) (or 7 (setq n 2)) n))":    "(() 7 0)",
+      "(let ((n 0)) (and t (setq n (+ n 1))) (or nil (setq n (+ n 1))) n)": "2",
+      "(multiple-value-list (and t (values 1 2)))":                      "(1 2)",
+      "(multiple-value-list (or nil (values 1 2)))":                     "(1 2)",
+      "(multiple-value-list (and t (values nil 2)))":                    "(() 2)",
+      "(multiple-value-list (and (values nil 2) 3))":                    "(())",
+      "(multiple-value-list (or (values 1 2) 3))":                       "(1)",
+      "(list (and 1 . 2) (or nil . 2) (and . 2) (or . 2))":              "(1 () t ())",
+    } {
+      if got, err := evalStdlib(t, src); err != nil || got.String() != want {
+        t.Errorf("%s: got %v %v, want %s", src, got, err, want)
+      }
+    }
+  })
+  for src, want := range map[string]string{
+    "(and t zz-frei)":                                  "Zeile 1: (and t zz-frei)",
+    "(or nil\n (car 5))":                               "Zeile 2: (car 5)",
+    "(defun zz-a () (car 5))\n(defun zz-b () (and t\n (zz-a)))\n(zz-b)": "Zeile 1: (car 5)\n  aufgerufen von Zeile 3: (zz-a)\n  aufgerufen von Zeile 4: (zz-b)",
+  } {
+    if _, err := evalStdlib(t, src); err == nil || !strings.Contains(ErrorTrace(err), want) {
+      t.Errorf("%s: Ort %q, want %q", src, ErrorTrace(err), want)
+    }
+  }
+}

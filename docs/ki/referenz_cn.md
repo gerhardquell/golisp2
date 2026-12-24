@@ -19,7 +19,7 @@
    c. FUNC/LAMBDA                        → 求值参数，apply
 ```
 
-尾调用（`if`、`begin`/`progn`/`locally`、`let`、`let*`、`cond`、`case`）
+尾调用（`if`、`begin`/`progn`/`locally`、`and`、`or`、`let`、`let*`、`cond`、`case`）
 设置 `expr`/`env` 后在求值循环中 `continue` —— **不创建新栈帧**。
 深度递归只占 O(1) 栈空间。
 
@@ -72,8 +72,8 @@
 | `(declare . decls)` | 声明 | 空操作 |
 | `(eval-when (situation) . body)` | 时机控制 | |
 | `(progv syms vals . body)` | 动态绑定 | 同 CL：被调用的函数能看到这些值；词法绑定不受影响 |
-| `(and . exprs)` | 短路求值 | |
-| `(or . exprs)` | 短路求值 | |
+| `(and . exprs)` | 短路求值 | 最后一个形式支持尾调用 |
+| `(or . exprs)` | 短路求值 | 最后一个形式支持尾调用 |
 | `(not x)` | 取反 | |
 | `(parfunc name [:timeout N] . exprs)` | fork-join 并行求值 | `name` = 符号（不是组合函数！），在当前环境中绑定到结果列表并返回；`:timeout` 单位为秒，超时的分支 → `()`；出错的分支在其位置返回 `(:error "text")` |
 | `(while test . body)` | 循环 | |
@@ -98,7 +98,7 @@
 | `(unquote-splice x)` | 只能在准引用内 | 在外部使用报错 |
 
 **尾位置**（设置 `expr`/`env`，在循环中 `continue`）：`if`、
-`begin`/`progn`/`locally`、`let`、`let*`、`cond`、`case`。其他所有
+`begin`/`progn`/`locally`、`and`、`or`、`let`、`let*`、`cond`、`case`。其他所有
 case 分支立即返回或委托给 `eval*` 辅助函数（例如 `catch`、
 `unwind-protect`、`do`/`do*` —— 没有 TCO，但受 `ectx.child()` 限制）。
 

@@ -154,7 +154,7 @@ Das gefährlichste Duplikat ist keine Go-Datei. Es ist ein `define` in
 ## Invarianten — nicht versehentlich kaputtmachen
 
 **TCO-Trampolin in `Eval()`**
-Lambda-Calls und alle Tail-Spezialformen (`if`, `begin`, `let`, `cond`) setzen
+Lambda-Calls und alle Tail-Spezialformen (`if`, `begin`, `and`, `or`, `let`, `cond`) setzen
 `expr`/`env` und machen `continue` im `for {}`-Loop. Kein neuer Stack-Frame,
 O(1) Stack bei beliebig tiefer Tail-Rekursion. Wer hier einen rekursiven
 `Eval()`-Aufruf einbaut, zerstört das lautlos.

@@ -710,3 +710,11 @@ Präfix je Ebene wüchse quadratisch.
 also 5368 Byte je Tiefeneinheit; `TestStackJeTiefe` misst jeden Weg.
 **Offen:** Go-Rekursion über *Daten* statt Aufrufe hat weiter keine Grenze:
 `append` mit 12 Mio. Elementen, der Reader bei Millionen offener Klammern.
+
+### R2. Letzte Form von `and`/`or` war keine Tail-Position  [FIXED 0.46.2]
+**Symptom:** `(defun ta (n) (and t (if (= n 0) 'ok (ta (- n 1))))) (ta 200000)`
+→ Tiefengrenze.
+**Fix:** beide laufen im Trampolin von `evalWithCtx`; `evalAnd`/`evalOr` entfallen.
+**Nicht Tail** (bewusst offen): `cond`-Klausel ohne Rumpf, `flet`, `labels`,
+`macrolet`, `symbol-macrolet`, `multiple-value-bind`, `the`, `eval-when`,
+`eval`, `funcall`/`apply`, Ergebnisform von `do`/`do*`.

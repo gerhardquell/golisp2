@@ -141,6 +141,10 @@ case 分支立即返回或委托给 `eval*` 辅助函数（例如 `catch`、
   - `(spawn fn)` → 立即返回一个结果通道，其中恰好有一条消息 `(:ok value)` 或 `(:error "text")`；错误同时输出到 stderr。是 `parfunc`（会等待）的对应物
   - `(pool-map n fn list)` → 同 `mapcar`，但同时最多 `n` 个调用（工作池，例如用于大量 `sigo` 调用）；结果按输入顺序，失败的元素变为 `(:error "text")`，其他元素继续运行
 - **文件 I/O：** `file-write file-append file-read file-exists? file-delete set-working-directory get-working-directory get-file-path directory-files gets slurp err-write printf sprintf fprintf sscanf argv getenv environ`
+- **大文件**（逐行处理，不载入内存；`in`/`out` 为文件名，可以相同；仅在成功后才替换 `out`）：
+  - `(find-bigfile regex in)` → `((12 "行") …)`，无匹配为 `()`；`(find-bigfile regex in :aus file)` → 数量。正则方言同 `rg`（需要 `rg`）
+  - `(sort-bigfile in out [:art :text|:zahl|:datum] [:feld n] [:trenner ";"] [:absteigend t])` → `out`；`(merge-bigfiles (list in1 in2 …) out …)` 合并已排序文件，关键字相同（两者都需要 GNU `sort`）。按字节排序（变音字母在 z 之后），稳定。`:zahl` = 数字，仅限小数点；`:datum` = 日期 `DD.MM.YYYY`，ISO 日期用 `:text`；`:feld` = 字段（从 1 起），`:trenner` = 分隔符，`:absteigend` = 降序；字段无效或合并输入未排序 → 报错并给出行号
+  - `(insert-bigfile in out n text)` → `out`，在第 n 行之后插入（0 = 最前）；`(delete-bigfile in out n|列表|:dubletten)` → 删除的行数（`:dubletten` = 重复行，保留首次出现）。`(delete-bigfile f f (mapcar #'car (find-bigfile "^#" f)))`
 - **Shell：** `system shell-output file-stat shell-assoc` —— `(system "cmd")` → 只返回退出码；`(shell-output "cmd")` → stdout 字符串（同 `$(…)`），退出码 ≠ 0 → 报错；`shell-assoc` 只是 `assoc`，不调用 shell
 - **时间：** `now format-time get-universal-time sleep` —— `(now)` → Unix 秒（浮点数）；`(format-time "%F %T" [time] [:utc])` 类似 strftime（`%Y %y %m %d %H %M %S %j %F %T %a %A %b %B %z %Z %s %N %3N %%`，名称为英文）；`get-universal-time` 从 1900 年起计
 - **字符串：** `string-length string-append substring string-upcase string-downcase string->number number->string string->list list->string string-replace string-trim string-contains string-find string-split string-join string= string/= string< string> string<= string>=` —— 逐字符比较，可用于字符串或符号：`string=` → t/()，其他 → 第一个不同处的下标或 ()（CL），`(sort l string<)`；`(string-split s [sep])`：给出 sep 时按字面分割（保留空字段），不给时按空白分割；`(string-join list sep)` sep 必填；参数顺序：`string-contains`/`string-split` 先给被搜索的字符串，`string-find` 先给要找的子串

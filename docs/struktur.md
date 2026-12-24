@@ -99,6 +99,8 @@ golisp2/
       goroutine.go       parfunc, chan-make/send/recv, lock-make
       fileio.go          Datei-I/O: file-write/-append/-read/-exists?/-delete
                          directory-files (Verzeichnis auflisten)
+      bigfile.go         find-/sort-/insert-/delete-bigfile, merge-bigfiles:
+                         Zeilen großer Dateien; Hüllen um rg und GNU sort
       shellcmd.go        system, file-stat, shell-assoc, symbol->string
       postgres.go        PostgreSQL-Primitiven
       maxima.go          maxima-open/-eval/-close — CAS via externen

@@ -58,6 +58,7 @@ GoLisp 是一个用 Go 语言实现的现代 Lisp 解释器，集成了原生 AI
 - **正则表达式**：`regex-match`、`regex-find`（含分组）、`regex-find-all`、`regex-replace`（`$1`）、`regex-split`——Go RE2 语法，模式在前
 - **时间**：`(now)` 返回浮点型 Unix 秒数，`(format-time "%F %T" [时间] [:utc])` 按 strftime 风格格式化
 - **文件与目录**：`file-read`、`file-write` 等，以及 `directory-files`（已排序，目录以 `/` 结尾）
+- **大文件**逐行处理，不载入内存：`find-bigfile`、`sort-bigfile`、`merge-bigfiles`、`insert-bigfile`、`delete-bigfile`
 - **哈希表**：`make-hash-table`、`gethash`、`puthash`、`maphash` 等（参数顺序：`(puthash KEY TABLE VALUE)`，表在第 2 位，与 Emacs Lisp 不同；推荐 `(setf (gethash k h) v)`）
 - **向量**：`make-array`、`vector`、`aref`、`aset` / `(setf (aref v i) x)`、`vector-push-extend`——O(1) 访问，一维；`length` 与 `coerce` 均支持
 - **数学**：`truncate`、`ceiling`、`round`、`gcd`、`ash`、`parse-int`、`parse-float`；通过 Maxima 子进程提供 CAS（`maxima-open`、`maxima-eval`、`maxima-close`）
@@ -586,6 +587,7 @@ my-project/                 # 从这里启动
 | **类型** | `type-of`、`typep`、`typecase`、`etypecase`、`check-type`、`deftype`、`subtypep` |
 | **输入输出** | `print`、`println`、`read`、`load`（带搜索路径）、`exec`、`shell-output` |
 | **文件操作** | `file-write`、`file-append`、`file-read`、`file-exists?`、`file-delete`、`directory-files` |
+| **大文件** | `find-bigfile`、`sort-bigfile`、`merge-bigfiles`、`insert-bigfile`、`delete-bigfile` |
 | **并发** | `parfunc`、`spawn`、`chan-make`、`chan-send`、`chan-recv`、`chan-try-recv`、`chan-try-send`、`chan-close`、`chan-closed?`、`chan-select`、`lock-make`、`pool-map` |
 | **AI** | `sigo`、`sigo*`、`sigo-request`、`sigo-models`、`sigo-host`、`sigo-usage`、`sigo-usage-reset`、`sigo-system-prompt`、`sigo-reference`、`sigo-costs`、`sigo-budget`、`sigo-model-info` |
 | **遗传算法** | `ga-create`、`ga-init`、`ga-cross`、`ga-calc`、`ga-select`、`ga-result`、`ga-mut`、`ga-print`、`ga?` |
@@ -648,6 +650,7 @@ GoLisp 基于半人马概念构建：人类作为元决策者，AI 作为专家�
 - Go 1.26 或更高版本
 - 可选：[sigoREST](https://github.com/gerhardquell/sigoREST) 服务器（用于 AI 功能）——没有它时 `(sigo …)` 报错，其余功能照常
 - 可选：PostgreSQL（用于数据库功能）
+- 可选：[`rg`](https://github.com/BurntSushi/ripgrep)（用于 `find-bigfile`）、GNU `sort`（用于 `sort-bigfile` 和 `merge-bigfiles`）
 
 ---
 

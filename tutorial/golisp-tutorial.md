@@ -2781,6 +2781,79 @@ Sortierte Namen im Verzeichnis, optional gefiltert mit Glob-Muster; Verzeichniss
 (directory-files "tests" "*.lisp")  ; => ("condition-tests.lisp" ...)
 ```
 
+## Große Dateien
+
+Zeilenoperationen, ohne die Datei zu laden. Eingabe und Ausgabe sind Dateinamen und dürfen gleich sein: Das Ergebnis entsteht neben dem Ziel und ersetzt es erst nach Erfolg. Es braucht also Platz für eine zweite Fassung. Rechte der Zieldatei bleiben, bei einem Symlink wird die Datei dahinter ersetzt. Zeilen enden auf `\n`, ein `\r` davor gehört zur Zeile.
+
+### find-bigfile
+
+**Syntax:** `(find-bigfile regex ein [:aus datei])`
+
+Sucht mit `rg` (muss installiert sein, es gilt dessen Regex-Dialekt) und liefert Zeilennummer und Text je Treffer, ohne Treffer `()`. Mit `:aus` landen die Trefferzeilen in einer Datei, Rückgabe ist die Anzahl; das spart bei sehr vielen Treffern Speicher. In Dateien mit CRLF trifft `x$` nicht, dort `x\r?$` schreiben (im Lisp-String `"x\\r?$"`).
+
+```lisp
+(system "mkdir -p ./tmp")
+(file-write "./tmp/liste.txt" "# Kopf\nb;2\na;10\nb;2\n")
+(find-bigfile "^b" "./tmp/liste.txt")  ; => ((2 "b;2") (4 "b;2"))
+(find-bigfile "^b" "./tmp/liste.txt" :aus "./tmp/b.txt")  ; => 2
+```
+
+### sort-bigfile
+
+**Syntax:** `(sort-bigfile ein aus [:art art] [:feld n] [:trenner zeichen] [:absteigend t])`
+
+Sortiert mit GNU `sort` und gibt `aus` zurück. `:art` ist `:text` (Vorgabe), `:zahl` oder `:datum` (`TT.MM.JJJJ`); ISO-Daten sortieren als `:text` richtig. `:feld` zählt ab 1, ohne Angabe gilt die ganze Zeile; `:trenner` ist ein ASCII-Zeichen, Vorgabe `";"`. Es gilt Byte-Ordnung: Großbuchstaben vor kleinen, Umlaute hinter z. Gleiche Schlüssel behalten ihre Reihenfolge.
+
+Bei `:zahl` und `:datum` wird jede Zeile vorab geprüft, sonst stünde Ungültiges still an falscher Stelle. Zahlen haben einen Dezimalpunkt, erlaubt sind ein Minus und Leerzeichen am Rand, nicht `1,5`, `+1` oder `1e3`.
+
+```lisp
+(system "mkdir -p ./tmp")
+(file-write "./tmp/z.csv" "a;10\nb;9.5\n")
+(sort-bigfile "./tmp/z.csv" "./tmp/z.csv" :art :zahl :feld 2)
+(file-read "./tmp/z.csv")  ; => "b;9.5\na;10\n"
+```
+
+### merge-bigfiles
+
+**Syntax:** `(merge-bigfiles dateien aus [:art art] [:feld n] [:trenner zeichen] [:absteigend t])`
+
+Mischt bereits sortierte Dateien zu einer. Die Schlüsselwörter müssen dieselben sein wie beim Sortieren; eine unsortierte Eingabe ist ein Fehler mit Datei und Zeile.
+
+```lisp
+(system "mkdir -p ./tmp")
+(file-write "./tmp/m1.txt" "a\nc\n")
+(file-write "./tmp/m2.txt" "b\n")
+(merge-bigfiles '("./tmp/m1.txt" "./tmp/m2.txt") "./tmp/m.txt")
+(file-read "./tmp/m.txt")  ; => "a\nb\nc\n"
+```
+
+### insert-bigfile
+
+**Syntax:** `(insert-bigfile ein aus n text)`
+
+Fügt `text` nach Zeile `n` ein, 0 heißt ganz vorn. Ein fehlendes Zeilenende wird ergänzt, der Text darf mehrere Zeilen haben. Gibt `aus` zurück.
+
+```lisp
+(system "mkdir -p ./tmp")
+(file-write "./tmp/i.txt" "eins\ndrei\n")
+(insert-bigfile "./tmp/i.txt" "./tmp/i.txt" 1 "zwei")
+(file-read "./tmp/i.txt")  ; => "eins\nzwei\ndrei\n"
+```
+
+### delete-bigfile
+
+**Syntax:** `(delete-bigfile ein aus zeile)`, `(delete-bigfile ein aus liste)`, `(delete-bigfile ein aus :dubletten)`
+
+Entfernt Zeilen und gibt ihre Anzahl zurück. Nummern gelten für die Eingabedatei, eine fehlende Zeile ist ein Fehler. Bei `:dubletten` bleibt das erste Vorkommen, die Reihenfolge auch; der Speicher hängt an der Zahl verschiedener Zeilen.
+
+```lisp
+(system "mkdir -p ./tmp")
+(file-write "./tmp/d.txt" "# Kopf\nb\na\nb\n")
+(delete-bigfile "./tmp/d.txt" "./tmp/d.txt" (mapcar #'car (find-bigfile "^#" "./tmp/d.txt")))  ; => 1
+(delete-bigfile "./tmp/d.txt" "./tmp/d.txt" :dubletten)  ; => 1
+(file-read "./tmp/d.txt")  ; => "b\na\n"
+```
+
 ## Nebenläufigkeit
 
 ### chan-make

@@ -358,6 +358,19 @@ Details: `docs/lisp-semantik.md`, Abschnitt „Sandbox“.
 (err-write "text")                ; auf stderr schreiben
 ```
 
+### Große Dateien (zeilenweise, ohne sie zu laden)
+```lisp
+(find-bigfile "^#" "f.txt")              ; → ((12 "# …") …), () ohne Treffer (braucht rg)
+(find-bigfile "^#" "f.txt" :aus "t.txt") ; Trefferzeilen in Datei → Anzahl
+(sort-bigfile "f.csv" "s.csv" :art :zahl :feld 2)   ; :art :text :zahl :datum, :trenner ";"
+(merge-bigfiles '("a.csv" "b.csv") "ab.csv" :absteigend t) ; Eingaben müssen sortiert sein
+(insert-bigfile "f.txt" "f.txt" 0 "Kopf")  ; Text nach Zeile n, 0 = ganz vorn
+(delete-bigfile "f.txt" "f.txt" '(12 97))  ; → Anzahl; auch 12 oder :dubletten
+```
+Ein- und Ausgabe dürfen dieselbe Datei sein, das Ziel wird erst nach Erfolg ersetzt.
+Byte-Ordnung: Großbuchstaben vor kleinen, Umlaute hinter z. `:zahl` nur mit Punkt
+(`1,5` → Fehler mit Zeile), `:datum` nur `TT.MM.JJJJ`. Sortieren und Mischen brauchen GNU `sort`.
+
 ### C-Formatierung (printf-Familie)
 ```lisp
 (printf "%5d %s %.2f" 42 "x" 3.14159)  ; auf stdout

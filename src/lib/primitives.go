@@ -111,6 +111,9 @@ func BaseEnv() *Env {
 	// Datei-I/O
 	RegisterFileIO(env)
 
+	// Zeilenoperationen auf großen Dateien (rg, sort, Go)
+	RegisterBigfile(env)
+
 	// Shell-Kommandos
 	RegisterShellCmd(env)
 

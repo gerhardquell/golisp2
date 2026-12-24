@@ -73,8 +73,10 @@ func TestReturnFromTrifftBlock(t *testing.T) {
     {`(defvar *rf-a* 1) (block b (let ((*rf-a* 2)) (block c (let ((*rf-a* 3)) (return-from b *rf-a*)))) 0)`, "3"},
     {`(defvar *rf-a* 1) (let ((*rf-a* 2)) (block b (setq *rf-a* 5) (return-from b 0)) *rf-a*)`, "5"},
     {`(block b (progv '(b) '(1) (return-from b 7)) 0)`, "7"},
-    // Sandbox: Form läuft in eigener Goroutine, das Signal kommt heraus
-    {`(block b (sandbox-eval (make-sandbox) '(return-from b 1)) 2)`, "1"},
+    // innerhalb der Sandbox
+    {`(sandbox-eval (make-sandbox) '(block b (return-from b 1) 2))`, "1"},
+    {`(sandbox-eval (make-sandbox) "(dolist (x '(1 2 3)) (when (= x 2) (return x)))")`, "2"},
+    {`(block b (sandbox-eval (make-sandbox) '(block b (return-from b 1))) 2)`, "2"},
     // im Worker selbst angelegter Block
     {`(parfunc r (block b (return-from b 1)))`, "(1)"},
     {`(block b (parfunc r (block b (return-from b 1))))`, "(1)"},
@@ -104,8 +106,9 @@ func TestReturnFromOhneBlock(t *testing.T) {
     `(begin (block b 1) (return-from b 2))`,
     `(funcall (block b (lambda () (return-from b 1))))`,
     `(funcall (block b (return-from b (lambda () (return-from b 1)))))`,
-    // in der Sandbox ohne Block draußen
+    // ein Block draußen zählt in der Sandbox nicht
     `(sandbox-eval (make-sandbox) '(return-from b 1))`,
+    `(block b (sandbox-eval (make-sandbox) "(return-from b (list 1 2))"))`,
   }
   for _, f := range faelle {
     evalErrText(t, f, ohneB)
@@ -148,13 +151,10 @@ func TestReturnFromKetteWaechstNicht(t *testing.T) {
   d = d.mitBlock(MakeAtom("a")).mitBlock(MakeAtom("b"))
   if d.mitBlock(MakeAtom("a")) != d { t.Error("schon aktiver Name hängt eine zweite Marke an") }
   d = bindDyn(d, sym, box).mitBlock(MakeAtom("c"))
-  if o := d.nurBlocks(false); o.hatBlock("a") || o.hatBlock("c") || o.find(sym) == nil {
-    t.Error("nurBlocks(false): Marken müssen weg, Bindung bleiben")
+  if o := d.ohneBlocks(); o.hatBlock("a") || o.hatBlock("c") || o.find(sym) == nil {
+    t.Error("ohneBlocks: Marken müssen weg, Bindung bleiben")
   }
   if e := bindDyn(d, sym, box); !e.hatBlock("c") || !e.hatBlock("a") {
     t.Error("bindDyn verliert Marken beim Ersetzen einer älteren Bindung")
-  }
-  if m := d.nurBlocks(true); !m.hatBlock("a") || !m.hatBlock("c") || m.find(sym) != nil {
-    t.Error("nurBlocks(true): Marken müssen bleiben, Bindung weg")
   }
 }

@@ -407,3 +407,49 @@ func TestSleepAbbruch(t *testing.T) {
     t.Errorf("sleep: %v bis zum Abbruch", d)
   }
 }
+
+// Ein Sprung aus der Sandbox hinaus ist ein fangbarer Fehler, sein Wert
+// erreicht den Host nicht (er käme ohne sandboxKopie heraus).
+func TestSandboxSprungHinaus(t *testing.T) {
+  datei := filepath.Join(t.TempDir(), "sprung.lisp")
+  if err := os.WriteFile(datei, []byte("(throw 'k 1)"), 0o600); err != nil {
+    t.Fatal(err)
+  }
+  env := sbEnv(t, "(make-sandbox :erlaube '(load))")
+  sbRun(env, `(sandbox-eval sb "(define l (list 1 2)) (defun wirf () (throw 'k l))")`)
+  const (
+    wurf   = "sandbox-eval: throw k verlässt die Sandbox – kein passendes catch in der Sandbox"
+    sprung = "sandbox-eval: go x verlässt die Sandbox – kein passendes tagbody in der Sandbox"
+  )
+  for _, f := range []struct{ innen, huelle, meldung string }{
+    {`(throw 'k 5)`, "(catch 'k %)", wurf},
+    {`(wirf)`, "(catch 'k %)", wurf}, // veränderbare Liste als Sprungwert
+    {`(catch 'a (throw 'k 5))`, "(catch 'k %)", wurf},
+    {`(unwind-protect (wirf) 1)`, "(catch 'k %)", wurf},
+    {`(ignore-errors (throw 'k 5))`, "(catch 'k %)", wurf},
+    {`(load "` + datei + `")`, "(catch 'k %)", wurf}, // von load umhüllt
+    {`(throw 'k 5)`, "%", wurf},
+    {`(go x)`, "(tagbody % x (error \"gesprungen\"))", sprung},
+    {`(tagbody (go x) a)`, "(tagbody % x (error \"gesprungen\"))", sprung},
+    {`(go x)`, "%", sprung},
+  } {
+    form := "(sandbox-eval sb '" + f.innen + ")"
+    sbWantErr(t, env, strings.ReplaceAll(f.huelle, "%", form), f.meldung)
+    gefangen := func(s string) string { return strings.ReplaceAll(f.huelle, "%", "(return-from r "+s+")") }
+    sbWant(t, env, "(block r "+gefangen("(trap "+form+" (lambda (e) e))")+")", `"`+f.meldung+`"`)
+    sbWant(t, env, "(block r "+gefangen("(ignore-errors "+form+")")+")", "()")
+    sbWant(t, env, "(block r "+gefangen("(handler-case "+form+" (error (e) 'gefangen))")+")", "gefangen")
+  }
+}
+
+func TestSandboxSprungInnen(t *testing.T) {
+  env := sbEnv(t, "(make-sandbox)")
+  for _, f := range []struct{ innen, want string }{
+    {`(catch 'k (throw 'k 5) 6)`, "5"},
+    {`(catch 'k (mapcar (lambda (x) (throw 'k x)) '(1 2)))`, "1"},
+    {`(let ((i 0)) (tagbody a (setq i (+ i 1)) (when (< i 3) (go a))) i)`, "3"},
+    {`(block b (catch 'k (return-from b 7)) 8)`, "7"},
+  } {
+    sbWant(t, env, "(catch 'k (sandbox-eval sb '"+f.innen+"))", f.want)
+  }
+}

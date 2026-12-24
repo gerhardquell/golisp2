@@ -27,7 +27,7 @@
 | `%generic-methods` | Intern: Methodenliste einer generischen Funktion |
 | `%last-cons` | Intern: letzte Cons-Zelle einer Liste (cons_mutation.go) |
 | `%list->vector` | Intern: Liste als neuer Vektor (fuer coerce) |
-| `%list-length` | Intern: Laenge einer echten Liste fuer length, Ringliste ist ein Fehler (cons_mutation.go) |
+| `%list-length` | Intern: (l [name]) Laenge einer echten Liste, sonst Fehler unter name, Standard length (cons_mutation.go) |
 | `%liste-pruefen` | Intern: (name x) → x; Fehler, wenn x weder Cons noch () ist, nur der Kopf (dolist, cons_mutation.go) |
 | `%loop-acc` | Intern: loop-Akkumulator-Aktion + Familiencheck (loop.lisp) |
 | `%loop-acc-kw?` | Intern: loop-Akkumulations-Schluesselwort? (loop.lisp) |
@@ -45,7 +45,7 @@
 | `%number-type` | Intern: type-of fuer Zahlen: integer oder float nach Zahlart, fragt integerp (types.lisp) |
 | `%one-arg?` | Intern: Pruefung auf genau ein Argument (types.lisp) |
 | `%pool-arbeiter` | Intern: Arbeiter-Schleife von pool-map (stdlib.lisp) |
-| `%proper-length` | Intern: Laenge einer echten Liste, -1 bei Dotted Pair (types.lisp) |
+| `%proper-length` | Intern: Laenge einer echten Liste, sonst -1 (Punkt-, Ringliste, Nicht-Liste) (types.lisp) |
 | `%proper-list?` | Intern: Pruefung auf echte (nicht gepunktete) Liste (types.lisp) |
 | `%reduce-fold` | Intern: Faltkern von reduce |
 | `%remove-first` | Intern: erstes Vorkommen entfernen (unload-system) |

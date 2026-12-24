@@ -17,6 +17,7 @@ import (
   "strconv"
   "strings"
   "testing"
+  "time"
 
   "golisp2/src/lib"
 )
@@ -324,5 +325,20 @@ func TestInspectorZahlart(t *testing.T) {
     if title := plist(v, ":title"); title.Val != src {
       t.Errorf("Titel von %s = %q", src, title.Val)
     }
+  }
+}
+
+// Ringliste: der Inspector zeigt car/cdr und hängt nicht (0.46.1).
+func TestInspectorRingliste(t *testing.T) {
+  env := inspEnv(t, `(define r (list 1 2)) (nconc r r)`)
+  fertig := make(chan *lib.Cell, 1)
+  go func() { fertig <- openOK(t, env, `(swank:init-inspector "r")`) }()
+  select {
+  case v := <-fertig:
+    if c, _ := valueAfter(t, v, "  car: "); c != "1" {
+      t.Errorf("car = %q", c)
+    }
+  case <-time.After(5 * time.Second):
+    t.Fatal("Inspector hängt an der Ringliste")
   }
 }

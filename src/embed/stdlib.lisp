@@ -68,11 +68,17 @@
     ((equal? key (caar lst))  (car lst))
     (t                        (assoc key (cdr lst)))))
 
+;; filter: iterativ, sammelt in aus. %list-length: Punkt- oder Ringliste →
+;; Fehler. pred nicht über mapcar rufen: das zählt die Tiefe nicht mit, eine
+;; Endlosrekursion in pred risse den Prozess ab.
 (defun filter (pred lst)
-  (cond
-    ((null lst)          ())
-    ((pred (car lst))    (cons (car lst) (filter pred (cdr lst))))
-    (t                   (filter pred (cdr lst)))))
+  (%list-length lst "filter")
+  (let ((aus (make-array 0))
+        (l lst))
+    (while l
+      (if (pred (car l)) (vector-push-extend (car l) aus))
+      (set! l (cdr l)))
+    (%vector->list aus)))
 
 ;; %reduce-fold: eigentliche Faltung (tail-rekursiv, TCO). from-end:
 ;; f erhält (elem acc), sonst (acc elem). key wird nur auf kombinierte
@@ -119,18 +125,34 @@
 (defun notevery (pred seq &rest more)
   (not (apply every pred seq more)))
 
+;; flatten: iterativ über cdr, rekursiv über car (auch hier ohne mapcar),
+;; sammelt in aus. pfad hält die gerade offenen Unterlisten: enthält eine
+;; sich selbst → Fehler.
 (defun flatten (lst)
-  (cond
-    ((null lst)        ())
-    ((null (car lst))  (flatten (cdr lst)))
-    ((pair? (car lst)) (append (flatten (car lst)) (flatten (cdr lst))))
-    (t                 (cons (car lst) (flatten (cdr lst))))))
+  (define aus (make-array 0))
+  (define pfad (make-hash-table))
+  (define (ebene l)
+    (%list-length l "flatten")
+    (if (gethash l pfad) (error "flatten: zirkuläre Liste"))
+    (puthash l pfad t)
+    (sammeln l)
+    (remhash l pfad))
+  (define (sammeln l)
+    (cond ((null l)       ())
+          ((atom (car l)) (if (car l) (vector-push-extend (car l) aus))
+                          (sammeln (cdr l)))
+          (t              (ebene (car l))
+                          (sammeln (cdr l)))))
+  (ebene lst)
+  (%vector->list aus))
 
+;; zip: endet mit der kürzeren Liste. Eine Ringliste (Länge -1) ist erlaubt,
+;; wenn die andere endet.
 (defun zip (lst1 lst2)
-  (if (or (null lst1) (null lst2))
-      ()
-      (cons (list (car lst1) (car lst2))
-            (zip (cdr lst1) (cdr lst2)))))
+  (let* ((n1 (%proper-length lst1))
+         (n2 (if (= n1 -1) (%list-length lst2 "zip") (%proper-length lst2)))
+         (n  (cond ((= n1 -1) n2) ((= n2 -1) n1) ((< n1 n2) n1) (t n2))))
+    (mapcar list (take n lst1) (take n lst2))))
 
 (defun iota (n)
   (%ganzzahl-pruefen "iota" n)
@@ -219,12 +241,16 @@
        (setf ,var (cdr ,var))
        ,tmp)))
 
-;; Assoziationsliste: Wert setzen oder hinzufügen
+;; Assoziationsliste: Wert setzen oder hinzufügen. Der Rest hinter der
+;; Fundstelle i bleibt geteilt. langsam folgt l mit halbem Tempo und wird
+;; nur in einer Ringliste eingeholt.
 (defun alist-set (key val lst)
-  (cond
-    ((null lst)               (list (list key val)))
-    ((equal? key (caar lst))  (cons (list key val) (cdr lst)))
-    (t                        (cons (car lst) (alist-set key val (cdr lst))))))
+  (define (as-suche l i langsam zug?)
+    (cond ((null l)                    (nconc (take i lst) (list (list key val))))
+          ((equal? key (car (car l)))  (nconc (take i lst) (cons (list key val) (cdr l))))
+          ((eq (cdr l) langsam)        (error "alist-set: zirkuläre Liste"))
+          (t (as-suche (cdr l) (+ i 1) (if zug? (cdr langsam) langsam) (not zug?)))))
+  (as-suche lst 0 lst ()))
 
 (defun alist-get (key lst)
   (let ((entry (assoc key lst)))
@@ -370,11 +396,15 @@
 
 ;; === Strukturen =================================================
 
-;; set-nth: Liste an Position n (0-basiert) durch val ersetzen.
+;; set-nth: Liste an Position n (0-basiert) durch val ersetzen; hinter dem
+;; Ende wird mit () aufgefüllt, der Rest nach n bleibt geteilt.
 (defun set-nth (lst n val)
-  (if (= n 0)
-      (cons val (cdr lst))
-      (cons (car lst) (set-nth (cdr lst) (- n 1) val))))
+  (if (< (%ganzzahl-pruefen "set-nth" n) 0)
+      (error (format nil "set-nth: nicht-negative Ganzzahl erwartet, got ~a" n)))
+  (let ((kopf (take n lst)))
+    (nconc kopf
+           (%make-list (- n (length kopf)) () ())
+           (cons val (cdr (drop n lst))))))
 
 ;; *struct-types*: Registry (name (slot-namen)) für type-of/typep (types.lisp)
 ;; und den SWANK-Inspector.

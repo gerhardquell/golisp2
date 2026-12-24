@@ -58,7 +58,7 @@ func RegisterConsMutation(env *Env) {
   defPrim(env, "nconc", 0, -1, fnNconc)
   defPrim(env, "nthcdr", 2, 2, fnNthcdr)
   defPrim(env, "%last-cons", 1, 1, fnLastCons)
-  defPrim(env, "%list-length", 1, 1, fnListLength)
+  defPrim(env, "%list-length", 1, 2, fnListLength)
   defPrim(env, "%liste-pruefen", 2, 2, fnListePruefen)
   defPrim(env, "copy-list", 1, 1, fnCopyList)
   defPrim(env, "copy-tree", 1, 1, fnCopyTree)
@@ -179,19 +179,24 @@ func fnListePruefen(args []*Cell) (*Cell, error) {
   return args[1], nil
 }
 
-// %list-length: Länge einer echten Liste für length (stdlib.lisp).
+// %list-length: (%list-length l [name]) → Länge einer echten Liste, sonst
+// Fehler unter name (Standard length) — für length, filter, zip, flatten.
 func fnListLength(args []*Cell) (*Cell, error) {
+  name := "length"
+  if len(args) == 2 {
+    name = args[1].Val
+  }
   n := 0
   ring := neuerRing(args[0])
   p := args[0]
   for ; p != nil && p.Type == LIST; p = p.Cdr {
     if n > 0 && ring.zirkulaer(p) {
-      return nil, errZirkulaer("length")
+      return nil, errZirkulaer(name)
     }
     n++
   }
   if p != nil && p.Type != NIL {
-    return nil, fmt.Errorf("length: keine echte Liste: %s", args[0])
+    return nil, fmt.Errorf("%s: keine echte Liste: %s", name, args[0])
   }
   return MakeInt(int64(n)), nil
 }

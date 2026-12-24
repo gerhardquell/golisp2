@@ -33,17 +33,16 @@ type mainScriptState struct {
 // Ohne defmain: result = Wert der letzten Form, hasMain = false.
 // Jeder Fehler (Laden, Körper, ungültiger Exit-Code) → exitCode 1.
 func RunScript(path string, args []string, env *Env) (exitCode int, result *Cell, hasMain bool, err error) {
-  // Pfad VOR loadFile auflösen (derselbe Chokepoint wie loadFile:
-  // resolvePath + filepath.Abs) — sonst steht st.path in einer anderen
-  // Schreibweise als der Pfad, den loadFile für Fehlermeldungen nutzt.
-  // Scheitert die Auflösung: Pfad unverändert lassen, loadFile erzeugt
-  // dann seinen gewohnten `load: …`-Fehler.
-  resolvedPath := path
-  if rp, rerr := resolvePath(path); rerr == nil {
-    if abs, aerr := filepath.Abs(rp); aerr == nil {
-      rp = abs
-    }
-    resolvedPath = rp
+  // Pfad VOR loadFile auflösen (filepath.Abs wie dort) — sonst steht
+  // st.path in einer anderen Schreibweise als der Pfad, den loadFile für
+  // Fehlermeldungen nutzt. Scheitert die Auflösung: hier abbrechen, denn
+  // loadFile würde das Hauptprogramm noch in den Library-Orten suchen.
+  resolvedPath, err := resolvePath(path)
+  if err != nil {
+    return 1, nil, false, fmt.Errorf("load: %w", err)
+  }
+  if abs, aerr := filepath.Abs(resolvedPath); aerr == nil {
+    resolvedPath = abs
   }
   st := &mainScriptState{path: resolvedPath}
   result, err = loadFile(resolvedPath, env, evalCtx{run: &runState{script: st}})

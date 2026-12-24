@@ -247,7 +247,7 @@ Verlässt den benannten Block nicht-lokal und liefert den optionalen Wert.
 
 **Syntax:** `(load "datei.lisp")`
 
-Lädt eine Lisp-Datei, wertet alle enthaltenen Ausdrücke aus und gibt das letzte Ergebnis zurück.
+Lädt eine Lisp-Datei, wertet alle enthaltenen Ausdrücke aus und gibt das letzte Ergebnis zurück. Relative Namen werden erst im Projekt gesucht, dann in den Library-Orten (`$GOLISP_PATH`, `/usr/local/lib/golisp2`, `/usr/lib/golisp2`).
 
 ```lisp
 (load "stdlib.lisp")
@@ -3292,7 +3292,7 @@ Wechselt das Arbeitsverzeichnis.
 
 **Syntax:** `(get-file-path "pfad")`
 
-Löst einen Pfad auf (inklusive Suchpfad-Logik von load).
+Löst einen Pfad auf wie `load`: erst im Projekt, dann in den Library-Orten.
 
 ```lisp
 (get-file-path "stdlib.lisp")

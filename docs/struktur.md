@@ -7,6 +7,8 @@ golisp2/
   build/                 Build-Artefakte (via ./build.sh)
     golisp2              Hauptbinary: CLI + REPL + --swank-Modus (SWANK-Server)
   build.sh               baut golisp2 nach ./build/
+  installLib.sh          kopiert test-framework.lisp und konstanten.lisp nach
+                         /usr/local/lib/golisp2 (oder in ein angegebenes Ziel)
   tmp/                   temporäres Verzeichnis des Projekts (nicht /tmp !)
 
   tools/

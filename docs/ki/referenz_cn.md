@@ -63,7 +63,7 @@
 | `(unwind-protect protected cleanup)` | 总是执行清理 | |
 | `(lock mutex . body)` | 临界区 | `mutex` 来自 `lock-make`；body 同 `begin` |
 | `(eval form)` | 全局求值 | 总是在 `Env.Root()` 中 |
-| `(load "file")` | 加载文件 | 总是在全局环境中运行（同 CL），即使在函数内调用；看不到调用者的局部变量 |
+| `(load "file")` | 加载文件 | 总是在全局环境中运行（同 CL），即使在函数内调用；看不到调用者的局部变量。相对名称：先查项目，再查库目录 `$GOLISP_PATH`、`/usr/local/lib/golisp2`、`/usr/lib/golisp2`（`load-system`、`defined-in`、`get-file-path` 相同；`file-read`/`file-exists?` 不查） |
 | `(prog1 first . rest)` | 返回第一个值 | |
 | `(prog2 a b . rest)` | 返回 b | |
 | `(cond (test result) ...)` | 条件 | `else`/`t` = 默认分支 |

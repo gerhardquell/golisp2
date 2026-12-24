@@ -513,21 +513,34 @@ GoLisps `load`-Funktion sucht Bibliotheken über eine definierte Pfadliste,
 
 Beim Aufruf `(load "dateiname.lisp")` sucht GoLisp in dieser Reihenfolge:
 
-1. **Wie angegeben** — Aktuelles Verzeichnis oder absoluter/relativer Pfad
-2. **`/lib/golib`** — Systemweite Bibliotheken
-3. **`/usr/local/lib/golib`** — Lokale System-Bibliotheken
-4. **`./golib`** — Projektlokale Bibliotheken
-5. **`GOLISP_PATH`** — Doppelpunkt-getrennte eigene Pfade aus der Umgebungsvariable
+1. **Absoluter Pfad** — wird direkt benutzt, danach keine weitere Suche
+2. **Projekt** — `set-working-directory` (falls gesetzt), dann aktuelles Verzeichnis
+3. **`GOLISP_PATH`** — eigene Verzeichnisse, Doppelpunkt-getrennt, von links nach rechts
+4. **`/usr/local/lib/golisp2`** — selbst installierte Bibliotheken
+5. **`/usr/lib/golisp2`** — Bibliotheken aus einem Paket
+
+Ebenso suchen `load-system`, `defined-in` und `get-file-path`. Alle anderen
+Dateifunktionen (`file-read`, `file-exists?`, `directory-files` …) und das
+Hauptprogramm `golisp2 datei.lisp` kennen nur die Stufen 1 und 2. Eigene Daten
+liest eine Bibliothek mit `(file-read (get-file-path "name/daten.txt"))`.
+
+`GOLISP_PATH` wird einmal je Prozess gelesen; Änderungen wirken nach einem Neustart.
+
+### Mitgelieferte Bibliotheken installieren
+
+```bash
+./installLib.sh                  # test-framework.lisp und konstanten.lisp nach /usr/local/lib/golisp2
+./installLib.sh ~/mylisp         # oder in ein eigenes Verzeichnis (dann GOLISP_PATH setzen)
+```
 
 ### Beispiele
 
 ```lisp
-; Aus dem aktuellen Verzeichnis laden (abwärtskompatibel)
-(load "myscript.lisp")
+; Aus dem Projekt laden, sonst aus einem Library-Ort
+(load "test-framework.lisp")
 
-; Aus dem ./golib/-Unterverzeichnis laden
-; (sucht ./golib/utils.lisp)
-(load "utils.lisp")
+; Teil einer Bibliothek mit eigenem Verzeichnis: immer mit Verzeichnis laden
+(load "name/teil.lisp")
 
 ; Absolute Pfade funktionieren wie gehabt
 (load "/home/user/projects/common/stdlib.lisp")
@@ -536,22 +549,21 @@ Beim Aufruf `(load "dateiname.lisp")` sucht GoLisp in dieser Reihenfolge:
 ### Eigene Pfade setzen
 
 ```bash
-# Eigene Bibliotheks-Verzeichnisse hinzufügen
-export GOLISP_PATH=/opt/golisp2:/home/user/mylisp
+# Eigene Bibliotheks-Verzeichnisse, Vorrang vor den installierten
+export GOLISP_PATH=/opt/mylisp:/home/user/mylisp
 
-./build/golisp2 -e '(load "mylib.lisp")'  ; durchsucht auch GOLISP_PATH
+./build/golisp2 -e '(load "mylib.lisp")'  # durchsucht auch GOLISP_PATH
 ```
 
 ### Beispiel-Projektstruktur
 
 ```
-my-project/
-├── golib/              # projektlokale Bibliotheken
-│   ├── utils.lisp
-│   └── helpers.lisp
-├── main.lisp           # Einstiegspunkt: (load "utils.lisp")
+my-project/                 # hier starten
+├── main.lisp               # Einstiegspunkt: (load "src/utils.lisp")
+├── src/
+│   └── utils.lisp
 └── tests/
-    └── test-main.lisp  # kann ebenfalls (load "utils.lisp")
+    └── test-main.lisp      # (load "test-framework.lisp") aus dem Library-Ort
 ```
 
 ---

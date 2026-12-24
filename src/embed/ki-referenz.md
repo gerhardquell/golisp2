@@ -65,7 +65,7 @@ Namen, 1 Implementierung), daher 60 Zweige aber 62 Namen.
 | `(unwind-protect protected cleanup)` | Cleanup immer | |
 | `(lock mutex . body)` | Kritischer Abschnitt | `mutex` aus `lock-make`; Body wie `begin` |
 | `(eval form)` | Globales Eval | Immer `Env.Root()` |
-| `(load "file")` | Datei laden | läuft immer im globalen Env (CL), auch aus einer Funktion; sieht die lokalen Variablen des Aufrufers nicht |
+| `(load "file")` | Datei laden | läuft immer im globalen Env (CL), auch aus einer Funktion; sieht die lokalen Variablen des Aufrufers nicht. Relative Namen: erst Projekt, dann Library-Orte `$GOLISP_PATH`, `/usr/local/lib/golisp2`, `/usr/lib/golisp2` (ebenso `load-system`, `defined-in`, `get-file-path`; `file-read`/`file-exists?` nicht) |
 | `(prog1 first . rest)` | Ersten Wert returnen | |
 | `(prog2 a b . rest)` | b returnen | |
 | `(cond (test result) ...)` | Conditional | `else`/`t` = Default |

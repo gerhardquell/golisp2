@@ -143,7 +143,7 @@ Wichtige:
   cleanup-expr1 cleanup-expr2)
 
 (eval form)                       ; Globales Eval (in Env.Root())
-(load "file.lisp")                ; Datei laden (⚠️ siehe §9)
+(load "file.lisp")                ; Datei laden: Projekt, dann Library-Orte (⚠️ siehe §9)
 ```
 
 ### Multiple Values
@@ -349,7 +349,7 @@ Details: `docs/lisp-semantik.md`, Abschnitt „Sandbox“.
 (file-delete "f.txt")             ; Löschen
 (set-working-directory "./projekt") ; Arbeitsverzeichnis setzen
 (get-working-directory)            ; → Pfad oder ()
-(get-file-path "f.txt")           ; Absoluter Pfad
+(get-file-path "f.txt")           ; Gefundener Pfad, gesucht wie load (auch Library-Orte)
 (file-read "sys-stdin")           ; stdin bis EOF
 (file-write "sys-stdout" "x")     ; stdout (SWANK-sichtbar)
 (file-write "sys-stderr" "x")     ; stderr

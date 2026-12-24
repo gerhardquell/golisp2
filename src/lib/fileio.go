@@ -15,14 +15,18 @@
 // Pfad-Auflösung:
 //   (set-working-directory "./projekt")  → Arbeitsverzeichnis setzen
 //   (get-working-directory)              → gesetztes Arbeitsverzeichnis, sonst Prozess-Verzeichnis
-//   (get-file-path "datei.txt")          → erster existierender Pfad
+//   (get-file-path "datei.txt")          → erster existierender Pfad, auch in Library-Orten
 //   (directory-files "dir" ["*.lisp"])   → sortierte Namen, Verzeichnisse mit "/"
 //
 // Suchreihenfolge beim Lesen:
 //   1. Absolute Pfade (immer Vorrang)
 //   2. working-directory (falls gesetzt)
 //   3. Datei wie angegeben (relativ zum Prozess-Verzeichnis)
-//   4. GOLISP_PATH + Standard-Library-Verzeichnisse
+// Nur load, load-system, defined-in und get-file-path suchen danach in den
+// Library-Orten (resolveLibPath):
+//   4. $GOLISP_PATH, von links nach rechts
+//   5. /usr/local/lib/golisp2
+//   6. /usr/lib/golisp2
 //
 // Beim Schreiben (file-write/file-append):
 //   1. Absolute Pfade unverändert
@@ -56,7 +60,7 @@ var (
   workingDirectory   string
   workingDirectoryMu sync.RWMutex
 
-  // librarySearchPaths: systemweite Library-Pfade (GOLISP_PATH, /lib/golib, ...).
+  // librarySearchPaths: Library-Orte (GOLISP_PATH, /usr/local/lib/golisp2, ...).
   librarySearchPaths     []string
   librarySearchPathsOnce sync.Once
 )
@@ -186,10 +190,11 @@ func fnGetWorkingDirectory(args []*Cell) (*Cell, error) {
   return MakeStr(dir), nil
 }
 
-// get-file-path: (get-file-path "datei.txt") → erster existierender Pfad
+// get-file-path: (get-file-path "datei.txt") → erster existierender Pfad,
+// gesucht wie bei load (auch in den Library-Orten)
 func fnGetFilePath(args []*Cell) (*Cell, error) {
   if args[0].Type != STRING { return nil, fmt.Errorf("get-file-path: String erwartet") }
-  resolved, err := resolvePath(args[0].Val)
+  resolved, err := resolveLibPath(args[0].Val)
   if err != nil { return nil, fmt.Errorf("get-file-path '%s': %v", args[0].Val, err) }
   return MakeStr(resolved), nil
 }
@@ -224,7 +229,7 @@ func fnDirectoryFiles(args []*Cell) (*Cell, error) {
 }
 
 // resolvePath löst einen Dateinamen nach der dokumentierten Reihenfolge auf.
-// Nur für Lese-Zugriffe: die Datei muss existieren.
+// Die Datei muss existieren. Library-Orte: nur resolveLibPath.
 func resolvePath(filename string) (string, error) {
   // 1. Absolute Pfade haben immer Vorrang.
   if filepath.IsAbs(filename) {
@@ -250,15 +255,24 @@ func resolvePath(filename string) (string, error) {
     return filename, nil
   }
 
-  // 4. Systemweite Library-Suchpfade
-  for _, dir := range getLibrarySearchPaths() {
+  return "", fmt.Errorf("'%s' nicht gefunden", filename)
+}
+
+// resolveLibPath: wie resolvePath, danach die Library-Orte.
+func resolveLibPath(filename string) (string, error) {
+  return resolveLibPathIn(filename, getLibrarySearchPaths())
+}
+
+func resolveLibPathIn(filename string, orte []string) (string, error) {
+  resolved, err := resolvePath(filename)
+  if err == nil || filepath.IsAbs(filename) { return resolved, err }
+  for _, dir := range orte {
     full := filepath.Join(dir, filename)
-    if _, err := os.Stat(full); err == nil {
+    if _, serr := os.Stat(full); serr == nil {
       return full, nil
     }
   }
-
-  return "", fmt.Errorf("'%s' nicht gefunden in Suchpfaden", filename)
+  return "", fmt.Errorf("%w – auch nicht in %s", err, strings.Join(orte, ", "))
 }
 
 // resolveWritePath löst einen Dateinamen für Schreib-Zugriffe auf.
@@ -280,12 +294,9 @@ func getLibrarySearchPaths() []string {
   return librarySearchPaths
 }
 
-// initLibrarySearchPaths baut die systemweiten Suchpfade auf.
+// initLibrarySearchPaths baut die Library-Orte auf: eigene vor installierten.
 func initLibrarySearchPaths() []string {
   var paths []string
-  paths = append(paths, "/lib/golib")
-  paths = append(paths, "/usr/local/lib/golib")
-  paths = append(paths, "./golib")
   if golispPath := os.Getenv("GOLISP_PATH"); golispPath != "" {
     for _, p := range strings.Split(golispPath, ":") {
       if p != "" {
@@ -293,7 +304,7 @@ func initLibrarySearchPaths() []string {
       }
     }
   }
-  return paths
+  return append(paths, "/usr/local/lib/golisp2", "/usr/lib/golisp2")
 }
 
 // joinStrings verbindet mehrere Cell-Werte zu einem String

@@ -680,5 +680,13 @@ Sandbox-Code steuerte den Kontrollfluss des Hosts, und der Sprungwert kam ohne
 `sandboxKopie` heraus.
 **Fix:** `sandbox-eval` gibt keine Block-Marken mehr hinein; es gilt der
 Fehler aus Q1 („kein umgebender block …“), fangbar mit `trap`. Entkommende
-`throw`- und `go`-Signale macht `sprungFehler` (`sandbox.go`) an der Grenze zu
+`throw`- und `go`-Signale macht `grenzFehler` (`sandbox.go`) an der Grenze zu
 normalen Fehlern (`sandbox-eval: throw k verlässt die Sandbox …`).
+
+### Q3. Fehlerwert verließ die Sandbox ohne Kopie  [FIXED 0.44.4]
+**Symptom:** Sandbox-Code warf `(error l)`; änderte der Host den mit `trap`
+oder `handler-case` gefangenen Wert (`rplaca`), änderte er auch `l` in der
+Sandbox.
+**Fix:** `grenzFehler` ersetzt den Wert des `LispError` durch seine
+`sandboxKopie`; Ort und Aufrufkette bleiben. Ein zyklischer Fehlerwert ergibt
+`sandbox-eval: zirkuläre Liste`.

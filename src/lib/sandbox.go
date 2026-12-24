@@ -275,7 +275,7 @@ func fnSandboxEval(args []*Cell, ectx evalCtx) (*Cell, error) {
     for f := forms; f != nil && f.Type == LIST; f = f.Cdr {
       var err error
       if res, err = evalWithCtx(f.Car, root, inner); err != nil {
-        fertig <- ergebnis{nil, sprungFehler(err)}
+        fertig <- ergebnis{nil, grenzFehler(err)}
         return
       }
     }
@@ -299,17 +299,26 @@ func fnSandboxEval(args []*Cell, ectx evalCtx) (*Cell, error) {
   }
 }
 
-// sprungFehler macht aus einem throw- oder go-Signal, das die Sandbox
-// verlassen will, einen normalen Fehler: der Sprungwert käme sonst ohne
+// grenzFehler: Fehler auf dem Weg aus der Sandbox. Ein throw- oder
+// go-Signal wird ein normaler Fehler: der Sprungwert käme sonst ohne
 // sandboxKopie zum Host. return-from scheitert schon innen (leeres dyn).
-func sprungFehler(err error) error {
+// Den Wert eines LispError ersetzt seine Kopie an Ort und Stelle: so bleiben
+// Ort, Aufrufkette und load-Hülle; jeder LispError entsteht je Fehler neu.
+func grenzFehler(err error) error {
   var tv *throwValue
   var gs *goSignal
+  var le *LispError
   switch {
   case errors.As(err, &tv): // As: load umhüllt das Signal
     return fmt.Errorf("sandbox-eval: throw %s verlässt die Sandbox – kein passendes catch in der Sandbox", tv.tag)
   case errors.As(err, &gs):
     return fmt.Errorf("sandbox-eval: go %s verlässt die Sandbox – kein passendes tagbody in der Sandbox", gs.tag)
+  case errors.As(err, &le):
+    kopie, kerr := sandboxKopie(le.Msg, false)
+    if kerr != nil {
+      return kerr
+    }
+    le.Msg = kopie
   }
   return err
 }

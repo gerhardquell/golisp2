@@ -453,3 +453,84 @@ func TestSandboxSprungInnen(t *testing.T) {
     sbWant(t, env, "(catch 'k (sandbox-eval sb '"+f.innen+"))", f.want)
   }
 }
+
+// Auch der Fehlerwert geht als Kopie über die Grenze: der Host ändert den
+// gefangenen Wert, die Sandbox merkt nichts davon.
+func TestSandboxFehlerwertKopie(t *testing.T) {
+  datei := filepath.Join(t.TempDir(), "fehler.lisp")
+  if err := os.WriteFile(datei, []byte("(error l)"), 0o600); err != nil {
+    t.Fatal(err)
+  }
+  env := sbEnv(t, "(make-sandbox :erlaube '(load))")
+  for _, f := range []struct{ wert, aendern, lesen, want string }{
+    {`(list 1 2)`, "(rplaca e 99)", "l", "(1 2)"},
+    {`(vector 1 2)`, "(setf (aref e 0) 99)", "(aref l 0)", "1"},
+    {`(let ((h (make-hash-table))) (setf (gethash 'a h) 1) h)`, "(setf (gethash 'a e) 99)", "(gethash 'a l)", "1"},
+    {`(list 1 (vector (list 2 3)))`, "(rplaca (aref (cadr e) 0) 99)", "l", "(1 #((2 3)))"},
+  } {
+    for _, wurf := range []string{
+      "(error l)",
+      `(load "` + datei + `")`, // von load umhüllt
+      "(unwind-protect (error l) 1)",
+      "(handler-case (error l) (gibtsnicht (e) 1))", // Re-Signal
+    } {
+      sbWant(t, env, "(sandbox-eval sb '(progn (define l "+f.wert+") 'ok))", "ok")
+      sbWant(t, env, "(trap (sandbox-eval sb '"+wurf+") (lambda (e) "+f.aendern+" 'ok))", "ok")
+      sbWant(t, env, "(sandbox-eval sb '"+f.lesen+")", f.want)
+    }
+    // Condition mit veränderbarem Slot
+    sbWant(t, env, "(sandbox-eval sb '(progn (define l "+f.wert+") 'ok))", "ok")
+    sbWant(t, env, "(define-condition voll (error) (wert))", "voll")
+    sbWant(t, env, "(sandbox-eval sb '(define-condition voll (error) (wert)))", "voll")
+    sbWant(t, env, "(handler-case (sandbox-eval sb '(signal 'voll :wert l)) (voll (c) (let ((e (voll-wert c))) "+f.aendern+" 'ok)))", "ok")
+    sbWant(t, env, "(sandbox-eval sb '"+f.lesen+")", f.want)
+  }
+}
+
+// Ein zyklischer Fehlerwert lässt sich nicht kopieren: fangbarer Fehler,
+// kein Hänger, auch wenn load ihn umhüllt.
+func TestSandboxFehlerwertZyklus(t *testing.T) {
+  datei := filepath.Join(t.TempDir(), "zyklus.lisp")
+  if err := os.WriteFile(datei, []byte("(error l)"), 0o600); err != nil {
+    t.Fatal(err)
+  }
+  env := sbEnv(t, "(make-sandbox :erlaube '(load))")
+  meldung := errZirkulaer(grenzName).Error()
+  for _, bau := range []string{
+    "(progn (define l (list 1 2)) (rplacd (cdr l) l) 'ok)",
+    "(progn (define l (list 1 2)) (rplaca l l) 'ok)",
+    "(progn (define l (vector 1 2)) (setf (aref l 0) l) 'ok)",
+  } {
+    sbWant(t, env, "(sandbox-eval sb '"+bau+")", "ok")
+    for _, wurf := range []string{"(error l)", `(load "` + datei + `")`} {
+      form := "(sandbox-eval sb '" + wurf + ")"
+      sbFrist(t, env, form, meldung)
+      sbWant(t, env, "(trap "+form+" (lambda (e) e))", `"`+meldung+`"`)
+      sbWant(t, env, "(handler-case "+form+" (error (e) 'gefangen))", "gefangen")
+    }
+  }
+}
+
+// Die Kopie ersetzt nur den Wert: Fehlertext, Ort und Aufrufkette bleiben.
+func TestSandboxFehlerwertOrt(t *testing.T) {
+  datei := filepath.Join(t.TempDir(), "ort.lisp")
+  if err := os.WriteFile(datei, []byte("\n(error (list 1 2))"), 0o600); err != nil {
+    t.Fatal(err)
+  }
+  env := sbEnv(t, "(make-sandbox :erlaube '(load))")
+  sbRun(env, `(sandbox-eval sb "(defun wirf (x) (error x) 1)")`)
+  ort := func(wurf string) string {
+    c, err := sbRun(env, "(trap (sandbox-eval sb '"+wurf+") (lambda (e ort) ort))")
+    if err != nil {
+      t.Fatal(err)
+    }
+    return c.Val
+  }
+  if o := ort("(wirf (list 1 2))"); !strings.Contains(o, "in Zeile 1: (error x)") || !strings.Contains(o, "aufgerufen von (wirf (list 1 2))") {
+    t.Errorf("Ort und Aufrufkette fehlen: %q", o)
+  }
+  if o := ort(`(load "` + datei + `")`); !strings.Contains(o, datei+":2: (error (list 1 2))") {
+    t.Errorf("Ort hinter load fehlt: %q", o)
+  }
+  sbWantErr(t, env, `(sandbox-eval sb '(load "`+datei+`"))`, "load "+datei+": (1 2)")
+}

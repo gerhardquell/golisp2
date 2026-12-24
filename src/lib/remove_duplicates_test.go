@@ -12,6 +12,7 @@
 package lib
 
 import (
+  "context"
   "fmt"
   "math"
   "math/rand"
@@ -72,9 +73,9 @@ type rdGenerator struct {
 }
 
 func (g *rdGenerator) wert(tiefe int) *Cell {
-  arten := 11
+  arten := 12
   if tiefe >= 3 {
-    arten = 8
+    arten = 9
   }
   switch g.r.Intn(arten) {
   case 0:
@@ -93,6 +94,11 @@ func (g *rdGenerator) wert(tiefe int) *Cell {
     return MakeNil()
   case 7:
     return g.fertig[g.r.Intn(len(g.fertig))]
+  case 8:
+    // länger als der gehashte Teil, Unterschied am Anfang, in der Mitte, am Ende
+    b := []byte(strings.Repeat("x", 9000+g.r.Intn(2)))
+    b[[]int{0, 4500, len(b) - 1}[g.r.Intn(3)]] = "xy"[g.r.Intn(2)]
+    return MakeStr(string(b))
   }
   c := MakeNil()
   if g.r.Intn(4) == 0 {
@@ -191,12 +197,66 @@ func TestRemoveDuplicatesSchnell(t *testing.T) {
   }
 }
 
-// Auch im schlechtesten Fall (ein Korb) greift das Zeitlimit der Sandbox.
+// rdLang: String der Länge 2^n durch Verdoppeln.
+const rdLang = `(defun lang (n) (let ((s "x")) (dotimes (i n) (set! s (string-append s s))) s))
+  (defun baum (n) (let ((b 1)) (dotimes (i n) (set! b (cons b b))) b)) `
+
+// Lange Strings gehen nicht in voller Länge in den Schlüssel ein; gleicher
+// Anfang bei gleicher Länge (Pfade) füllt trotzdem keinen gemeinsamen Korb.
+func TestRemoveDuplicatesLangeStrings(t *testing.T) {
+  for src, want := range map[string]string{
+    `(length (remove-duplicates (make-list 100000 :initial-element (lang 22))))`: "1",
+    `(let ((s (lang 13))) (length (remove-duplicates
+       (mapcar (lambda (i) (string-append s (number->string (+ i 100000)))) (iota 10000)))))`: "10000",
+    // Unterschied in der Mitte
+    `(let ((s (lang 10))) (length (remove-duplicates
+       (mapcar (lambda (i) (string-append s (number->string (+ i 100000)) s)) (iota 20000)))))`: "20000",
+  } {
+    env := rdEnv(t)
+    fertig := make(chan string, 1)
+    start := time.Now()
+    go func() {
+      n, err := sbRun(env, rdLang+src)
+      fertig <- fmt.Sprint(n, err)
+    }()
+    select {
+    case got := <-fertig:
+      if got != want+" <nil>" {
+        t.Errorf("%s: %s", src, got)
+      }
+      t.Logf("%v: %s", time.Since(start), src)
+    case <-time.After(3 * time.Second):
+      t.Errorf("%s: läuft nach 3 s noch", src)
+    }
+  }
+}
+
+// Abbruch-Kontext greift zeitnah in jeder Schleife. Direkt an der Primitive
+// gemessen: sandbox-eval kehrt zur Frist zurück, auch wenn sie weiterrechnet.
 func TestRemoveDuplicatesAbbruch(t *testing.T) {
-  env := sbEnv(t, "(make-sandbox :zeitlimit 1)")
-  _, err := sbRun(env, `(sandbox-eval sb '(let ((k (make-list 400 :initial-element 1)))
-    (remove-duplicates (mapcar (lambda (i) (append k (list i))) (iota 30000)))))`)
-  if err == nil || !strings.Contains(err.Error(), "Zeitlimit 1 s überschritten") {
-    t.Errorf("Fehler %v", err)
+  for name, src := range map[string]string{
+    "Schlüssel": `(make-list 200000 :initial-element (make-list 256 :initial-element (lang 22)))`,
+    "gleicher Anfang": `(let ((k (make-list 400 :initial-element 1)))
+       (mapcar (lambda (i) (append k (list i))) (iota 20000)))`,
+    // letztes Element: jeder Vergleich mit dem Korb dauert für sich lange
+    "ein Element gegen den Korb": `(let ((b (baum 18)))
+       (append (mapcar (lambda (i) (cons b i)) (iota 3000)) (list (cons (baum 18) 'x))))`,
+  } {
+    liste, err := sbRun(rdEnv(t), rdLang+src)
+    if err != nil {
+      t.Fatal(err)
+    }
+    ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+    start := time.Now()
+    _, err = fnRemoveDuplicates([]*Cell{liste}, evalCtx{run: &runState{ctx: ctx}})
+    dauer := time.Since(start)
+    cancel()
+    if err == nil || !strings.Contains(err.Error(), "eval: cancelled") {
+      t.Errorf("%s: Fehler %v", name, err)
+    }
+    if dauer > 800*time.Millisecond {
+      t.Errorf("%s: Abbruch erst nach %v", name, dauer)
+    }
+    t.Logf("%s: Abbruch nach %v", name, dauer)
   }
 }

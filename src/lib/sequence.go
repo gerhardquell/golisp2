@@ -327,6 +327,11 @@ func seqSearchFn(env *Env, name string, isIf bool) ctxFn {
 // unter maxTiefe bleiben.
 const korbKnoten = 256
 
+// korbBytes: so viele Bytes von Anfang und Ende eines Strings gehen neben der
+// Länge in den Schlüssel ein. Nur der Anfang genügt nicht: gleich lange Pfade
+// mit langem gemeinsamem Anfang lägen alle in einem Korb.
+const korbBytes = 4096
+
 // remove-duplicates: (remove-duplicates liste) → frische Liste, erstes
 // Vorkommen je Wert bleibt, Vergleich wie member (cellEqual). Der Schlüssel
 // verteilt nur auf Körbe, darin entscheidet cellEqual, neueste zuerst —
@@ -339,6 +344,9 @@ func fnRemoveDuplicates(args []*Cell, ectx evalCtx) (*Cell, error) {
   schluessel := make([]uint64, len(items))
   var h maphash.Hash
   for i, x := range items {
+    if err := ectx.check(); err != nil {
+      return nil, err
+    }
     h.Reset()
     rest := korbKnoten
     if korbSchluessel(&h, x, &rest) {
@@ -352,14 +360,14 @@ func fnRemoveDuplicates(args []*Cell, ectx evalCtx) (*Cell, error) {
   korb := make(map[uint64]int) // Schlüssel → neuestes behaltenes Element
 naechstes:
   for i, x := range items {
-    if err := ectx.check(); err != nil {
-      return nil, err
-    }
     neuestes, belegt := korb[schluessel[i]]
     if !belegt {
       neuestes = -1
     }
     for j := neuestes; j >= 0; j = davor[j] {
+      if err := ectx.check(); err != nil {
+        return nil, err
+      }
       gleich, err := cellEqual(x, behalten[j])
       if err != nil {
         return nil, fmt.Errorf("remove-duplicates: %w", err)
@@ -401,7 +409,13 @@ func korbSchluessel(h *maphash.Hash, c *Cell, rest *int) bool {
       maphash.WriteComparable(h, c.Int)
       return false
     case ATOM, STRING:
-      h.WriteString(c.Val)
+      maphash.WriteComparable(h, len(c.Val))
+      if len(c.Val) <= 2*korbBytes {
+        h.WriteString(c.Val)
+      } else {
+        h.WriteString(c.Val[:korbBytes])
+        h.WriteString(c.Val[len(c.Val)-korbBytes:])
+      }
       return false
     case LIST, LAMBDA, MACRO:
       if korbSchluessel(h, c.Car, rest) {

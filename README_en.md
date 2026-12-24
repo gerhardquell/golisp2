@@ -59,6 +59,7 @@ GoLisp2 is a modern Lisp interpreter built in Go, featuring **tail-call optimiza
 - **Regular expressions**: `regex-match`, `regex-find` (with groups), `regex-find-all`, `regex-replace` (`$1`), `regex-split` — Go RE2, pattern first
 - **Time**: `(now)` returns Unix seconds as a float, `(format-time "%F %T" [time] [:utc])` formats strftime-style
 - **Files and directories**: `file-read`, `file-write`, …, `directory-files` (sorted, directories end in `/`)
+- **Big files** line by line without loading them: `find-bigfile`, `sort-bigfile`, `merge-bigfiles`, `insert-bigfile`, `delete-bigfile`
 - **Hash tables**: `make-hash-table`, `gethash`, `puthash`, `maphash`, … (argument order: `(puthash KEY TABLE VALUE)` – table in 2nd position, unlike Emacs Lisp; prefer `(setf (gethash k h) v)`)
 - **Vectors**: `make-array`, `vector`, `aref`, `aset` / `(setf (aref v i) x)`, `vector-push-extend` — O(1) access, one-dimensional; `length` and `coerce` know them
 - **Math**: `truncate`, `ceiling`, `round`, `gcd`, `ash`, `parse-int`, `parse-float`; CAS via Maxima subprocess (`maxima-open`, `maxima-eval`, `maxima-close`)
@@ -596,6 +597,7 @@ my-project/                 # start here
 | **Types** | `type-of`, `typep`, `typecase`, `etypecase`, `check-type`, `deftype`, `subtypep` |
 | **I/O** | `print`, `println`, `read`, `load` (with search path), `exec`, `shell-output` |
 | **Files** | `file-write`, `file-append`, `file-read`, `file-exists?`, `file-delete`, `directory-files` |
+| **Big files** | `find-bigfile`, `sort-bigfile`, `merge-bigfiles`, `insert-bigfile`, `delete-bigfile` |
 | **Concurrency** | `parfunc`, `spawn`, `chan-make`, `chan-send`, `chan-recv`, `chan-try-recv`, `chan-try-send`, `chan-close`, `chan-closed?`, `chan-select`, `lock-make`, `pool-map` |
 | **AI** | `sigo`, `sigo*`, `sigo-request`, `sigo-models`, `sigo-host`, `sigo-usage`, `sigo-usage-reset`, `sigo-system-prompt`, `sigo-reference`, `sigo-costs`, `sigo-budget`, `sigo-model-info` |
 | **Genetic Algorithms** | `ga-create`, `ga-init`, `ga-cross`, `ga-calc`, `ga-select`, `ga-result`, `ga-mut`, `ga-print`, `ga?` |
@@ -667,6 +669,7 @@ GoLisp is built on the **Centaur** concept: humans as meta-deciders, AIs as spec
 - Go 1.26 or later
 - Optional: [sigoREST](https://github.com/gerhardquell/sigoREST) server for AI features — without it `(sigo …)`
   signals an error, everything else works
+- Optional: [`rg`](https://github.com/BurntSushi/ripgrep) for `find-bigfile`, GNU `sort` for `sort-bigfile` and `merge-bigfiles`
 
 ---
 

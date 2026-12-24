@@ -195,6 +195,7 @@
 | `defsystem` | System aus Dateien (:components) mit Abhaengigkeiten (:depends-on) definieren |
 | `deftype` | Eigener Typname: (deftype ziffer () '(integer 0 9)), mit Parametern (deftype bis (&optional (n '*)) …) |
 | `defvar` | globale Variable definieren, nur wenn ungebunden; Name wird special (dynamisch per let/progv) |
+| `delete-bigfile` | Zeilen nach Nummer, Liste oder :dubletten entfernen -> Anzahl (delete-bigfile ein aus was) |
 | `digit-char` | Ziffer zum Gewicht in radix (Default 10) oder () |
 | `digit-char-p` | Ziffernwert in radix (Default 10) oder () |
 | `directory-files` | sortierte Namen in dir, optional Glob-Muster; Verzeichnisse mit / |
@@ -226,6 +227,7 @@
 | `filter` | Elemente, fuer die das Praedikat wahr ist |
 | `find` | erstes passendes Element (:test :key) |
 | `find-all` | alle Vorkommen von item (Default-Test equal?) |
+| `find-bigfile` | Zeilen einer grossen Datei per Regex suchen: ((nr text) ...), mit :aus in Datei -> Anzahl (rg) |
 | `find-if` | erstes Element mit Praedikat (:key) |
 | `first` | Alias fuer car |
 | `flatten` | rekursiv flache Liste; leere Teillisten fallen weg |
@@ -269,6 +271,7 @@
 | `identity` | Argument unverändert zurueckgeben |
 | `ignore-errors` | Makro: bei Fehler nil statt Fehler liefern |
 | `incf` | Makro: place um d (Default 1) erhoehen |
+| `insert-bigfile` | Text nach Zeile n einfuegen, 0 = ganz vorn (insert-bigfile ein aus n text) |
 | `integerp` | t, wenn Ganzzahl (int64); (integerp 3.0) → () |
 | `intern` | interniertes Symbol zum String liefern |
 | `iota` | Liste (0 1 ... n-1) |
@@ -301,6 +304,7 @@
 | `maxima-open` | Maxima-Session starten (externer Prozess, Zustand bleibt erhalten) |
 | `member` | Restliste ab erstem Treffer, &key test test-not key (Default equal?) |
 | `memstats` | Go-Runtime-Memory-Statistiken als Assoziationsliste |
+| `merge-bigfiles` | sortierte Dateien mischen, Schluesselwoerter wie sort-bigfile (GNU sort) |
 | `min` | kleinste Zahl |
 | `minusp` | CL-Name fuer negative? |
 | `mod` | Rest wie CL: abgerundet, Vorzeichen des Divisors ((mod -3 2) → 1) |
@@ -389,6 +393,7 @@
 | `slurp` | stdin komplett als String lesen |
 | `some` | erster wahrer Wert des Praedikats |
 | `sort` | Liste oder Vektor nach Vergleich sortieren (neue Sequenz) |
+| `sort-bigfile` | grosse Datei zeilenweise sortieren (:art :feld :trenner :absteigend; GNU sort) |
 | `spawn` | fn ohne Argumente in neuer Goroutine starten, sofort Ergebnis-Channel mit (:ok wert) oder (:error text) |
 | `sprintf` | C-Format in String umwandeln |
 | `sqrt` | Quadratwurzel, immer Float: (sqrt 16) → 4.0 |

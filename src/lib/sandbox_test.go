@@ -221,18 +221,18 @@ func TestSandboxSperrliste(t *testing.T) {
   }
   slices.Sort(got)
   want := []string{
-    "argv", "browser-open", "defmain", "environ", "exec", "exit",
-    "file-append", "file-delete", "file-write", "fprintf",
+    "argv", "browser-open", "defmain", "delete-bigfile", "environ", "exec", "exit",
+    "file-append", "file-delete", "file-write", "find-bigfile", "fprintf",
     "ga-calc", "ga-create", "ga-cross", "ga-init", "ga-mut", "ga-print",
     "ga-result", "ga-select", "ga?", "getenv", "gets",
     "http-port", "http-serve", "http-static", "http-stop", "http-upload",
-    "http-wait", "lisp-implementation-version", "load", "make-sandbox",
-    "maxima-close", "maxima-eval", "maxima-open",
+    "http-wait", "insert-bigfile", "lisp-implementation-version", "load", "make-sandbox",
+    "maxima-close", "maxima-eval", "maxima-open", "merge-bigfiles",
     "pg-close", "pg-connect", "pg-exec", "pg-query", "read-line",
     "redef-log", "redef-log-clear", "redefine-policy", "sandbox-eval",
     "set-working-directory", "sigo", "sigo*", "sigo-budget", "sigo-costs",
     "sigo-host", "sigo-model-info", "sigo-models", "sigo-reference", "sigo-request",
-    "sigo-system-prompt", "sigo-usage", "sigo-usage-reset", "slurp", "system", "trace", "trace?", "untrace",
+    "sigo-system-prompt", "sigo-usage", "sigo-usage-reset", "slurp", "sort-bigfile", "system", "trace", "trace?", "untrace",
     "webserv", "ws-call", "ws-clients", "ws-emit", "ws-emit-to", "ws-eval",
     "ws-export", "ws-unexport",
   }

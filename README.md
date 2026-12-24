@@ -62,6 +62,7 @@ der Go-Runtime und mehreren LLM-Anbietern.
 - **Reguläre Ausdrücke**: `regex-match`, `regex-find` (mit Gruppen), `regex-find-all`, `regex-replace` (`$1`), `regex-split` — Go-RE2, Muster zuerst
 - **Zeit**: `(now)` liefert Unix-Sekunden als Float, `(format-time "%F %T" [zeit] [:utc])` formatiert strftime-artig
 - **Dateien und Verzeichnisse**: `file-read`, `file-write`, …, `directory-files` (sortiert, Verzeichnisse mit `/`)
+- **Große Dateien** zeilenweise, ohne sie zu laden: `find-bigfile`, `sort-bigfile`, `merge-bigfiles`, `insert-bigfile`, `delete-bigfile`
 - **Hash-Tabellen**: `make-hash-table`, `gethash`, `puthash`, `maphash`, … (Argumentreihenfolge: `(puthash KEY TABLE VALUE)` – Tabelle an 2. Stelle, anders als Emacs Lisp; empfohlen `(setf (gethash k h) v)`)
 - **Vektoren**: `make-array`, `vector`, `aref`, `aset` / `(setf (aref v i) x)`, `vector-push-extend` — O(1)-Zugriff, eindimensional; `length` und `coerce` kennen sie
 - **Mathematik**: `truncate`, `ceiling`, `round`, `gcd`, `ash`, `parse-int`, `parse-float`; CAS über Maxima per Subprozess (`maxima-open`, `maxima-eval`, `maxima-close`)
@@ -609,6 +610,7 @@ my-project/                 # hier starten
 | **Typen** | `type-of`, `typep`, `typecase`, `etypecase`, `check-type`, `deftype`, `subtypep` |
 | **I/O** | `print`, `println`, `read`, `load` (mit Suchpfad), `exec`, `shell-output` |
 | **Dateien** | `file-write`, `file-append`, `file-read`, `file-exists?`, `file-delete`, `directory-files` |
+| **Große Dateien** | `find-bigfile`, `sort-bigfile`, `merge-bigfiles`, `insert-bigfile`, `delete-bigfile` |
 | **Parallelität** | `parfunc`, `spawn`, `chan-make`, `chan-send`, `chan-recv`, `chan-try-recv`, `chan-try-send`, `chan-close`, `chan-closed?`, `chan-select`, `lock-make`, `pool-map` |
 | **KI** | `sigo`, `sigo*`, `sigo-request`, `sigo-models`, `sigo-host`, `sigo-usage`, `sigo-usage-reset`, `sigo-system-prompt`, `sigo-reference`, `sigo-costs`, `sigo-budget`, `sigo-model-info` |
 | **Genetische Algorithmen** | `ga-create`, `ga-init`, `ga-cross`, `ga-calc`, `ga-select`, `ga-result`, `ga-mut`, `ga-print`, `ga?` |
@@ -681,6 +683,7 @@ KIs als Spezialisten. Die Sprache soll sein:
 - Go 1.26 oder neuer
 - Optional: [sigoREST](https://github.com/gerhardquell/sigoREST)-Server für die KI-Features — ohne ihn liefert
   `(sigo …)` einen Fehler, alles andere läuft
+- Optional: [`rg`](https://github.com/BurntSushi/ripgrep) für `find-bigfile`, GNU `sort` für `sort-bigfile` und `merge-bigfiles`
 
 ---
 

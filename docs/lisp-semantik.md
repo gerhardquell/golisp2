@@ -802,6 +802,7 @@ Standard-Freigaben:
 | sigo (KI-Aufrufe) | `sigo`, `sigo*`, `sigo-request`, `sigo-models`, `sigo-model-info`, `sigo-reference`, `sigo-usage`, `sigo-costs`, `sigo-budget` — mit Datei lesen zusammen wäre das ein Weg nach außen; freigeben mit `:erlaube` |
 | Shell | `system` |
 | Datei schreiben | `file-write`, `file-append`, `file-delete`, `fprintf`, `set-working-directory` |
+| Große Dateien | `find-bigfile`, `sort-bigfile`, `merge-bigfiles`, `insert-bigfile`, `delete-bigfile` |
 | Prozess | `exit`, `argv`, `getenv`, `environ`, `lisp-implementation-version` |
 | stdin | `read-line`, `gets`, `slurp` |
 | Redefinition, Trace | `redefine-policy`, `redef-log`, `redef-log-clear`, `trace`, `trace?`, `untrace` |

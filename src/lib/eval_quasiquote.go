@@ -25,6 +25,9 @@ func evalQuasiquote(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
 func evalQQ(expr *Cell, env *Env, depth int, ectx evalCtx) (*Cell, error) {
   if expr == nil { return MakeNil(), nil }
   if expr.Type != LIST { return expr, nil }
+  // Verschachtelte Vorlagen zählen mit, ihre Länge nicht (evalQQList iteriert).
+  ectx = ectx.child()
+  if err := ectx.check(); err != nil { return nil, err }
 
   if expr.Car != nil && expr.Car.Type == ATOM {
     switch expr.Car.Val {
@@ -53,30 +56,38 @@ func evalQQ(expr *Cell, env *Env, depth int, ectx evalCtx) (*Cell, error) {
 }
 
 func evalQQList(lst *Cell, env *Env, depth int, ectx evalCtx) (*Cell, error) {
-  if lst == nil || lst.Type != LIST { return lst, nil }
-  car := lst.Car
+  kopf := Cell{Cdr: MakeNil()}
+  ende := &kopf
+  haenge := func(c *Cell) {
+    ende.Cdr = Cons(c, MakeNil())
+    ende = ende.Cdr
+  }
+  ring := neuerRing(lst)
+  for p := lst; p != nil; p = p.Cdr {
+    if p.Type != LIST {
+      ende.Cdr = p // Listenende oder Punktpaar
+      break
+    }
+    if p != lst && ring.zirkulaer(p) { return nil, errZirkulaer("quasiquote") }
+    car := p.Car
 
-  // unquote-splice: ,@expr → gesplicete Liste einfügen
-  if car != nil && car.Type == LIST &&
-    car.Car != nil && car.Car.Type == ATOM && car.Car.Val == "unquote-splice" {
-    if depth == 1 {
+    // unquote-splice: ,@expr → gesplicete Liste einfügen
+    if depth == 1 && car != nil && car.Type == LIST &&
+      car.Car != nil && car.Car.Type == ATOM && car.Car.Val == "unquote-splice" {
       spliced, err := evalWithCtx(car.Cdr.Car, env, ectx.child())
       if err != nil { return nil, err }
-      rest, err := evalQQList(lst.Cdr, env, depth, ectx)
-      if err != nil { return nil, err }
-      return appendList(Primary(spliced), rest), nil
+      s := Primary(spliced)
+      sring := neuerRing(s)
+      for q := s; q != nil && q.Type == LIST; q = q.Cdr {
+        if q != s && sring.zirkulaer(q) { return nil, errZirkulaer("quasiquote") }
+        haenge(q.Car)
+      }
+      continue
     }
+
+    c, err := evalQQ(car, env, depth, ectx)
+    if err != nil { return nil, err }
+    haenge(c)
   }
-
-  processedCar, err := evalQQ(car, env, depth, ectx)
-  if err != nil { return nil, err }
-  processedCdr, err := evalQQList(lst.Cdr, env, depth, ectx)
-  if err != nil { return nil, err }
-  return Cons(processedCar, processedCdr), nil
-}
-
-func appendList(lst, tail *Cell) *Cell {
-  if lst == nil || lst.Type == NIL { return tail }
-  if lst.Type != LIST { return tail }
-  return Cons(lst.Car, appendList(lst.Cdr, tail))
+  return kopf.Cdr, nil
 }

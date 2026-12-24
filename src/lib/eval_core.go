@@ -16,6 +16,7 @@ package lib
 
 import (
   "context"
+  "errors"
   "fmt"
   "sync"
   "sync/atomic"
@@ -87,7 +88,7 @@ func (e evalCtx) child() evalCtx {
 // check prüft Depth-Limit und Cancellation.
 func (e evalCtx) check() error {
   if e.depth > int(atomic.LoadInt32(&maxEvalDepth)) {
-    return &LispError{Msg: MakeStr("eval: maximum recursion depth exceeded")}
+    return &LispError{Msg: tiefenMeldung}
   }
   if e.run != nil && e.run.ctx != nil {
     select {
@@ -97,6 +98,15 @@ func (e evalCtx) check() error {
     }
   }
   return nil
+}
+
+var tiefenMeldung = MakeStr("eval: maximum recursion depth exceeded")
+
+// istTiefenFehler: solche Fehler gehen ohne Präfix nach außen und werden nie
+// verschluckt. Ein Präfix je Ebene wüchse quadratisch auf Gigabytes.
+func istTiefenFehler(err error) bool {
+  var le *LispError
+  return errors.As(err, &le) && le.Msg == tiefenMeldung
 }
 
 // cancelledErr: Fehler bei Abbruch des Kontexts — check() und blockierende
@@ -448,11 +458,7 @@ func evalWithCtx(expr *Cell, env *Env, ectx evalCtx) (res *Cell, err error) {
     }
     args, pooled, err := evalArgsPooled(expr.Cdr, env, ectx.child())
     if err != nil { return nil, err }
-    if ectx.dyn != nil || ectx.run != nil {
-      res, err = callFuncCtx(fn, args, ectx)
-    } else {
-      res, err = fn.Fn(args)
-    }
+    res, err = callFunc(fn, args, ectx)
     if pooled { putArgSlice(args) }
     return res, err
   }
@@ -556,21 +562,21 @@ func anonCtxFn(f ctxFn) *Cell {
   }}
 }
 
-// callFuncCtx: FUNC-Aufruf bei aktiven Bindungen oder Abbruch-Kontext
-// (evalList, applyWithCtx prüfen vorher ectx.dyn != nil || ectx.run != nil
-// — ohne beides zwei Nil-Vergleiche). Weiter gehen dyn und run, damit
-// Callbacks Frist und Abbruch sehen (Sandbox-Spec §3.4); Tiefe 0 wie bei
-// apply. Ohne Hauptdatei-Zustand: defmain im Callback bleibt wirkungslos
-// wie bisher.
-func callFuncCtx(fn *Cell, args []*Cell, ectx evalCtx) (*Cell, error) {
-  f, ok := fn.Env.(ctxFn)
-  if s, ist := fn.Env.(*primStellen); ist {
-    f, ok = s.ctx, s.ctx != nil
+// callFunc ist der einzige FUNC-Aufruf. Primitiven mit Rückruf bekommen
+// Bindungen, Frist und Tiefe weiter: begänne die Tiefe im Rückruf neu, risse
+// eine Endlosrekursion darüber den Prozess ab. Geprüft wird schon hier, weil
+// (apply apply l) ganz ohne evalWithCtx rekursiert. Ohne Hauptdatei-Zustand:
+// defmain im Callback bleibt wirkungslos.
+func callFunc(fn *Cell, args []*Cell, ectx evalCtx) (*Cell, error) {
+  var f ctxFn
+  switch e := fn.Env.(type) {
+  case *primStellen: f = e.ctx
+  case ctxFn: f = e
   }
-  if ok {
-    return f(args, evalCtx{run: ectx.withoutScript().run, dyn: ectx.dyn})
-  }
-  return fn.Fn(args)
+  if f == nil { return fn.Fn(args) }
+  ectx = ectx.withoutScript().child()
+  if err := ectx.check(); err != nil { return nil, err }
+  return f(args, ectx)
 }
 
 func apply(fn *Cell, args []*Cell) (*Cell, error) {
@@ -589,9 +595,7 @@ func Apply(fn *Cell, args []*Cell) (*Cell, error) {
 
 func applyWithCtx(fn *Cell, args []*Cell, ectx evalCtx) (*Cell, error) {
   switch fn.Type {
-  case FUNC:
-    if ectx.dyn != nil || ectx.run != nil { return callFuncCtx(fn, args, ectx) }
-    return fn.Fn(args)
+  case FUNC:   return callFunc(fn, args, ectx)
   case LAMBDA: return applyLambda(fn, args, ectx)
   default:   return nil, fmt.Errorf("apply: '%s' ist keine Funktion", fn)
   }

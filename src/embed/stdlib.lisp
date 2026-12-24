@@ -69,8 +69,7 @@
     (t                        (assoc key (cdr lst)))))
 
 ;; filter: iterativ, sammelt in aus. %list-length: Punkt- oder Ringliste →
-;; Fehler. pred nicht über mapcar rufen: das zählt die Tiefe nicht mit, eine
-;; Endlosrekursion in pred risse den Prozess ab.
+;; Fehler.
 (defun filter (pred lst)
   (%list-length lst "filter")
   (let ((aus (make-array 0))
@@ -125,8 +124,7 @@
 (defun notevery (pred seq &rest more)
   (not (apply every pred seq more)))
 
-;; flatten: iterativ über cdr, rekursiv über car (auch hier ohne mapcar),
-;; sammelt in aus. pfad hält die gerade offenen Unterlisten: enthält eine
+;; flatten: iterativ über cdr, rekursiv über car, sammelt in aus. pfad hält die gerade offenen Unterlisten: enthält eine
 ;; sich selbst → Fehler.
 (defun flatten (lst)
   (define aus (make-array 0))

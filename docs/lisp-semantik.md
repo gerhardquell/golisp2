@@ -543,6 +543,13 @@ bevor die Funktion läuft — wie bei `lambda`:
 ## Rekursionstiefe und `parfunc`
 
 - `eval` bricht ab, wenn die nicht-tail-rekursive Tiefe `MaxEvalDepth` (Default 100000) überschreitet. Ergebnis ist ein `LispError`, kein Prozessabbruch.
+- Die Tiefe zählt seit 0.46.2 durch jeden Rückruf weiter: Primitiven mit
+  Funktionsargument (`mapcar`, `funcall`, `apply`, `sort`, `maphash`, `format`
+  `~/f/` …), `eval`, `parfunc`-Zweige und die Fitness von `ga-calc`. Vorher
+  begann sie dort bei 0, und Endlosrekursion darüber beendete den Prozess
+  (auch aus der Sandbox). Folge: *endliche* Rekursion über Rückrufe reicht
+  weniger tief, über `mapcar` rund 16000 statt 165000 Ebenen. `spawn` und
+  `sandbox-eval` beginnen bei 0 – eigene Goroutine, eigener Stack.
 - `(parfunc erg [:timeout N] e1 e2 ...)` wertet die Formen als parallele Zweige aus.
   `:timeout N` (Sekunden, Zahl-Literal direkt nach dem Namen) bricht wartende Zweige ab,
   an ihrer Stelle steht `()`. Scheitert ein Zweig, steht dort `(:error "text")` (seit 0.25.1,

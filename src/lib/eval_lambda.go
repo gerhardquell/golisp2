@@ -164,7 +164,7 @@ func bindArgs(params *Cell, args []*Cell, tail *Cell, localEnv *Env, ectx evalCt
         }
         vals, ende, err := musterWerte(who, param, args[argIdx])
         if err != nil { return err }
-        if err := bindArgs(param, vals, ende, localEnv, ectx, true, who); err != nil { return err }
+        if err := bindArgs(param, vals, ende, localEnv, ectx.child(), true, who); err != nil { return err }
         argIdx++
         continue
       }

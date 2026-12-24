@@ -55,6 +55,10 @@ func emitUserFunc(st *fmtState, ctrl []rune, pos int, params []pval, colon, at b
     return pos
   }
   result, err := applyWithCtx(fn, []*Cell{arg}, st.ectx)
+  if istTiefenFehler(err) {
+    st.err = err
+    return pos
+  }
   if err != nil {
     st.err = fmt.Errorf("format: ~/%s/: %v", name, err)
     return pos
@@ -98,9 +102,7 @@ func emitConditional(st *fmtState, ctrl []rune, pos int, colon, at bool) int {
     // ~@[...]: wenn nächstes arg wahr (≠nil), body ausführen, arg NICHT verbrauchen
     c := st.peek()
     if c != nil && c.Type != NIL {
-      sub := st.sub(clauses[0])
-      formatRun(sub, ctrlSlice(ctrl, clauses[0]), 0)
-      st.out.WriteString(sub.out.String())
+      st.klausel(ctrl, clauses[0])
     } else {
       st.consume()
     }
@@ -114,9 +116,7 @@ func emitConditional(st *fmtState, ctrl []rune, pos int, colon, at bool) int {
       idx = 1
     }
     if idx < len(clauses) {
-      sub := st.sub(clauses[idx])
-      formatRun(sub, ctrlSlice(ctrl, clauses[idx]), 0)
-      st.out.WriteString(sub.out.String())
+      st.klausel(ctrl, clauses[idx])
     }
     return npos
   }
@@ -124,13 +124,9 @@ func emitConditional(st *fmtState, ctrl []rune, pos int, colon, at bool) int {
   c := st.consume()
   idx := int(toInt(c))
   if idx >= 0 && idx < len(clauses) && idx != defaultIdx {
-    sub := st.sub(clauses[idx])
-    formatRun(sub, ctrlSlice(ctrl, clauses[idx]), 0)
-    st.out.WriteString(sub.out.String())
+    st.klausel(ctrl, clauses[idx])
   } else if defaultIdx >= 0 {
-    sub := st.sub(clauses[defaultIdx])
-    formatRun(sub, ctrlSlice(ctrl, clauses[defaultIdx]), 0)
-    st.out.WriteString(sub.out.String())
+    st.klausel(ctrl, clauses[defaultIdx])
   }
   return npos
 }
@@ -402,9 +398,15 @@ func (st *fmtState) peek() *Cell {
   return st.args[st.idx]
 }
 
-// sub erzeugt einen Sub-State mit getrenntem out (für clauses).
-func (st *fmtState) sub(rng [2]int) *fmtState {
-  return &fmtState{out: &strings.Builder{}, args: st.args, idx: st.idx, ectx: st.ectx, env: st.env}
+// klausel führt eine ~[-Klausel mit eigenem out aus. Ihre Fehler verwirft
+// ~[ seit jeher (z. B. zu wenige Argumente), nur die Tiefengrenze nicht.
+func (st *fmtState) klausel(ctrl []rune, rng [2]int) {
+  sub := &fmtState{out: &strings.Builder{}, args: st.args, idx: st.idx, ectx: st.ectx, env: st.env}
+  formatRun(sub, ctrlSlice(ctrl, rng), 0)
+  if istTiefenFehler(sub.err) {
+    st.err = sub.err
+  }
+  st.out.WriteString(sub.out.String())
 }
 
 // cellToSlice: Liste → []*Cell. Nutzt types_helpers.

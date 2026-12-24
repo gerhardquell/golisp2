@@ -102,6 +102,12 @@ type pval struct {
 // formatRun parst control ab pos, schreibt in st.out.
 // Return: (neue Position, escape-Flag für ~^).
 func formatRun(st *fmtState, ctrl []rune, pos int) (int, bool) {
+  // Blöcke und ~? rekursieren hier; Rückrufe erben die Tiefe über st.ectx.
+  st.ectx = st.ectx.child()
+  if err := st.ectx.check(); err != nil {
+    st.err = err
+    return pos, false
+  }
   for pos < len(ctrl) {
     r := ctrl[pos]
     if r != '~' {

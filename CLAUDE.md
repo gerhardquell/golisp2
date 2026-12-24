@@ -162,6 +162,13 @@ Dynamisches `let` setzt nur `ectx.dyn` (unveränderliche Kette) und macht
 `continue` — beim Verlassen wird nichts zurückgesetzt. Wer Bindungen per
 `defer`/Restore baut, zerstört TCO.
 
+**Tiefe zählt durch jeden Rückruf**
+Primitiven mit Rückruf (`defCtxPrim`) reichen ihren `ectx` an `applyWithCtx`
+weiter, nie `evalCtx{}` oder `apply`: sonst beginnt die Tiefe neu, und
+Endlosrekursion darüber endet als Go-Stacküberlauf, den kein `recover` fängt.
+Bei 0 beginnen nur Einstiege von außen und Goroutinen, auf die niemand wartet
+(`spawn`, `sandbox-eval`). Wächter: `rueckruf_tiefe_test.go` — neue Wege dort eintragen.
+
 **`(eval form)` läuft im globalen Environment (`Env.Root()`)**
 Nicht im dynamischen Lambda-Scope — Common-Lisp-Semantik. Notwendig, damit
 Definitionen aus `(eval (read ...))` (REPL, `swank-repl:listener-eval`,

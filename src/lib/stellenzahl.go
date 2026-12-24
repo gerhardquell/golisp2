@@ -39,7 +39,7 @@ func defPrim(env *Env, name string, min, max int, f func([]*Cell) (*Cell, error)
   }})
 }
 
-// defCtxPrim: defPrim für Primitiven mit Rückruf (ctxFn, siehe callFuncCtx).
+// defCtxPrim: defPrim für Primitiven mit Rückruf (ctxFn, siehe callFunc).
 func defCtxPrim(env *Env, name string, min, max int, f ctxFn) {
   g := func(args []*Cell, ectx evalCtx) (*Cell, error) {
     if n := len(args); n < min || max >= 0 && n > max {

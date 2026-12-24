@@ -19,8 +19,8 @@ import (
 
 // gaHandle verpackt einen GA als Lisp-Objekt in Cell.Env.
 type gaHandle struct {
-  ga  *GA
-  dyn *dynBinding // Bindungen des laufenden ga-calc für die Fitness (Spec §3.5)
+  ga   *GA
+  ectx evalCtx // Kontext des laufenden ga-calc für die Fitness (Spec §3.5)
 }
 
 // makeGACell erzeugt einen opaken Handle fuer einen GA.
@@ -136,7 +136,7 @@ func makeLispGenFunc(h *gaHandle, fn *Cell) GenFunc {
     if err != nil {
       return 0
     }
-    result, err := applyWithCtx(fn, []*Cell{genomeCell}, evalCtx{dyn: h.dyn})
+    result, err := applyWithCtx(fn, []*Cell{genomeCell}, h.ectx)
     result = Primary(result)
     if err != nil || result == nil || result.Type != NUMBER {
       return 0
@@ -210,8 +210,9 @@ func fnGaCalc(args []*Cell, ectx evalCtx) (*Cell, error) {
   ga := h.ga
   // Gesetzt vor dem Start der Worker, gelöscht nach ihrem Ende (GaCalc
   // wartet); paralleles ga-calc auf denselben GA war schon vorher ein Race.
-  h.dyn = ectx.dyn.ohneBlocks()
-  defer func() { h.dyn = nil }() // auch bei Panic im Worker
+  ectx.dyn = ectx.dyn.ohneBlocks()
+  h.ectx = ectx
+  defer func() { h.ectx = evalCtx{} }() // auch bei Panic im Worker
   if err := GaCalc(ga); err != nil {
     return nil, fmt.Errorf("ga-calc: %v", err)
   }

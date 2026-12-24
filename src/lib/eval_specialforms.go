@@ -251,6 +251,9 @@ func macroexpandAll(form *Cell, env *Env, ectx evalCtx) (*Cell, error) {
   if form == nil || form.Type != LIST {
     return form, nil
   }
+  // Ohne Ende bei (defmacro m (x) `(m (,x))): die Rekursion zählt selbst mit
+  ectx = ectx.child()
+  if err := ectx.check(); err != nil { return nil, err }
   // quote / quasiquote / function nicht durchdringen
   if form.Car != nil && form.Car.Type == ATOM {
     switch form.Car.Val {
@@ -288,6 +291,7 @@ func macroexpandStep(form *Cell, env *Env, ectx evalCtx) (*Cell, bool, error) {
     return form, false, nil
   }
   fn, err := evalWithCtx(form.Car, env, ectx.child())
+  if istTiefenFehler(err) { return nil, false, err }
   if err != nil || fn.Type != MACRO {
     return form, false, nil
   }

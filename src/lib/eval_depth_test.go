@@ -104,42 +104,38 @@ func TestDepthBudgetIsPerNesting(t *testing.T) {
   })
 }
 
-// TestEvalFormResetsDepthBudget: (eval form) startet bei Tiefe 0 —
-// evalEval erzeugt bewusst einen frischen Kontext (eval_control.go).
-// Gegenprobe zu TestDepthBudgetIsPerNesting mit identischer Verschachtelung.
-func TestEvalFormResetsDepthBudget(t *testing.T) {
+// TestRueckrufZaehltTiefeWeiter: Rückrufe und eval erben die Tiefe des
+// Aufrufers (bis 0.46.1 begannen sie bei 0, Endlosrekursion darüber riss den
+// Prozess ab). Gegenprobe zu TestDepthBudgetIsPerNesting mit identischer
+// Verschachtelung; die volle Grenze prüft rueckruf_tiefe_test.go.
+func TestRueckrufZaehltTiefeWeiter(t *testing.T) {
+  SetErrorWriter(func(string) error { return nil }) // trace schreibt je Ebene
+  defer ResetErrorWriter()
   withDepth(t, 50, func() {
-    viaEval := sumDef + `
-      (defun de (n) (if (= n 0) (eval (quote (sum 12))) (+ (de (- n 1)) 0)))
-      (de 12)`
-    got, err := evalStdlib(t, viaEval)
-    if err != nil {
-      t.Fatalf("(eval form) setzt das Tiefenbudget nicht zurueck: %v", err)
-    }
-    if got.String() != "12" {
-      t.Fatalf("got %s, want 12", got.String())
-    }
-  })
-}
-
-// TestFuncallResetsDepthBudget: apply/funcall erzeugen ebenfalls einen
-// frischen Kontext (apply in eval_core.go). Dokumentiert das IST.
-//
-// Nebenbefund, NICHT von diesem Refactoring verursacht: damit ist die
-// Tiefenbegrenzung kein hartes Limit — Lisp-Code kann sie durch Bouncen
-// ueber funcall/eval beliebig weit umgehen, obwohl beide echten Go-Stack
-// verbrauchen. Siehe PerfTODO §6.
-func TestFuncallResetsDepthBudget(t *testing.T) {
-  withDepth(t, 50, func() {
-    viaFuncall := sumDef + `
-      (defun df (n) (if (= n 0) (funcall (lambda () (sum 12))) (+ (df (- n 1)) 0)))
-      (df 12)`
-    got, err := evalStdlib(t, viaFuncall)
-    if err != nil {
-      t.Fatalf("funcall setzt das Tiefenbudget nicht zurueck: %v", err)
-    }
-    if got.String() != "12" {
-      t.Fatalf("got %s, want 12", got.String())
+    for _, innen := range []string{
+      "(eval (quote (sum 12)))",
+      "(funcall (lambda () (sum 12)))",
+      "(car (parfunc zweige (sum 12)))",
+      "(progn (trace 'sum) (sum 10))",
+      // Fehler in der Fitness zählen als 0, sonst wäre es 12
+      `(let ((ga (ga-create 'bit8 1 2 (lambda (g) (sum 12)))))
+         (ga-init ga) (ga-calc ga) (if (= 0 (car (ga-result ga))) (error "eval: maximum recursion depth exceeded")))`,
+    } {
+      def := sumDef + `
+        (defun de (n) (if (= n 0) ` + innen + ` (+ (de (- n 1)) 0)))`
+      if _, err := evalStdlib(t, def+" (de 0)"); err != nil {
+        t.Errorf("%s sollte allein laufen: %v", innen, err)
+      }
+      got, err := evalStdlib(t, def+" (de 12)")
+      if strings.Contains(innen, "parfunc") { // Zweigfehler steht im Ergebnis
+        if err == nil {
+          t.Errorf("%s: Tiefe beginnt neu, got %s", innen, got)
+        }
+        continue
+      }
+      if err == nil || !strings.Contains(err.Error(), "maximum recursion depth exceeded") {
+        t.Errorf("%s: Tiefe beginnt neu, got %v %v", innen, got, err)
+      }
     }
   })
 }

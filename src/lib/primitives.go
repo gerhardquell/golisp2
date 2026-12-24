@@ -559,6 +559,9 @@ func fnError(env *Env, args []*Cell, ectx evalCtx) (*Cell, error) {
 		return nil, fmt.Errorf("error: mit Zusatzargumenten muss das erste ein Format-String sein, got %s", args[0])
 	}
 	msg, err := fnFormat(env, append([]*Cell{MakeNil()}, args...), ectx)
+	if istTiefenFehler(err) {
+		return nil, err
+	}
 	if err != nil {
 		return nil, fmt.Errorf("error: %w", err)
 	}

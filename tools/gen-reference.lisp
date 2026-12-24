@@ -413,7 +413,7 @@
     (%vector-length . "Intern: Laenge eines Vektors (fuer length)")
     (%vector->list . "Intern: Vektor als frische Liste (fuer coerce)")
     (%list->vector . "Intern: Liste als neuer Vektor (fuer coerce)")
-    (string-trim . "fuehrende und abschliessende Leerzeichen entfernen")
+    (string-trim . "fuehrende und abschliessende Leerzeichen entfernen; (string-trim menge str): Zeichen aus menge")
     (string-upcase . "in Grossbuchstaben umwandeln")
     (string? . "t, wenn String")
     (substring . "Teilstring von start (inklusive) bis end (exklusive)")

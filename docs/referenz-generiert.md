@@ -406,7 +406,7 @@
 | `string-length` | Zeichenanzahl (Runes) |
 | `string-replace` | alle Vorkommen ersetzen |
 | `string-split` | an Trenner (woertlich, leere Felder bleiben) oder an Whitespace trennen |
-| `string-trim` | fuehrende und abschliessende Leerzeichen entfernen |
+| `string-trim` | fuehrende und abschliessende Leerzeichen entfernen; (string-trim menge str): Zeichen aus menge |
 | `string-upcase` | in Grossbuchstaben umwandeln |
 | `string/=` | Index der ersten Abweichung, () bei Gleichheit |
 | `string<` | Index der ersten Abweichung, wenn kleiner, sonst () |

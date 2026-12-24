@@ -31,7 +31,7 @@ func RegisterStringFuncs(env *Env) {
   defPrim(env, "string->list", 1, 1, fnStringToList)
   defPrim(env, "list->string", 1, 1, fnListToString)
   defPrim(env, "string-replace", 3, 3, fnStringReplace)
-  defPrim(env, "string-trim", 1, 1, fnStringTrim)
+  defPrim(env, "string-trim", 1, 2, fnStringTrim)
   defPrim(env, "string-contains", 2, 2, fnStringContains)
   defPrim(env, "string-split", 1, 2, fnStringSplit)
   defPrim(env, "string-join", 2, 2, fnStringJoin)
@@ -145,9 +145,43 @@ func fnStringReplace(args []*Cell) (*Cell, error) {
   return MakeStr(strings.ReplaceAll(args[0].Val, args[1].Val, args[2].Val)), nil
 }
 
-// string-trim: (string-trim str) → str ohne führende/abschließende Whitespace
+// string-trim: (string-trim str) → str ohne führende/abschließende Whitespace;
+// (string-trim menge str) entfernt stattdessen die Zeichen aus menge (CL).
 func fnStringTrim(args []*Cell) (*Cell, error) {
-  return MakeStr(strings.TrimSpace(args[0].Val)), nil
+  if len(args) == 1 {
+    return MakeStr(strings.TrimSpace(args[0].Val)), nil
+  }
+  if args[1].Type != STRING {
+    return nil, fmt.Errorf("string-trim: String erwartet, got %s", args[1])
+  }
+  menge, err := zeichenMenge(args[0])
+  if err != nil {
+    return nil, err
+  }
+  return MakeStr(strings.TrimFunc(args[1].Val, func(r rune) bool { return menge[r] })), nil
+}
+
+// zeichenMenge: String, Liste oder Vektor von Zeichen → Menge der Runen.
+func zeichenMenge(c *Cell) (map[rune]bool, error) {
+  menge := map[rune]bool{}
+  if c != nil && c.Type == STRING {
+    for _, r := range c.Val {
+      menge[r] = true
+    }
+    return menge, nil
+  }
+  items, _, err := seqItems("string-trim", c)
+  if err != nil {
+    return nil, err
+  }
+  for _, it := range items {
+    r, err := zeichenArg("string-trim", it)
+    if err != nil {
+      return nil, err
+    }
+    menge[r] = true
+  }
+  return menge, nil
 }
 
 // string-contains: (string-contains str sub) → t oder nil

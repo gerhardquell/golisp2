@@ -426,6 +426,7 @@ Details: `docs/lisp-semantik.md`, Abschnitt „Sandbox“.
 (format nil "~c|~s" #\a #\Space)  ; → "a|#\\Space"
 (string-replace "abc" "b" "X")    ; → "aXc"
 (string-trim "  abc  ")           ; → "abc"
+(string-trim "xy" "xxaybyy")      ; → "ayb"  Zeichenmenge (String/Liste/Vektor)
 (string-contains "abc" "b")       ; → t
 (string= "abc" "abc")             ; → t
 (string< "abc" "abd")             ; → 2  (Index der Abweichung, CL) / ()

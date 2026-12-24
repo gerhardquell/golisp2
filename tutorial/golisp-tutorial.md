@@ -1408,12 +1408,13 @@ Ersetzt alle Vorkommen von alt durch neu.
 
 ### string-trim
 
-**Syntax:** `(string-trim str)`
+**Syntax:** `(string-trim str)` oder `(string-trim zeichenmenge str)`
 
-Entfernt führende und abschließende Leerzeichen.
+Entfernt führende und abschließende Leerzeichen. Mit Zeichenmenge (String, Liste oder Vektor von Zeichen) werden stattdessen genau diese Zeichen entfernt; innere Zeichen bleiben.
 
 ```lisp
 (string-trim "  hallo  ")
+(string-trim "xy" "xxhallo-yy")   ; → "hallo-"
 ```
 
 ### string=

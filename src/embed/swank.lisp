@@ -94,7 +94,7 @@
     ("name-char" . "(name-char name)")
     ("character" . "(character x)")
     ("string-replace" . "(string-replace str old new)")
-    ("string-trim" . "(string-trim str)")
+    ("string-trim" . "(string-trim [zeichenmenge] str)")
     ("string-contains" . "(string-contains str sub)")
     ("string=" . "(string= a b)")
     ("string/=" . "(string/= a b) => index | nil")

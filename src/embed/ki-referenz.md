@@ -303,7 +303,7 @@ Typisch: `(exit (run-tests))` → Exit-Code = FAILs.
 | `(gets)` am Eingabeende | Fehler `gets: EOF`, nicht `nil` | `read-line` → `nil`/EOF-Wert |
 | `(sleep ms)` vs. `:timeout sek` | `sleep` in **Millisekunden**, `:timeout` in **Sekunden** — `(sleep 0.05)` wirkt nicht | `sleep` in Sekunden |
 | `(parfunc r :timeout N …)` | `N` nur Zahl-Literal (nicht ausgewertet), Zahl ≥ 0, Bruchteile ok; `:timeout 0` = **kein** Timeout (bei `chan-recv`/`chan-select` dagegen: sofort zurück) | – |
-| `(string-trim s)` | genau **1 Argument**; entfernt Leerraum inkl. CR; `(string-trim zeichen s)` → Fehler „zu viele Argumente“; `string-left-trim`/`string-right-trim` fehlen | `(string-trim bag s)`, `-left-`/`-right-` vorhanden |
+| `(string-trim s)` | **1 Argument**: entfernt Leerraum inkl. CR; `(string-trim menge s)`: entfernt Zeichen aus menge (String, Liste oder Vektor von Zeichen) an Anfang und Ende, Fehler mit Präfix `string-trim:`; `string-left-trim`/`string-right-trim` fehlen | `(string-trim bag s)`, `-left-`/`-right-` vorhanden |
 | `*error-output*` | fehlt; nach stderr schreibt `err-write` | `*error-output*`-Stream |
 | `quotient` | fehlt; Ganzzahldivision über `(floor a b)` oder `(truncate a b)` (erster Wert = Quotient) | fehlt auch (Scheme); `floor`/`truncate` |
 | `(argv)` im Skript | `("golisp2" "skript.lisp" "a" …)`: Programmname (wie aufgerufen), Skriptpfad, Argumente; nur `defmain` bekommt ohne beides nur die Argumente | – |

@@ -583,13 +583,7 @@
 (defun remove-if-not (pred lst) (filter pred lst))
 (defun remove-if (pred lst) (filter (lambda (x) (not (pred x))) lst))
 
-;; remove-duplicates: erstes Vorkommen je Wert bleibt, Reihenfolge erhalten.
-(defun remove-duplicates (lst)
-  (define (rd-acc l acc)
-    (cond ((null l)             (reverse acc))
-          ((member (car l) acc) (rd-acc (cdr l) acc))
-          (t                    (rd-acc (cdr l) (cons (car l) acc)))))
-  (rd-acc lst ()))
+;; remove-duplicates: Go-Primitiv (sequence.go), nahezu linear.
 
 ;; butlast: CL (butlast list &optional (n 1)) — frische Liste, iterativ (take).
 (defun butlast (lst &optional (n 1))

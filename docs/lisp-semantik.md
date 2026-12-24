@@ -749,7 +749,10 @@ das unverändert volle Rechte hat (`docs/sigo.md`).
   Primitive) in der Form, auch in Vektor oder Hash-Tabelle, ist ein Fehler:
   `sandbox-eval: Funktion kann nicht in die Sandbox gereicht werden`.
 - Fehler kommen als normaler Lisp-Fehler beim Aufrufer an (`trap`,
-  `handler-case`, `ignore-errors`), Text unverändert.
+  `handler-case`, `ignore-errors`), Text und Ort unverändert. Der Fehlerwert
+  (`(error l)`, Condition-Slots) ist seit 0.44.4 eine Kopie wie das Ergebnis;
+  ist er zyklisch, kommt statt seiner der Fehler
+  `sandbox-eval: zirkuläre Liste`.
 - Ein Sprung hinaus ist seit 0.44.3 ein solcher Fehler: `return-from`/`return`
   sieht keinen `block` des Aufrufers, `throw` kein `catch`, `go` kein
   `tagbody`:

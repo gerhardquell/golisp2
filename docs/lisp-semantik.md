@@ -751,8 +751,11 @@ das unverändert volle Rechte hat (`docs/sigo.md`).
 - Fehler kommen als normaler Lisp-Fehler beim Aufrufer an (`trap`,
   `handler-case`, `ignore-errors`), Text unverändert.
 - Ein Sprung hinaus ist seit 0.44.3 ein solcher Fehler: `return-from`/`return`
-  sieht keinen `block` des Aufrufers. Vorher verließ der Sprungwert die
-  Sandbox ohne Kopie. Sprünge innerhalb der Sandbox gehen wie sonst.
+  sieht keinen `block` des Aufrufers, `throw` kein `catch`, `go` kein
+  `tagbody`:
+  `sandbox-eval: throw k verlässt die Sandbox – kein passendes catch in der Sandbox`.
+  Vorher verließ der Sprungwert die Sandbox ohne Kopie. Sprünge innerhalb der
+  Sandbox gehen wie sonst.
 
 **Whitelist.** Erlaubt ist nur, was `src/lib/sandbox.go` ausdrücklich
 freigibt (`sandboxGruppen`, `sandboxEinzeln`); jede andere Primitive aus

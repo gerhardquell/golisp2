@@ -679,4 +679,6 @@ Fehler mit Ort und Aufrufkette. `defun` legt bewusst weiter keinen Block an
 Sandbox-Code steuerte den Kontrollfluss des Hosts, und der Sprungwert kam ohne
 `sandboxKopie` heraus.
 **Fix:** `sandbox-eval` gibt keine Block-Marken mehr hinein; es gilt der
-Fehler aus Q1 („kein umgebender block …“), fangbar mit `trap`.
+Fehler aus Q1 („kein umgebender block …“), fangbar mit `trap`. Entkommende
+`throw`- und `go`-Signale macht `sprungFehler` (`sandbox.go`) an der Grenze zu
+normalen Fehlern (`sandbox-eval: throw k verlässt die Sandbox …`).

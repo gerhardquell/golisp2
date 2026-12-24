@@ -275,7 +275,7 @@ func fnSandboxEval(args []*Cell, ectx evalCtx) (*Cell, error) {
     for f := forms; f != nil && f.Type == LIST; f = f.Cdr {
       var err error
       if res, err = evalWithCtx(f.Car, root, inner); err != nil {
-        fertig <- ergebnis{nil, err}
+        fertig <- ergebnis{nil, sprungFehler(err)}
         return
       }
     }
@@ -297,6 +297,21 @@ func fnSandboxEval(args []*Cell, ectx evalCtx) (*Cell, error) {
     }
     return nil, cancelledErr()
   }
+}
+
+// sprungFehler macht aus einem throw- oder go-Signal, das die Sandbox
+// verlassen will, einen normalen Fehler: der Sprungwert käme sonst ohne
+// sandboxKopie zum Host. return-from scheitert schon innen (leeres dyn).
+func sprungFehler(err error) error {
+  var tv *throwValue
+  var gs *goSignal
+  switch {
+  case errors.As(err, &tv): // As: load umhüllt das Signal
+    return fmt.Errorf("sandbox-eval: throw %s verlässt die Sandbox – kein passendes catch in der Sandbox", tv.tag)
+  case errors.As(err, &gs):
+    return fmt.Errorf("sandbox-eval: go %s verlässt die Sandbox – kein passendes tagbody in der Sandbox", gs.tag)
+  }
+  return err
 }
 
 // sandboxKopie: Kopie über die Sandbox-Grenze (Spec 2026-11-22 §3.4) —

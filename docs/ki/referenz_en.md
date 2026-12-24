@@ -428,6 +428,25 @@ src/
 
 ---
 
+## 11. File conventions (mandatory)
+
+Every `.lisp` file starts with this header, and the separator line precedes every function. Omit both when only a single expression is requested (e.g. for `eval`).
+
+```lisp
+;;      zaehler.lisp
+;;  Autor     : <client>
+;;  CoAutor   : <your model>
+;;  Copyright : <year> <client>
+;;  Erstellt  : <YYYYMMDD>
+
+;; ########################################
+(defun zaehle (x liste)
+  "How often does x occur in liste?"
+  (count x liste))
+```
+
+---
+
 **End of AI reference.** Human version: `docs/golisp2-cheatsheet.md` (German).
 Complete generated function reference: `docs/referenz-generiert.md`.
 Source of truth (German): `src/embed/ki-referenz.md` · 中文: `docs/ki/referenz_cn.md`.

@@ -428,6 +428,25 @@ src/
 
 ---
 
+## 11. Konventionen für Dateien (Pflicht)
+
+Jede `.lisp`-Datei beginnt mit diesem Kopf, vor jeder Funktion steht die Trennzeile. Beides entfällt, wenn nur ein einzelner Ausdruck verlangt ist (z. B. für `eval`).
+
+```lisp
+;;      zaehler.lisp
+;;  Autor     : <Auftraggeber>
+;;  CoAutor   : <dein Modell>
+;;  Copyright : <Jahr> <Auftraggeber>
+;;  Erstellt  : <YYYYMMDD>
+
+;; ########################################
+(defun zaehle (x liste)
+  "Wie oft kommt x in liste vor?"
+  (count x liste))
+```
+
+---
+
 **Ende KI-Referenz.** Menschliche Version: `docs/golisp2-cheatsheet.md`.
 Vollständige generierte Funktionsreferenz: `docs/referenz-generiert.md`.
 English: `docs/ki/referenz_en.md` · 中文: `docs/ki/referenz_cn.md`.

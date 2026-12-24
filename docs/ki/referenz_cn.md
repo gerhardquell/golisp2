@@ -423,6 +423,25 @@ src/
 
 ---
 
+## 11. 文件约定（必须遵守）
+
+每个 `.lisp` 文件都以此文件头开始，每个函数前都有分隔行。如果只要求一个表达式（例如供 `eval` 使用），两者都省略。
+
+```lisp
+;;      zaehler.lisp
+;;  Autor     : <委托人>
+;;  CoAutor   : <你的模型名>
+;;  Copyright : <年份> <委托人>
+;;  Erstellt  : <YYYYMMDD>
+
+;; ########################################
+(defun zaehle (x liste)
+  "x 在 liste 中出现几次？"
+  (count x liste))
+```
+
+---
+
 **AI 参考结束。** 面向人类的版本：`docs/golisp2-cheatsheet.md`（德语）。
 完整的自动生成函数参考：`docs/referenz-generiert.md`。
 权威原文（德语）：`src/embed/ki-referenz.md` · English: `docs/ki/referenz_en.md`。

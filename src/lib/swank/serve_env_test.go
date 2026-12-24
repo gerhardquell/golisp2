@@ -305,23 +305,22 @@ func TestServeEnvOutputFallsBackToStdoutAfterDisconnect(t *testing.T) {
   }
   conn.Close()
 
+  // Der Server bemerkt die Trennung teils erst verzögert; ein Write vorher
+  // gelingt auf der halb geschlossenen Verbindung, die Ausgabe geht verloren.
   deadline := time.Now().Add(3 * time.Second)
+  var loadErr error
   var stdout string
   for {
-    var loadErr error
     stdout = captureStdout(t, func() {
       _, loadErr = lib.LoadString(`(println "post-disconnect")`, env)
     })
-    if loadErr == nil {
+    if loadErr == nil && strings.Contains(stdout, "post-disconnect") {
       break
     }
     if time.Now().After(deadline) {
-      t.Fatalf("println blieb nach Disconnect fehlerhaft: %v", loadErr)
+      t.Fatalf("println nach Disconnect: loadErr = %v, stdout = %q, want it to contain %q", loadErr, stdout, "post-disconnect")
     }
     time.Sleep(10 * time.Millisecond)
-  }
-  if !strings.Contains(stdout, "post-disconnect") {
-    t.Fatalf("stdout = %q, want it to contain %q", stdout, "post-disconnect")
   }
 }
 

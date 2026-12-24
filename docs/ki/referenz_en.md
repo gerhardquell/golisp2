@@ -304,7 +304,7 @@ Typical: `(exit (run-tests))` → exit code = FAILs.
 | `(parfunc r :timeout N …)` | `N` number literal only (not evaluated), number ≥ 0, fractions ok; `:timeout 0` = **no** timeout (with `chan-recv`/`chan-select`, however: return immediately) | – |
 | `(string-trim s)` | exactly **1 argument**; removes whitespace incl. CR; `(string-trim char-bag s)` → error „zu viele Argumente“ (too many arguments); `string-left-trim`/`string-right-trim` missing | `(string-trim bag s)`, `-left-`/`-right-` present |
 | `*error-output*` | missing; `err-write` writes to stderr | `*error-output*` stream |
-| `quotient` | missing; integer division via `(floor a b)` or `(truncate a b)` (first value = quotient) | `quotient` |
+| `quotient` | missing; integer division via `(floor a b)` or `(truncate a b)` (first value = quotient) | also missing (Scheme); `floor`/`truncate` |
 | `(argv)` in a script | `("golisp2" "skript.lisp" "a" …)`: program name (as invoked), script path, arguments; only `defmain` gets just the arguments, without both | – |
 
 ---

@@ -300,7 +300,7 @@ case 分支立即返回或委托给 `eval*` 辅助函数（例如 `catch`、
 | `(parfunc r :timeout N …)` | `N` 只能是数字字面量（不求值），≥ 0，可用小数；`:timeout 0` = **没有**超时（而 `chan-recv`/`chan-select` 中：立即返回） | – |
 | `(string-trim s)` | 只接受**1 个参数**；去除空白（含 CR）；`(string-trim 字符集 s)` → 报错 „zu viele Argumente“（参数过多）；`string-left-trim`/`string-right-trim` 不存在 | `(string-trim bag s)`，`-left-`/`-right-` 存在 |
 | `*error-output*` | 不存在；写入 stderr 用 `err-write` | `*error-output*` 流 |
-| `quotient` | 不存在；整数除法用 `(floor a b)` 或 `(truncate a b)`（第一个值为商） | `quotient` |
+| `quotient` | 不存在；整数除法用 `(floor a b)` 或 `(truncate a b)`（第一个值为商） | 同样不存在（Scheme）；用 `floor`/`truncate` |
 | `(argv)` 在脚本中 | `("golisp2" "skript.lisp" "a" …)`：程序名（按调用方式）、脚本路径、参数；只有 `defmain` 不含这两项，只返回参数 | – |
 
 ---

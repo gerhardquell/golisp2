@@ -543,7 +543,7 @@ func evalParfunc(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
   workerCtx, cancel := context.WithCancel(workerParent)
   defer cancel()
   workerRun := &runState{ctx: workerCtx}
-  workerDyn := ectx.dyn.nurBlocks(false)
+  workerDyn := ectx.dyn.ohneBlocks()
 
   for i, expr := range exprList {
     go func(idx int, e *Cell) {

@@ -318,7 +318,7 @@ func fnSpawn(args []*Cell, ectx evalCtx) (*Cell, error) {
         fmt.Fprintln(os.Stderr, "spawn: Ergebnis verworfen (Channel geschlossen oder voll)")
       }
     }()
-    v, err := applyWithCtx(fn, nil, evalCtx{run: ectx.run, dyn: ectx.dyn.nurBlocks(false)})
+    v, err := applyWithCtx(fn, nil, evalCtx{run: ectx.run, dyn: ectx.dyn.ohneBlocks()})
     if err != nil {
       fmt.Fprintf(os.Stderr, "spawn: %v\n", err)
       msg = List(MakeAtom(":error"), MakeStr(err.Error()))

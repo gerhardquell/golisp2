@@ -134,21 +134,20 @@ func (d *dynBinding) hatBlock(name string) bool {
   return false
 }
 
-// nurBlocks filtert die Kette: true behält nur die Block-Marken (sandbox-eval:
-// Sprung heraus ja, Host-Bindungen nein), false nur die Variablen (Goroutinen
-// und load: dort kommt kein Sprung beim äußeren block an).
-func (d *dynBinding) nurBlocks(marken bool) *dynBinding {
+// ohneBlocks liefert die Kette ohne Block-Marken, für Goroutinen und load:
+// dort kommt kein Sprung beim äußeren block an.
+func (d *dynBinding) ohneBlocks() *dynBinding {
   if d == nil {
     return nil
   }
-  rest := d.next.nurBlocks(marken)
+  rest := d.next.ohneBlocks()
   switch {
-  case (d.block != nil) != marken:
+  case d.block != nil:
     return rest
   case rest == d.next:
     return d
   }
-  return &dynBinding{sym: d.sym, box: d.box, block: d.block, next: rest}
+  return &dynBinding{sym: d.sym, box: d.box, next: rest}
 }
 
 // lookupSym ist der einzige Lese-Weg für Variablen (Spec §4): lexikalische

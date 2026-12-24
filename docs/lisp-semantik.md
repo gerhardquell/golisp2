@@ -257,7 +257,8 @@ Zwei getrennte Mechanismen, leicht zu verwechseln:
   Tail-Rekursion kosten) — bei Bedarf selbst schreiben:
   `(defun g () (block g … (return-from g 1)))`. Gesucht wird dynamisch: auch
   ein `block` des Aufrufers zählt. Nicht erreichbar ist ein `block` außerhalb
-  von `parfunc`-Zweig, `spawn`, `pool-map`, `ga-calc`-Fitness und `load`.
+  von `parfunc`-Zweig, `spawn`, `pool-map`, `ga-calc`-Fitness, `load` und
+  `sandbox-eval` (seit 0.44.3).
 
 Kurz: **Fehler → `trap`. Nicht-lokaler Sprung ohne Fehler → `catch`/`throw`.**
 Quelle: `src/lib/eval_control.go` (`evalCatch`, `evalThrow`, `evalTrap`).
@@ -749,6 +750,9 @@ das unverändert volle Rechte hat (`docs/sigo.md`).
   `sandbox-eval: Funktion kann nicht in die Sandbox gereicht werden`.
 - Fehler kommen als normaler Lisp-Fehler beim Aufrufer an (`trap`,
   `handler-case`, `ignore-errors`), Text unverändert.
+- Ein Sprung hinaus ist seit 0.44.3 ein solcher Fehler: `return-from`/`return`
+  sieht keinen `block` des Aufrufers. Vorher verließ der Sprungwert die
+  Sandbox ohne Kopie. Sprünge innerhalb der Sandbox gehen wie sonst.
 
 **Whitelist.** Erlaubt ist nur, was `src/lib/sandbox.go` ausdrücklich
 freigibt (`sandboxGruppen`, `sandboxEinzeln`); jede andere Primitive aus

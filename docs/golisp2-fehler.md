@@ -673,3 +673,10 @@ Sprungsignal als Kontrollfluss durchlief.
 Fehler mit Ort und Aufrufkette. `defun` legt bewusst weiter keinen Block an
 (TCO).
 **Offen:** `(go tag)` ohne `tagbody` hat dasselbe Problem.
+
+### Q2. Sprung aus der Sandbox in den Host  [FIXED 0.44.3]
+**Symptom:** `(block b (sandbox-eval (make-sandbox) "(return-from b 5)"))` → 5:
+Sandbox-Code steuerte den Kontrollfluss des Hosts, und der Sprungwert kam ohne
+`sandboxKopie` heraus.
+**Fix:** `sandbox-eval` gibt keine Block-Marken mehr hinein; es gilt der
+Fehler aus Q1 („kein umgebender block …“), fangbar mit `trap`.

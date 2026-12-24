@@ -154,13 +154,20 @@ Das gefährlichste Duplikat ist keine Go-Datei. Es ist ein `define` in
 ## Invarianten — nicht versehentlich kaputtmachen
 
 **TCO-Trampolin in `Eval()`**
-Lambda-Calls und alle Tail-Spezialformen (`if`, `begin`, `let`, `cond`) setzen
+Lambda-Calls und alle Tail-Spezialformen (`if`, `begin`, `and`, `or`, `let`, `cond`) setzen
 `expr`/`env` und machen `continue` im `for {}`-Loop. Kein neuer Stack-Frame,
 O(1) Stack bei beliebig tiefer Tail-Rekursion. Wer hier einen rekursiven
 `Eval()`-Aufruf einbaut, zerstört das lautlos.
 Dynamisches `let` setzt nur `ectx.dyn` (unveränderliche Kette) und macht
 `continue` — beim Verlassen wird nichts zurückgesetzt. Wer Bindungen per
 `defer`/Restore baut, zerstört TCO.
+
+**Tiefe zählt durch jeden Rückruf**
+Primitiven mit Rückruf (`defCtxPrim`) reichen ihren `ectx` an `applyWithCtx`
+weiter, nie `evalCtx{}` oder `apply`: sonst beginnt die Tiefe neu, und
+Endlosrekursion darüber endet als Go-Stacküberlauf, den kein `recover` fängt.
+Bei 0 beginnen nur Einstiege von außen und Goroutinen, auf die niemand wartet
+(`spawn`, `sandbox-eval`). Wächter: `rueckruf_tiefe_test.go` — neue Wege dort eintragen.
 
 **`(eval form)` läuft im globalen Environment (`Env.Root()`)**
 Nicht im dynamischen Lambda-Scope — Common-Lisp-Semantik. Notwendig, damit

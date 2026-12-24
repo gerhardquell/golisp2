@@ -104,42 +104,38 @@ func TestDepthBudgetIsPerNesting(t *testing.T) {
   })
 }
 
-// TestEvalFormResetsDepthBudget: (eval form) startet bei Tiefe 0 —
-// evalEval erzeugt bewusst einen frischen Kontext (eval_control.go).
-// Gegenprobe zu TestDepthBudgetIsPerNesting mit identischer Verschachtelung.
-func TestEvalFormResetsDepthBudget(t *testing.T) {
+// TestRueckrufZaehltTiefeWeiter: Rückrufe und eval erben die Tiefe des
+// Aufrufers (bis 0.46.1 begannen sie bei 0, Endlosrekursion darüber riss den
+// Prozess ab). Gegenprobe zu TestDepthBudgetIsPerNesting mit identischer
+// Verschachtelung; die volle Grenze prüft rueckruf_tiefe_test.go.
+func TestRueckrufZaehltTiefeWeiter(t *testing.T) {
+  SetErrorWriter(func(string) error { return nil }) // trace schreibt je Ebene
+  defer ResetErrorWriter()
   withDepth(t, 50, func() {
-    viaEval := sumDef + `
-      (defun de (n) (if (= n 0) (eval (quote (sum 12))) (+ (de (- n 1)) 0)))
-      (de 12)`
-    got, err := evalStdlib(t, viaEval)
-    if err != nil {
-      t.Fatalf("(eval form) setzt das Tiefenbudget nicht zurueck: %v", err)
-    }
-    if got.String() != "12" {
-      t.Fatalf("got %s, want 12", got.String())
-    }
-  })
-}
-
-// TestFuncallResetsDepthBudget: apply/funcall erzeugen ebenfalls einen
-// frischen Kontext (apply in eval_core.go). Dokumentiert das IST.
-//
-// Nebenbefund, NICHT von diesem Refactoring verursacht: damit ist die
-// Tiefenbegrenzung kein hartes Limit — Lisp-Code kann sie durch Bouncen
-// ueber funcall/eval beliebig weit umgehen, obwohl beide echten Go-Stack
-// verbrauchen. Siehe PerfTODO §6.
-func TestFuncallResetsDepthBudget(t *testing.T) {
-  withDepth(t, 50, func() {
-    viaFuncall := sumDef + `
-      (defun df (n) (if (= n 0) (funcall (lambda () (sum 12))) (+ (df (- n 1)) 0)))
-      (df 12)`
-    got, err := evalStdlib(t, viaFuncall)
-    if err != nil {
-      t.Fatalf("funcall setzt das Tiefenbudget nicht zurueck: %v", err)
-    }
-    if got.String() != "12" {
-      t.Fatalf("got %s, want 12", got.String())
+    for _, innen := range []string{
+      "(eval (quote (sum 12)))",
+      "(funcall (lambda () (sum 12)))",
+      "(car (parfunc zweige (sum 12)))",
+      "(progn (trace 'sum) (sum 10))",
+      // Fehler in der Fitness zählen als 0, sonst wäre es 12
+      `(let ((ga (ga-create 'bit8 1 2 (lambda (g) (sum 12)))))
+         (ga-init ga) (ga-calc ga) (if (= 0 (car (ga-result ga))) (error "eval: maximum recursion depth exceeded")))`,
+    } {
+      def := sumDef + `
+        (defun de (n) (if (= n 0) ` + innen + ` (+ (de (- n 1)) 0)))`
+      if _, err := evalStdlib(t, def+" (de 0)"); err != nil {
+        t.Errorf("%s sollte allein laufen: %v", innen, err)
+      }
+      got, err := evalStdlib(t, def+" (de 12)")
+      if strings.Contains(innen, "parfunc") { // Zweigfehler steht im Ergebnis
+        if err == nil {
+          t.Errorf("%s: Tiefe beginnt neu, got %s", innen, got)
+        }
+        continue
+      }
+      if err == nil || !strings.Contains(err.Error(), "maximum recursion depth exceeded") {
+        t.Errorf("%s: Tiefe beginnt neu, got %v %v", innen, got, err)
+      }
     }
   })
 }
@@ -171,5 +167,39 @@ func TestCancellationReachesTailLoop(t *testing.T) {
     }
   case <-time.After(10 * time.Second):
     t.Fatal("Cancellation erreicht die Tail-Schleife nicht — haengt")
+  }
+}
+
+// TestAndOrTail: die letzte Form von and/or verbraucht keine Tiefe, die
+// übrige Semantik bleibt.
+func TestAndOrTail(t *testing.T) {
+  withDepth(t, 50, func() {
+    for src, want := range map[string]string{
+      "(defun ta (n) (and t (if (= n 0) 'ok (ta (- n 1))))) (ta 5000)":  "ok",
+      "(defun to (n) (or nil (if (= n 0) 'ok (to (- n 1))))) (to 5000)": "ok",
+      "(defun g? (n) (or (= n 0) (u? (- n 1)))) (defun u? (n) (and (> n 0) (g? (- n 1)))) (g? 5000)": "t",
+      "(list (and) (or) (and nil) (or nil) (and 1) (or 1))":              "(t () () () 1 1)",
+      "(let ((n 0)) (list (and nil (setq n 1)) (or 7 (setq n 2)) n))":    "(() 7 0)",
+      "(let ((n 0)) (and t (setq n (+ n 1))) (or nil (setq n (+ n 1))) n)": "2",
+      "(multiple-value-list (and t (values 1 2)))":                      "(1 2)",
+      "(multiple-value-list (or nil (values 1 2)))":                     "(1 2)",
+      "(multiple-value-list (and t (values nil 2)))":                    "(() 2)",
+      "(multiple-value-list (and (values nil 2) 3))":                    "(())",
+      "(multiple-value-list (or (values 1 2) 3))":                       "(1)",
+      "(list (and 1 . 2) (or nil . 2) (and . 2) (or . 2))":              "(1 () t ())",
+    } {
+      if got, err := evalStdlib(t, src); err != nil || got.String() != want {
+        t.Errorf("%s: got %v %v, want %s", src, got, err, want)
+      }
+    }
+  })
+  for src, want := range map[string]string{
+    "(and t zz-frei)":                                  "Zeile 1: (and t zz-frei)",
+    "(or nil\n (car 5))":                               "Zeile 2: (car 5)",
+    "(defun zz-a () (car 5))\n(defun zz-b () (and t\n (zz-a)))\n(zz-b)": "Zeile 1: (car 5)\n  aufgerufen von Zeile 3: (zz-a)\n  aufgerufen von Zeile 4: (zz-b)",
+  } {
+    if _, err := evalStdlib(t, src); err == nil || !strings.Contains(ErrorTrace(err), want) {
+      t.Errorf("%s: Ort %q, want %q", src, ErrorTrace(err), want)
+    }
   }
 }

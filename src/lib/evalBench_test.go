@@ -146,3 +146,26 @@ func BenchmarkBlock(b *testing.B) {
 func BenchmarkFibImBlock(b *testing.B) {
   benchEval(b, fibDefSrc, `(block nil (fib 20))`)
 }
+
+// BenchmarkFuncallPrim, BenchmarkSortLambda: Primitiven mit Rückruf
+// (callFunc reicht Tiefe, Frist und Bindungen weiter).
+func BenchmarkFuncallPrim(b *testing.B) {
+  benchEval(b, `
+    (defun plus1 (x) (+ x 1))
+    (defun lauf (n acc) (if (= n 0) acc (lauf (- n 1) (funcall plus1 acc))))`,
+    `(lauf 2000 0)`)
+}
+
+func BenchmarkSortLambda(b *testing.B) {
+  benchEval(b, `(define bs-l (mapcar (lambda (i) (mod (* i 7919) 1009)) (iota 1000)))`,
+    `(sort bs-l (lambda (a b) (< a b)))`)
+}
+
+// BenchmarkAndOr: Prädikate aus and/or, letzte Form mal Aufruf, mal Atom.
+func BenchmarkAndOr(b *testing.B) {
+  benchEval(b, `
+    (defun im-band (x lo hi) (and (>= x lo) (<= x hi)))
+    (defun treffer (x) (or (im-band x 10 20) (im-band x 500 600) (and x (= x 999) x)))
+    (defun zaehl (n acc) (if (= n 0) acc (zaehl (- n 1) (if (treffer n) (+ acc 1) acc))))`,
+    `(zaehl 1000 0)`)
+}

@@ -21,7 +21,7 @@
    c. FUNC/LAMBDA                        → Args eval, apply
 ```
 
-Tail-Calls (`if`, `begin`/`progn`/`locally`, `let`, `let*`, `cond`, `case`)
+Tail-Calls (`if`, `begin`/`progn`/`locally`, `and`, `or`, `let`, `let*`, `cond`, `case`)
 setzen `expr`/`env` und `continue` im Eval-Loop — **kein neuer Stack-Frame**.
 Tiefe Rekursion O(1) Stack.
 
@@ -74,8 +74,8 @@ Namen, 1 Implementierung), daher 60 Zweige aber 62 Namen.
 | `(declare . decls)` | Deklaration | No-op |
 | `(eval-when (situation) . body)` | Situationssteuerung | |
 | `(progv syms vals . body)` | Dynamische Bindung | wie CL: aufgerufene Funktionen sehen die Werte; lexikalische Bindungen schützen |
-| `(and . exprs)` | Kurzschluss | |
-| `(or . exprs)` | Kurzschluss | |
+| `(and . exprs)` | Kurzschluss | letzte Form Tail-fähig |
+| `(or . exprs)` | Kurzschluss | letzte Form Tail-fähig |
 | `(not x)` | Negation | |
 | `(parfunc name [:timeout N] . exprs)` | Fork-Join-Parallel-Eval | `name` = Symbol (kein Kombinierer!), wird im aktuellen Env an die Ergebnisliste gebunden und zurückgegeben; `:timeout` in Sekunden, Zweig über Zeit → `()`; scheitert ein Zweig, steht dort `(:error "text")` |
 | `(while test . body)` | Schleife | |
@@ -100,7 +100,7 @@ Namen, 1 Implementierung), daher 60 Zweige aber 62 Namen.
 | `(unquote-splice x)` | nur in Quasiquote | Fehler außerhalb |
 
 **Tail-Positionen** (setzen `expr`/`env`, `continue` im Loop): `if`,
-`begin`/`progn`/`locally`, `let`, `let*`, `cond`, `case`. Alle anderen
+`begin`/`progn`/`locally`, `and`, `or`, `let`, `let*`, `cond`, `case`. Alle anderen
 Case-Zweige geben sofort zurück oder delegieren an einen `eval*`-Helfer
 (z. B. `catch`, `unwind-protect`, `do`/`do*` — kein TCO, aber
 `ectx.child()`-begrenzt).

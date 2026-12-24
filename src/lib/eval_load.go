@@ -75,6 +75,7 @@ func loadFile(filename string, env *Env, ectx evalCtx) (*Cell, error) {
     }
 
     result, err = evalWithCtx(expr, env, ectx.child())
+    if istTiefenFehler(err) { return nil, err }
     if err != nil { return nil, fmt.Errorf("load %s: %w", resolvedPath, err) }
   }
   return result, nil

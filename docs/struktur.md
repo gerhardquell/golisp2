@@ -46,14 +46,14 @@ golisp2/
       dynvar.go          Dynamische Variablen: Special-Menge, Bindungskette,
                          lookupSym/assignLexOrDyn, %declare-special
 
-      eval_core.go       Eval-Trampolin, apply, evalArgs (TCO-Invariante!)
+      eval_core.go       Eval-Trampolin, apply, evalArgs (TCO-Invariante!);
+                         Tail-Formen: if, begin, and, or, let/let*, cond, case
       eval_lambda.go     Lambda/Closure-Logik: makeLambda, applyLambda,
                          bindArgs (Multi-Body via wrapBegin)
       eval_specialforms.go  Spezialformen (nicht-tail): define/setq, defun,
                          lambda, defmacro, set!/setq*, begin, load, flet, labels
       eval_control.go    Control-Flow + Nebenläufigkeit: while, do, prog1/2,
-                         block/return-from, catch, eval, parfunc, lock, if,
-                         cond, case, let/let* (Tail-Formen → TCO)
+                         block/return-from, catch, eval, parfunc, lock
       eval_mv.go         Multiple Values: multiple-value-list/-bind/-call/
                          -prog1/-setq; Produktion via (values …)
       eval_quasiquote.go quasiquote / unquote / unquote-splicing

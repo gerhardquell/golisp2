@@ -299,7 +299,8 @@ func fnLockMake(args []*Cell) (*Cell, error) {
 // (Meldung auf stderr) – die Goroutine endet trotzdem.
 // Die Goroutine erbt die dynamischen Bindungen des Starters (Spec §3.5)
 // und seinen Abbruch-Kontext: sie endet mit der Frist einer Sandbox, auch
-// wenn sie das sandbox-eval überlebt.
+// wenn sie das sandbox-eval überlebt. Die Tiefe beginnt bei 0: eigener
+// Stack, und niemand wartet zwingend auf sie.
 func fnSpawn(args []*Cell, ectx evalCtx) (*Cell, error) {
   fn := args[0]
   if fn == nil || (fn.Type != FUNC && fn.Type != LAMBDA) {

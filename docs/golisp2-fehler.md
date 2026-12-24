@@ -690,3 +690,31 @@ Sandbox.
 **Fix:** `grenzFehler` ersetzt den Wert des `LispError` durch seine
 `sandboxKopie`; Ort und Aufrufkette bleiben. Ein zyklischer Fehlerwert ergibt
 `sandbox-eval: zirkuläre Liste`.
+
+## R. Tiefengrenze und Tail-Position (20261224, 0.46.2)
+
+### R1. Endlosrekursion über Rückrufe riss den Prozess ab  [FIXED 0.46.2]
+**Symptom:** `(defun f (x) (mapcar f (list x))) (f 1)` → Go `fatal error: stack
+overflow`, von `trap` nicht fangbar; aus `sandbox-eval` starb der Host mit.
+Ebenso über `funcall`, `apply`, `sort`, `maphash`, `some`/`find`/… mit `:test`/
+`:key`, `eval`, `format` `~/f/`, getracte Funktionen; `parfunc` in sich selbst
+füllte den Speicher.
+**Ursache:** FUNC-Aufrufe ohne `dyn`/`run` liefen über `fn.Fn(args)`, die Hülle
+setzte `evalCtx{}` ein; `callFuncCtx`, `eval` und `parfunc` begannen bei Tiefe 0.
+**Fix:** ein FUNC-Aufrufweg `callFunc` (`eval_core.go`), der die Tiefe erhöht und
+prüft. Ohne eigene Zählung rekursierten außerdem `quasiquote` (jetzt iterativ
+über cdr), `format`-Blöcke/`~?`, `macroexpand-all` und verschachtelte Muster.
+Der Tiefenfehler geht ohne Präfix durch `load`, `format`, `error`, `exec`: ein
+Präfix je Ebene wüchse quadratisch.
+**Merke:** Go verdoppelt den Stack und bricht bei 1 GB ab, nutzbar sind 512 MiB,
+also 5368 Byte je Tiefeneinheit; `TestStackJeTiefe` misst jeden Weg.
+**Offen:** Go-Rekursion über *Daten* statt Aufrufe hat weiter keine Grenze:
+`append` mit 12 Mio. Elementen, der Reader bei Millionen offener Klammern.
+
+### R2. Letzte Form von `and`/`or` war keine Tail-Position  [FIXED 0.46.2]
+**Symptom:** `(defun ta (n) (and t (if (= n 0) 'ok (ta (- n 1))))) (ta 200000)`
+→ Tiefengrenze.
+**Fix:** beide laufen im Trampolin von `evalWithCtx`; `evalAnd`/`evalOr` entfallen.
+**Nicht Tail** (bewusst offen): `cond`-Klausel ohne Rumpf, `flet`, `labels`,
+`macrolet`, `symbol-macrolet`, `multiple-value-bind`, `the`, `eval-when`,
+`eval`, `funcall`/`apply`, Ergebnisform von `do`/`do*`.

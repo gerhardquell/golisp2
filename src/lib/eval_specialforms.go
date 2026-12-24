@@ -7,7 +7,7 @@
 //**********************************************************************
 // Spezialformen (nicht-tail): define/setq, defun, lambda, defmacro,
 // set!/setq*, begin, load (+ Pfad-Auflösung), LoadString,
-// and/or/not, macroexpand, case (Tail-Hilfsfunktion, gibt Tripel zurück).
+// not, macroexpand, case (Tail-Hilfsfunktion, gibt Tripel zurück).
 //**********************************************************************
 
 package lib
@@ -251,6 +251,9 @@ func macroexpandAll(form *Cell, env *Env, ectx evalCtx) (*Cell, error) {
   if form == nil || form.Type != LIST {
     return form, nil
   }
+  // Ohne Ende bei (defmacro m (x) `(m (,x))): die Rekursion zählt selbst mit
+  ectx = ectx.child()
+  if err := ectx.check(); err != nil { return nil, err }
   // quote / quasiquote / function nicht durchdringen
   if form.Car != nil && form.Car.Type == ATOM {
     switch form.Car.Val {
@@ -288,6 +291,7 @@ func macroexpandStep(form *Cell, env *Env, ectx evalCtx) (*Cell, bool, error) {
     return form, false, nil
   }
   fn, err := evalWithCtx(form.Car, env, ectx.child())
+  if istTiefenFehler(err) { return nil, false, err }
   if err != nil || fn.Type != MACRO {
     return form, false, nil
   }
@@ -367,34 +371,6 @@ func evalSetQStar(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
     if err := assignVar(env, name, val, ectx); err != nil { return nil, err }
   }
   return MakeAtom(lastName), nil
-}
-
-// and: (and a b c ...) → gibt ersten falschen Wert zurück, sonst letzten.
-// (and) ohne Argumente → t (CL). cellT statt einer frischen Cell: Symbole
-// sind interniert, eine zweite t-Instanz wuerde eq brechen.
-func evalAnd(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
-  result := cellT
-  for args != nil && args.Type == LIST {
-    val, err := evalWithCtx(args.Car, env, ectx.child())
-    if err != nil { return nil, err }
-    if !IsTruthy(val) { return MakeNil(), nil }  // Kurzschluss!
-    result = val
-    args = args.Cdr
-  }
-  return result, nil
-}
-
-// or: (or a b c ...) → gibt ersten wahren Wert zurück, sonst nil.
-// Vordere Formen liefern nur den Primärwert, die letzte reicht MV durch (CL).
-func evalOr(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
-  for args != nil && args.Type == LIST {
-    val, err := evalWithCtx(args.Car, env, ectx.child())
-    if err != nil { return nil, err }
-    if args.Cdr == nil || args.Cdr.Type != LIST { return val, nil }
-    if IsTruthy(val) { return Primary(val), nil }  // Kurzschluss!
-    args = args.Cdr
-  }
-  return MakeNil(), nil
 }
 
 // not: (not x) → t wenn x falsch, sonst nil

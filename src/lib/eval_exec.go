@@ -27,6 +27,11 @@ import (
 
 const defaultExecTimeout = 60 * time.Second
 
+func execFehler(err error) error {
+  if istTiefenFehler(err) { return err }
+  return fmt.Errorf("exec: %v", err)
+}
+
 func evalExec(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
   if err := sandboxSperre(env.Root(), "exec"); err != nil {
     return nil, err
@@ -37,7 +42,7 @@ func evalExec(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
 
   programCell, err := evalWithCtx(args.Car, env, ectx.child())
   if err != nil {
-    return nil, fmt.Errorf("exec: %v", err)
+    return nil, execFehler(err)
   }
   programCell = Primary(programCell)
   if programCell == nil || programCell.Type != STRING {
@@ -72,7 +77,7 @@ func evalExec(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
     case "param:":
       val, err := evalWithCtx(valueCell, env, ectx.child())
       if err != nil {
-        return nil, fmt.Errorf("exec: %v", err)
+        return nil, execFehler(err)
       }
       val = Primary(val)
       if val == nil || val.Type != STRING {
@@ -82,7 +87,7 @@ func evalExec(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
     case "env:":
       val, err := evalWithCtx(valueCell, env, ectx.child())
       if err != nil {
-        return nil, fmt.Errorf("exec: %v", err)
+        return nil, execFehler(err)
       }
       val = Primary(val)
       if val == nil || val.Type != STRING {
@@ -95,7 +100,7 @@ func evalExec(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
     case "stdin:":
       val, err := evalWithCtx(valueCell, env, ectx.child())
       if err != nil {
-        return nil, fmt.Errorf("exec: %v", err)
+        return nil, execFehler(err)
       }
       val = Primary(val)
       if val != nil && val.Type != STRING {
@@ -107,7 +112,7 @@ func evalExec(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
     case "timeout:":
       val, err := evalWithCtx(valueCell, env, ectx.child())
       if err != nil {
-        return nil, fmt.Errorf("exec: %v", err)
+        return nil, execFehler(err)
       }
       val = Primary(val)
       if val == nil || val.Type != NUMBER {

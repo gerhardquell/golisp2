@@ -21,7 +21,7 @@
    c. FUNC/LAMBDA                         → eval args, apply
 ```
 
-Tail calls (`if`, `begin`/`progn`/`locally`, `let`, `let*`, `cond`, `case`)
+Tail calls (`if`, `begin`/`progn`/`locally`, `and`, `or`, `let`, `let*`, `cond`, `case`)
 set `expr`/`env` and `continue` in the eval loop — **no new stack frame**.
 Deep recursion in O(1) stack.
 
@@ -74,8 +74,8 @@ Counted directly from the `switch expr.Car.Val` in `eval_core.go` (as of
 | `(declare . decls)` | declaration | no-op |
 | `(eval-when (situation) . body)` | situation control | |
 | `(progv syms vals . body)` | dynamic binding | as in CL: called functions see the values; lexical bindings shield |
-| `(and . exprs)` | short-circuit | |
-| `(or . exprs)` | short-circuit | |
+| `(and . exprs)` | short-circuit | last form tail-capable |
+| `(or . exprs)` | short-circuit | last form tail-capable |
 | `(not x)` | negation | |
 | `(parfunc name [:timeout N] . exprs)` | fork-join parallel eval | `name` = symbol (not a combiner!), bound to the result list in the current env and returned; `:timeout` in seconds, branch over time → `()`; a failing branch yields `(:error "text")` in its place |
 | `(while test . body)` | loop | |
@@ -100,7 +100,7 @@ Counted directly from the `switch expr.Car.Val` in `eval_core.go` (as of
 | `(unquote-splice x)` | only inside quasiquote | error outside |
 
 **Tail positions** (set `expr`/`env`, `continue` in the loop): `if`,
-`begin`/`progn`/`locally`, `let`, `let*`, `cond`, `case`. All other case
+`begin`/`progn`/`locally`, `and`, `or`, `let`, `let*`, `cond`, `case`. All other case
 branches return immediately or delegate to an `eval*` helper (e.g.
 `catch`, `unwind-protect`, `do`/`do*` — no TCO, but bounded by
 `ectx.child()`).

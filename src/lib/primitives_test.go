@@ -409,3 +409,31 @@ func TestReadEOF(t *testing.T) {
     }
   }
 }
+
+// string-trim mit Zeichenmenge (CL): Menge als String, Liste oder Vektor
+// von Zeichen; Zeichen nach Runen, Innen bleibt, Sonderzeichen wörtlich.
+func TestStringTrimZeichenmenge(t *testing.T) {
+  evalEq(t, `(string-trim "  hi  ")`, `"hi"`)
+  evalEq(t, `(string-trim "xy" "xxaybyy")`, `"ayb"`)
+  evalEq(t, `(string-trim '(#\x #\y) "xxaybyy")`, `"ayb"`)
+  evalEq(t, `(string-trim #(#\x #\y) "xxaybyy")`, `"ayb"`)
+  evalEq(t, `(string-trim "" "  ab ")`, `"  ab "`)
+  evalEq(t, `(string-trim '() "  ab ")`, `"  ab "`)
+  evalEq(t, `(string-trim "ab" "abba")`, `""`)
+  evalEq(t, `(string-trim "-" "--a-b--")`, `"a-b"`)
+  evalEq(t, `(string-trim "ä" "ääbcä")`, `"bc"`)
+  evalEq(t, `(string-trim '(#\ä) "äxä")`, `"x"`)
+  evalEq(t, `(string-trim "]-^" "]-^a-b^]")`, `"a-b"`)
+  evalEq(t, `(string-trim "[]" "]x[")`, `"x"`)
+  evalEq(t, `(string-trim "^" "a^b")`, `"a^b"`)
+  evalEq(t, `(string-trim "^" "^^")`, `""`)
+  evalErrText(t, `(string-trim '(1 2) "ab")`, "string-trim:")
+  evalErrText(t, `(string-trim '(#\a "b") "ab")`, "string-trim:")
+  evalErrText(t, `(string-trim #(#\a 1) "ab")`, "string-trim:")
+  evalErrText(t, `(string-trim '(#\a . #\b) "ab")`, "string-trim:")
+  evalErrText(t, `(string-trim 5 "ab")`, "string-trim:")
+  evalErrText(t, `(string-trim "ab" 5)`, "string-trim:")
+  evalErrText(t, `(string-trim "ab" '(#\a))`, "string-trim:")
+  evalErrText(t, `(let ((r (list #\a #\b))) (rplacd (cdr r) r) (string-trim r "ab"))`, "string-trim:")
+  evalErr(t, `(string-trim "a" "b" "c")`)
+}

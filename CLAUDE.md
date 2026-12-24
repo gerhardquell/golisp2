@@ -18,7 +18,13 @@ als eingebaute Lisp-Primitiven beherrscht.
 
 
 Vollständige Datei-für-Datei-Beschreibung: `docs/struktur.md`.
-Im Zweifel: `rg` statt raten.
+Im Zweifel suchen statt raten:
+
+- **CodeGraph** für Go-Fragen über Aufrufbeziehungen: wer ruft das auf, was bricht
+  bei einer Änderung (`codegraph callers`, `codegraph impact`).
+- **`rg`** für genaue Namen und für alles in `*.lisp` — Lisp kennt CodeGraph nicht.
+- Meldet `codegraph status` deutlich weniger Dateien, als `src/` enthält, ist der
+  Index unvollständig: dann `rg`.
 
 ---
 
@@ -40,8 +46,7 @@ Im Zweifel: `rg` statt raten.
 - **Build:** immer `./build.sh` (baut `golisp2` nach `./build/`)
 - **tmp:** `./tmp/` verwenden — **nicht** `/tmp` !
 - **Dateigröße:** Richtwert 800, hart bei 1000 Zeilen.
-  *Bewusste Projektausnahme zur globalen 300/500-Regel:* Kohäsion schlägt
-  Zeilenzahl. Zusammenhängender Code (z. B. die FORMAT-Engine) wird nicht
+  Kohäsion schlägt Zeilenzahl. Zusammenhängender Code (z. B. die FORMAT-Engine) wird nicht
   auseinandergerissen, nur um eine Zahl zu treffen. Erst splitten, wenn ein
   echter Schnitt existiert.
 
@@ -54,7 +59,7 @@ Falsche Zuschreibung ist ein Bug wie jeder andere.
   ändern — alte Einträge (`claude 3.7 sonnet` u. ä.) bleiben stehen.
 - **Commits:** das schreibende Modell trägt sich **selbst** ein, mit exakter
   Bezeichnung. Nicht raten, nicht das vorige Modell abschreiben:
-  `Co-Authored-By: claude-opus-4.8 <noreply@anthropic.com>`
+  `Co-Authored-By: <exakte Modell-ID des schreibenden Modells> <noreply@anthropic.com>`
 
 ### Bevor du neuen Code schreibst
 
@@ -93,7 +98,7 @@ es funktioniert.
 Das gefährlichste Duplikat ist keine Go-Datei. Es ist ein `define` in
 `stdlib.lisp`, `swank.lisp` oder in zur Laufzeit evaluiertem Code.
 
-- **Der letzte Schreiber gewinnt — aber nicht mehr lautlos.** Das Root-Env
+- **Der letzte Schreiber gewinnt.** Das Root-Env
   bewacht Redefinitionen per `(redefine-policy 'allow|'warn|'error)` (Default
   `warn`): Go-Primitiven (FUNC) immer, Lisp-Definitionen (LAMBDA/MACRO) bei
   fremder Quelle — Reload derselben Datei bleibt still. Alle Redefinitionen
@@ -133,6 +138,9 @@ Das gefährlichste Duplikat ist keine Go-Datei. Es ist ein `define` in
 
 - Braucht die Funktion `env`? → **Spezialform** in der passenden `eval_*.go`
   (`eval_specialforms.go`, `eval_control.go`, `eval_quasiquote.go`, …)
+  Ausnahme: Reicht das Env der Registrierung (`funcall`, `sandbox-eval`), bleibt es
+  ein Primitiv aus `RegisterXxx(env *Env)`; braucht es nur die dynamischen
+  Bindungen des Aufrufers, `defCtxPrim`.
 - Reine Berechnung ohne `env`? → **Primitiv** in `primitives.go`
 - Gruppe verwandter Primitiven? → eigene Datei mit `RegisterXxx(env *Env)`
 - **Neue Primitiven immer in `BaseEnv()` registrieren** — sonst existieren sie nicht.
@@ -229,12 +237,15 @@ Weitere Flags, stdin, SWANK, Exit-Codes: `docs/cli.md`.
 - **Breaking Changes und Design-Ausweitungen sind Gerhards Entscheidung** —
   fragen, mit Optionen und Preview.
 - Diese CLAUDE.md schlägt Standard-Tools: nicht blind `gofmt`/LSP-Warnungen folgen.
-- **Subagent-Driven** - verwende frische Agenten für den BUILD-Prozess
+- **Subagenten:** für große, voneinander unabhängige Teile der Umsetzung frische
+  Agenten einsetzen, jeweils mit vollständigem Auftrag. Was mit wenigen
+  Tool-Aufrufen erledigt ist, direkt machen. Vorgaben von Gerhard zur
+  Arbeitsteilung in der Session gehen vor.
 
 **Performance**
 - Benchmark-driven: messen, revertieren wenn keine Verbesserung. Nicht spekulieren.
 - Nicht jede Allokation ist heap-allokiert. Pooling nur, wenn der Profiler Heap-Druck zeigt.
-- Cons-Zellen sind seit 0.37.0 veränderbar (`rplaca`/`rplacd`/`nconc`, `setf`
+- Cons-Zellen sind veränderbar (`rplaca`/`rplacd`/`nconc`, `setf`
   auf Listen-Places, CL). Geteilte Struktur ist damit sichtbar: wer eine Liste
   weitergibt und ändert, ändert sie für alle. Go-Code, der eine Liste
   aufbewahrt (Cache, Registry), kopiert sie oder dokumentiert das Teilen.
@@ -273,7 +284,7 @@ Weitere Flags, stdin, SWANK, Exit-Codes: `docs/cli.md`.
 
 - **Keine Primitivenliste in der Doku.** Sie wäre ab dem nächsten
   `RegisterXxx()` falsch. Wahrheit ist der Code:
-  `rg 'env\.Set\("' src/lib/` bzw. `(env-symbols)` zur Laufzeit.
+  `rg 'def(Ctx)?Prim\(env, "' src/lib/` bzw. `(env-symbols)` zur Laufzeit.
 - **Keine Modell-/Shortcode-Tabelle für `sigo`.** Provider deployen laufend
   neu. Wahrheit ist `(sigo-models)`.
 

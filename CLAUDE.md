@@ -258,19 +258,10 @@ Weitere Flags, stdin, SWANK, Exit-Codes: `docs/cli.md`.
   weitergibt und ändert, ändert sie für alle. Go-Code, der eine Liste
   aufbewahrt (Cache, Registry), kopiert sie oder dokumentiert das Teilen.
 
-**Go-Gotchas (erlebte Bugs, keine Theorie)**
-- `:=` im Loop-Body shadowed Variablen aus dem enclosing Block.
-  Multi-Return-Assignments in Loops immer via Hilfsvariable + `=`.
-- `strings.Builder` nie per Value kopieren — Pointer oder frische Instanz pro Sub-Kontext.
-- Debug-Logs akkumulieren; nie die `err`-Variable oder ein Debug-Feld mit einem Log überschreiben.
+**Gelernte Lektionen**
+Stehen in `CLAUDE.md.d/lektionen.md` (Go-Gotchas, Protokoll-Arbeit, Namensgenerierung, Retros).
+Vor Arbeit am Projekt und bei jeder Retro lesen; neue Lektionen dort eintragen.
 
-**Protokoll-Arbeit**
-- Client-Source lesen statt Spec raten. Trace (`>>`/`<<`) früh und bidirektional einbauen.
-- Unit-Tests gegen Protokolle asserten Struktur, nicht Substrings.
-- Synthetische Tests müssen echtes Verhalten modellieren (Pipelining, Multi-Event, Stateful Conns).
-
-**Namensgenerierung**
-- Namensgenerierung braucht Kollisionsregeln und eine Warnung. Eine Ausweichregel ohne Meldung tauscht einen lauten Fehler gegen einen leisen — das ist der schlechtere Handel.
 ---
 
 ## Weiterführende Doku — bei Bedarf lesen, nicht vorsorglich

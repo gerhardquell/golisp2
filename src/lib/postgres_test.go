@@ -126,3 +126,133 @@ func TestPgConnectionIstForeign(t *testing.T) {
 }
 
 func second(_ *Cell, err error) error { return err }
+
+// json/jsonb-Spalten kommen über JSONToCell als Hash-Tabelle/Liste;
+// SQL-NULL bleibt (), ::text und jsonb[] bleiben Text.
+func TestPgJSONLesen(t *testing.T) {
+  env := pgTestEnv(t)
+  if _, err := sbRun(env, `(define z (car (pg-query db "select '{\"a\":1,\"b\":[1,2],\"t\":true,\"f\":false,\"n\":null}'::jsonb as d,
+                null::jsonb as s, '[1, {\"k\":\"v\"}]'::json as j, '{\"a\":1}'::jsonb::text as x,
+                array['{\"a\":1}'::jsonb] as arr")))
+              (define d (cdr (assoc 'd z)))`); err != nil {
+    t.Fatal(err)
+  }
+  sbWant(t, env, `(list (hash-table-p d) (gethash "a" d) (gethash "b" d) (gethash "t" d) (gethash "f" d) (gethash "n" d))`,
+    "(t 1 (1 2) t () :null)")
+  sbWant(t, env, `(cdr (assoc 's z))`, "()")
+  sbWant(t, env, `(let ((j (cdr (assoc 'j z)))) (list (car j) (gethash "k" (cadr j))))`, `(1 "v")`)
+  sbWant(t, env, `(cdr (assoc 'x z))`, `"{\"a\": 1}"`)
+  sbWant(t, env, `(cdr (assoc 'arr z))`, `"{\"{\\\"a\\\": 1}\"}"`)
+  sbWantErr(t, env, `(pg-query db "select '1e400'::json as d_daten")`,
+    `pg-query: Spalte "d_daten": JSONToCell: Zahl 1e400 nicht darstellbar`)
+  sbWantErr(t, env, `(pg-query db "select '1e400'::jsonb as d_daten")`, `pg-query: Spalte "d_daten": JSONToCell: Zahl 1`)
+}
+
+// Hash-Tabelle als Parameter wird JSON. TEMP-Tabellen gelten je
+// Verbindung, deshalb der Pool auf genau eine Verbindung begrenzt.
+func TestPgJSONSchreiben(t *testing.T) {
+  env := pgTestEnv(t)
+  dbCell, err := env.Get("db")
+  if err != nil {
+    t.Fatal(err)
+  }
+  conn, _ := asPgConn(dbCell)
+  conn.db.SetMaxOpenConns(1)
+  if _, err := sbRun(env, `(pg-exec db "create temp table jsonb_test (id int, d jsonb, tx text)")
+      (define h (make-hash-table :test 'equal))
+      (puthash "titel" h "Alt") (puthash "aktiv" h :false) (puthash "leer" h #()) (puthash "nix" h :null)
+      (puthash "liste" h (list 1 2.5 "x"))`); err != nil {
+    t.Fatal(err)
+  }
+  sbWant(t, env, `(pg-exec db "insert into jsonb_test values (7, $1, $2)" h h)`, "1")
+  sbWant(t, env, `(pg-query db "select d::text as d, tx from jsonb_test")`,
+    `(((d . "{\"nix\": null, \"leer\": [], \"aktiv\": false, \"liste\": [1, 2.5, \"x\"], \"titel\": \"Alt\"}") (tx . "{\"aktiv\":false,\"leer\":[],\"liste\":[1,2.5,\"x\"],\"nix\":null,\"titel\":\"Alt\"}")))`)
+  sbWant(t, env, `(let ((d (cdr (assoc 'd (car (pg-query db "select d from jsonb_test"))))))
+                    (list (gethash "titel" d) (gethash "aktiv" d) (gethash "leer" d) (gethash "liste" d)))`,
+    `("Alt" () () (1 2.5 "x"))`)
+  sbWant(t, env, `(let ((u (make-hash-table :test 'equal)))
+                    (puthash "titel" u "Neu")
+                    (pg-exec db "update jsonb_test set d = d || $1::jsonb where id = $2" u 7))`, "1")
+  sbWant(t, env, `(pg-query db "select d->>'titel' as titel, d->>'nix' as nix from jsonb_test")`,
+    `(((titel . "Neu") (nix)))`)
+  sbWant(t, env, `(gethash "a" (cdr (assoc 'r (car (pg-query db "select $1::jsonb as r"
+                    (let ((u (make-hash-table))) (puthash 'a u 1) u))))))`, "1")
+  sbWantErr(t, env, `(begin (puthash "aktiv" h ()) (pg-exec db "insert into jsonb_test values (8, $1)" h))`,
+    `pg-exec: () unter "aktiv" ist mehrdeutig: :false, :null oder #() einsetzen`)
+  sbWant(t, env, `(pg-query db "select count(*) as n from jsonb_test")`, "(((n . 1)))")
+}
+
+// Ohne DB: nur eine Hash-Tabelle wird JSON, alles andere wie bisher.
+func TestPgParams(t *testing.T) {
+  h, err := evalStr(`(let ((h (make-hash-table :test 'equal))) (puthash "a" h (vector 1 :false)) (puthash "b" h (make-hash-table)) h)`)
+  if err != nil {
+    t.Fatal(err)
+  }
+  liste := SliceToCell([]*Cell{MakeInt(1), MakeInt(2)})
+  params, err := pgParams("pg-exec", []*Cell{keinHandle, MakeStr("q"), h, MakeInt(3), liste, MakeNil()})
+  if err != nil {
+    t.Fatal(err)
+  }
+  want := []interface{}{`{"a":[1,false],"b":{}}`, int64(3), "(1 2)", nil}
+  if fmt.Sprintf("%#v", params) != fmt.Sprintf("%#v", want) {
+    t.Errorf("params = %#v, want %#v", params, want)
+  }
+}
+
+// Ohne DB: () irgendwo in der Hash-Tabelle ist ein Fehler mit Pfad.
+func TestPgParamsMehrdeutig(t *testing.T) {
+  const neu = `(let ((h (make-hash-table :test 'equal))) `
+  for _, tc := range []struct{ src, pfad string }{
+    {neu + `(puthash "aktiv" h ()) h)`, "aktiv"},
+    {neu + `(puthash "adresse" h (let ((a (make-hash-table :test 'equal))) (puthash "liste" a (list 1 2 () 3)) a)) h)`, "adresse.liste[2]"},
+    {neu + `(puthash "v" h (vector 1 (list (vector ())))) h)`, "v[1][0][0]"},
+    {neu + `(puthash "b" h ()) (puthash "a" h (list ())) (puthash 'c h ()) h)`, "a[0]"},
+    {neu + `(puthash "x" h (list 1 :false :null #() (make-hash-table) (list ()))) h)`, "x[5][0]"},
+  } {
+    h, err := evalStr(tc.src)
+    if err != nil {
+      t.Fatal(err)
+    }
+    want := `pg-query: () unter "` + tc.pfad + `" ist mehrdeutig: :false, :null oder #() einsetzen`
+    for i := 0; i < 20; i++ { // Map-Reihenfolge: der Pfad muss stabil sein
+      _, err = pgParams("pg-query", []*Cell{keinHandle, MakeStr("q"), h})
+      if err == nil || err.Error() != want {
+        t.Fatalf("%s: err = %v, want %s", tc.src, err, want)
+      }
+    }
+  }
+}
+
+// Ohne DB: ein Go-nil als letztes Cdr ist wie in CellToJSON das Listenende.
+func TestPgParamsCdrNil(t *testing.T) {
+  h, err := evalStr(`(make-hash-table :test 'equal)`)
+  if err != nil {
+    t.Fatal(err)
+  }
+  h.Ht.putStr("l", &Cell{Type: LIST, Car: MakeInt(1)})
+  if p, err := pgParams("pg-exec", []*Cell{keinHandle, MakeStr("q"), h}); err != nil || p[0] != `{"l":[1]}` {
+    t.Errorf("Cdr nil: %v, %v", p, err)
+  }
+}
+
+// Ohne DB: Ringe meldet CellToJSON, bevor nach () gesucht wird; geteilte
+// Teillisten gehen.
+func TestPgParamsRing(t *testing.T) {
+  for _, tc := range jsonRingFaelle {
+    h, err := evalStr(tc.src)
+    if err != nil {
+      t.Fatal(err)
+    }
+    mitFrist(tc.src, func() { _, err = pgParams("pg-exec", []*Cell{keinHandle, MakeStr("q"), h}) })
+    if err == nil || err.Error() != "pg-exec: "+tc.want {
+      t.Errorf("%s: err = %v, want pg-exec: %s", tc.src, err, tc.want)
+    }
+  }
+  h, err := evalStr(`(let ((h (make-hash-table :test 'equal)) (a (list 1))) (puthash "a" h (list a a)) h)`)
+  if err != nil {
+    t.Fatal(err)
+  }
+  if p, err := pgParams("pg-exec", []*Cell{keinHandle, MakeStr("q"), h}); err != nil || p[0] != `{"a":[[1],[1]]}` {
+    t.Errorf("geteilte Liste: %v, %v", p, err)
+  }
+}

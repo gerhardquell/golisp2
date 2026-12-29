@@ -641,3 +641,78 @@ func BenchmarkJSONToCell(b *testing.B) {
     }
   })
 }
+
+// BenchmarkCellToJSON: flache Liste mit 100000 Zahlen (Ringprüfung je Cdr).
+func BenchmarkCellToJSON(b *testing.B) {
+  items := make([]*Cell, 100000)
+  for i := range items {
+    items[i] = MakeInt(int64(i))
+  }
+  liste := SliceToCell(items)
+  b.ReportAllocs()
+  for n := 0; n < b.N; n++ {
+    if _, err := CellToJSON(liste); err != nil {
+      b.Fatal(err)
+    }
+  }
+}
+
+// mitFrist: eine Endlosschleife beendet den Testprozess, statt im
+// Hintergrund weiter Speicher zu füllen.
+func mitFrist(name string, f func()) {
+  fertig := make(chan struct{})
+  go func() { f(); close(fertig) }()
+  select {
+  case <-fertig:
+  case <-time.After(3 * time.Second):
+    panic(name + ": nach 3 s nicht fertig (Endlosschleife)")
+  }
+}
+
+// Ringfälle für CellToJSON und pgParams: Cdr-Ring direkt und mit Vorlauf,
+// Car-Ring (zwei Verweise auf sich selbst), Ring in Hash-Tabelle und Vektor.
+var jsonRingFaelle = []struct{ src, want string }{
+  {`(let ((h (make-hash-table :test 'equal)) (l (list 1 2))) (nconc l l) (puthash "l" h l) h)`, "CellToJSON: zirkuläre Liste"},
+  {`(let ((h (make-hash-table :test 'equal)) (l (list 1 2 3 4))) (rplacd (cdr (cdr (cdr l))) (cdr l)) (puthash "l" h l) h)`, "CellToJSON: zirkuläre Liste"},
+  {`(let ((h (make-hash-table :test 'equal)) (l (list 1 2))) (nconc l l) (puthash "v" h (vector 0 l)) h)`, "CellToJSON: zirkuläre Liste"},
+  {`(let ((h (make-hash-table :test 'equal)) (l (list 1 2))) (rplaca l l) (rplaca (cdr l) l) (puthash "l" h l) h)`, "CellToJSON: Tiefe 64 überschritten"},
+  {`(let ((h (make-hash-table :test 'equal))) (puthash "h" h h) h)`, "CellToJSON: Tiefe 64 überschritten"},
+  {`(let ((h (make-hash-table :test 'equal)) (v (vector 1 2))) (aset v 1 v) (puthash "v" h v) h)`, "CellToJSON: Tiefe 64 überschritten"},
+}
+
+// Ringe sind ein Fehler, geteilte Teillisten nicht.
+func TestJSONRing(t *testing.T) {
+  faelle := append([]struct{ src, want string }{
+    {`(let ((l (list 1 2))) (nconc l l))`, "CellToJSON: zirkuläre Liste"},
+    {`(let ((l (list 1 2 3 4))) (rplacd (cdr (cdr (cdr l))) (cdr l)) l)`, "CellToJSON: zirkuläre Liste"},
+    {`(let ((l (list 1 2))) (rplaca l l) (rplaca (cdr l) l) l)`, "CellToJSON: Tiefe 64 überschritten"},
+    {`(let ((v (vector 1 2))) (aset v 1 v) v)`, "CellToJSON: Tiefe 64 überschritten"},
+  }, jsonRingFaelle...)
+  for _, tc := range faelle {
+    c, err := evalStr(tc.src)
+    if err != nil {
+      t.Fatal(err)
+    }
+    var js []byte
+    mitFrist(tc.src, func() { js, err = CellToJSON(c) })
+    if err == nil || err.Error() != tc.want {
+      t.Errorf("%s: %s, err = %v, want %s", tc.src, js, err, tc.want)
+    }
+  }
+  geteilt, err := evalStr(`(let ((a (list 1))) (list a a (vector a)))`)
+  if err != nil {
+    t.Fatal(err)
+  }
+  if js, err := CellToJSON(geteilt); err != nil || string(js) != "[[1],[1],[[1]]]" {
+    t.Errorf("geteilte Liste: %s, %v", js, err)
+  }
+}
+
+// json-encode einer Ringliste in der Sandbox: fangbarer Fehler.
+func TestJSONRingSandbox(t *testing.T) {
+  env := sbEnv(t, "(make-sandbox :zeitlimit 2)")
+  mitFrist("sandbox", func() {
+    sbWant(t, env, `(sandbox-eval sb "(let ((l (list 1 2))) (nconc l l) (trap (json-encode l) (lambda (e) e)))")`,
+      `"json-encode: CellToJSON: zirkuläre Liste"`)
+  })
+}

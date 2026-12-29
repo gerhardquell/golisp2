@@ -29,6 +29,7 @@ import (
   "encoding/json"
   "fmt"
   "io"
+  "sort"
   "strconv"
 )
 
@@ -128,8 +129,12 @@ func cellToJSONValue(c *Cell, depth int) (interface{}, error) {
     return arr, nil
   case LIST:
     arr := []interface{}{}
+    ring := neuerRing(c)
     p := c
     for ; p != nil && p.Type == LIST; p = p.Cdr {
+      if p != c && ring.zirkulaer(p) {
+        return nil, errZirkulaer("CellToJSON")
+      }
       v, err := cellToJSONValue(p.Car, depth+1)
       if err != nil {
         return nil, err
@@ -165,6 +170,49 @@ func hashToJSONObject(ht *HashTable, depth int) (interface{}, error) {
     m[e.key.Val] = v
   }
   return m, nil
+}
+
+// jsonNilPfad: Pfad zum ersten () in c, z. B. "adresse.liste[2]" (Schlüssel
+// sortiert, damit der Treffer stabil ist). Das Listenende zählt nicht. Nur
+// nach erfolgreichem CellToJSON aufrufen: dann ist c endlich, ringfrei und
+// hat nur String-/Symbol-Schlüssel mit verschiedenen Namen.
+func jsonNilPfad(c *Cell, pfad string) (string, bool) {
+  if c == nil || c.Type == NIL { // nil kodiert CellToJSON wie () als []
+    return pfad, true
+  }
+  switch c.Type {
+  case HASHTABLE:
+    entries := c.Ht.snapshot()
+    sort.Slice(entries, func(i, j int) bool { return entries[i].key.Val < entries[j].key.Val })
+    for _, e := range entries {
+      p := e.key.Val
+      if pfad != "" {
+        p = pfad + "." + p
+      }
+      if p, ok := jsonNilPfad(e.val, p); ok {
+        return p, true
+      }
+    }
+  case VECTOR:
+    v := c.Env.(*Vector)
+    v.mu.RLock()
+    items := append([]*Cell(nil), v.items...)
+    v.mu.RUnlock()
+    for i, x := range items {
+      if p, ok := jsonNilPfad(x, fmt.Sprintf("%s[%d]", pfad, i)); ok {
+        return p, true
+      }
+    }
+  case LIST:
+    i := 0
+    for p := c; p != nil && p.Type == LIST; p = p.Cdr {
+      if p, ok := jsonNilPfad(p.Car, fmt.Sprintf("%s[%d]", pfad, i)); ok {
+        return p, true
+      }
+      i++
+    }
+  }
+  return "", false
 }
 
 // JSONToCell parst genau einen JSON-Wert (Abbildung siehe Dateikopf).

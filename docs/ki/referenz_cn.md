@@ -156,7 +156,7 @@ case 分支立即返回或委托给 `eval*` 辅助函数（例如 `catch`、
 - **JSON：** `json-parse json-encode` —— 对象 ↔ 哈希表（`:test 'equal`，字符串键），数组 ↔ 列表，`true` ↔ `t`，`null` ↔ `:null`，`false` → `()`，`()` → `[]`，`:false` → `false`。关联列表**不是**对象（编码时报错）。同样适用于 `ws-call`/`ws-export`/`ws-emit`
 - **FORMAT：** `format` —— CL HyperSpec 22.3，`~A ~S ~D ~B ~O ~X ~R ~P ~C ~F ~E ~G ~$ ~% ~& ~| ~T ~* ~? ~[ ~{ ~( ~; ~^ ~/fun/ ~~`
   - 舍入：四舍六入五成双（Go `strconv`），不是 C 的四舍五入 —— `2.25` 的 `%.2f` → `"2.2"`
-- **PostgreSQL：** `pg-connect pg-query pg-exec pg-close`
+- **PostgreSQL：** `pg-connect pg-query pg-exec pg-close` —— `(pg-query conn sql param…)` → 行列表，每行是关联列表 `((列 . 值) …)`，`(pg-exec …)` → 受影响行数。`json`/`jsonb` 列 → 哈希表，同 `json-parse`（SQL `NULL` → `()`，文本用 `列::text`）；哈希表作参数 → JSON 文本，其中的 `()` 报错 `pg-exec: () unter "aktiv" ist mehrdeutig: :false, :null oder #() einsetzen`（有歧义：改用 `:false`、`:null` 或 `#()`）。列表/向量作参数仍为 Lisp 文本（JSON 数组用 `json-encode`）。修改字段：`(pg-exec conn "UPDATE t SET d = d || $1::jsonb WHERE id = $2" h 7)`
 - **Maxima（计算机代数系统，外部进程）：** `(maxima-open)` → 会话；`(maxima-eval s "integrate(x^2,x)" [timeout-sec])` → 结果字符串（状态保留在会话中）；`(maxima-close s)` → `t`。需要已安装 `maxima`
 - **遗传算法：** `ga-create ga-init ga-cross ga-calc ga-select ga-result ga-mut ga-print ga?`
 - **重定义：** `redefine-policy redef-log redef-log-clear defined-in`

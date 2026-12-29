@@ -159,7 +159,7 @@ sorted (basis of `tools/gen-reference.lisp`); `(lisp-implementation-version)` �
 - **JSON:** `json-parse json-encode` — object ↔ hash table (`:test 'equal`, string keys), array ↔ list, `true` ↔ `t`, `null` ↔ `:null`, `false` → `()`, `()` → `[]`, `:false` → `false`. Alists are **not** objects (error when encoding). Also applies to `ws-call`/`ws-export`/`ws-emit`
 - **FORMAT:** `format` — CL HyperSpec 22.3, `~A ~S ~D ~B ~O ~X ~R ~P ~C ~F ~E ~G ~$ ~% ~& ~| ~T ~* ~? ~[ ~{ ~( ~; ~^ ~/fun/ ~~`
   - rounding: half-to-even (Go `strconv`), not half-up like C — `%.2f` of `2.25` → `"2.2"`
-- **PostgreSQL:** `pg-connect pg-query pg-exec pg-close`
+- **PostgreSQL:** `pg-connect pg-query pg-exec pg-close` — `(pg-query conn sql param…)` → list of rows as alists `((column . value) …)`, `(pg-exec …)` → number of rows. `json`/`jsonb` columns → hash table like `json-parse` (SQL `NULL` → `()`, text via `column::text`); hash table as parameter → JSON text, `()` inside it is an error `pg-exec: () unter "aktiv" ist mehrdeutig: :false, :null oder #() einsetzen` (ambiguous: use `:false`, `:null` or `#()`). Lists/vectors as parameters stay Lisp text (`json-encode` for a JSON array). Change a field: `(pg-exec conn "UPDATE t SET d = d || $1::jsonb WHERE id = $2" h 7)`
 - **Maxima (CAS, external process):** `(maxima-open)` → session; `(maxima-eval s "integrate(x^2,x)" [timeout-sec])` → result as string (state stays in the session); `(maxima-close s)` → `t`. Needs `maxima` installed
 - **GenAlg:** `ga-create ga-init ga-cross ga-calc ga-select ga-result ga-mut ga-print ga?`
 - **Redefine:** `redefine-policy redef-log redef-log-clear defined-in`

@@ -327,8 +327,8 @@
 | `parse-int` | String strikt als Ganzzahl parsen, Fehler bei ungueltigem Format |
 | `pg-close` | PostgreSQL-Verbindung schliessen |
 | `pg-connect` | PostgreSQL-Verbindung oeffnen (Connection-String) |
-| `pg-exec` | schreibendes SQL, betroffene Zeilen zurueck |
-| `pg-query` | SELECT, Liste von Zeilen als Assoziationslisten |
+| `pg-exec` | schreibendes SQL, betroffene Zeilen zurueck; Hash-Tabelle als Parameter wird JSON |
+| `pg-query` | SELECT, Liste von Zeilen als Assoziationslisten; json/jsonb als Hash-Tabelle |
 | `plusp` | CL-Name fuer positive? |
 | `pool-map` | wie mapcar, hoechstens n Aufrufe gleichzeitig; Reihenfolge bleibt, Fehler → (:error text) an der Stelle |
 | `pop` | Makro: erstes Element aus Liste in var/Place entfernen und liefern |

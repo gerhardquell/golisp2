@@ -213,6 +213,36 @@ die Wahl für String-Schlüssel (JSON-Objekte und sigo-Ergebnisse sind schon
 
 ---
 
+## JSON und PostgreSQL (seit 0.49.0, Breaking)
+
+`json`- und `jsonb`-Spalten liest `pg-query` über dieselbe Abbildung wie
+`json-parse`: Objekt → Hash-Tabelle (`equal`, String-Schlüssel), Array → Liste,
+`true`/`false` → `t`/`()`, JSON-`null` → `:null`; SQL-`NULL` bleibt `()`.
+Den Text liefert `spalte::text`; `jsonb[]` bleibt Text. Nicht darstellbare
+Werte (`1e400`, tiefer als 64 Ebenen) sind ein Fehler mit Spaltenname:
+`pg-query: Spalte "d": JSONToCell: Zahl 1e400 nicht darstellbar`.
+
+Eine Hash-Tabelle als Parameter von `pg-query`/`pg-exec` wird JSON-Text
+(wie `json-encode`). Listen und Vektoren als Parameter bleiben Lisp-Text —
+für ein JSON-Array `(json-encode liste)`.
+
+```lisp
+(define h (make-hash-table :test 'equal))
+(setf (gethash "titel" h) "Neu")
+;; nur geänderte Felder schreiben, der Rest bleibt
+(pg-exec db "UPDATE Dok SET d_daten = d_daten || $1::jsonb WHERE d_id = $2" h 7)
+```
+
+**Achtung `()`:** `()` in der Hash-Tabelle (auch verschachtelt) ist beim
+Schreiben ein Fehler — es kann aus `false` oder `[]` stammen, und in der
+Datenbank bliebe die Verwechslung stehen:
+`pg-exec: () unter "aktiv" ist mehrdeutig: :false, :null oder #() einsetzen`
+(Pfad wie `"adresse.liste[2]"`, Index ab 0). Also `:false`, `:null` oder
+`#()` einsetzen. Eine leere Hash-Tabelle wird `{}`. `json-encode` selbst
+schreibt `()` weiter still als `[]`.
+
+---
+
 ## `case` – syntaktischer Zucker für `cond`
 
 ```lisp

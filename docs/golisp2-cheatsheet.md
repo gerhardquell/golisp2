@@ -516,6 +516,12 @@ Direktiven: `~A ~S ~D ~B ~O ~X ~R ~P ~C ~F ~E ~G ~$ ~% ~& ~| ~T ~* ~? ~[ ~{ ~( ~
 (pg-exec conn "INSERT ...")
 (pg-close conn)
 ```
+`json`/`jsonb`-Spalten kommen als Hash-Tabelle (wie `json-parse`, SQL-`NULL` → `()`,
+Text per `spalte::text`); eine Hash-Tabelle als Parameter wird JSON-Text. `()` darin
+ist ein Fehler (false oder []?): `:false`, `:null` oder `#()` schreiben.
+```lisp
+(pg-exec conn "UPDATE Dok SET d = d || $1::jsonb WHERE id = $2" h 7)  ; nur Änderung
+```
 
 ### Genetischer Algorithmus
 ```lisp

@@ -62,10 +62,9 @@ func fnPgQuery(args []*Cell, ectx evalCtx) (*Cell, error) {
 	// Extrahiere Query
 	query := args[1].Val
 
-	// Sammle Query-Parameter (ab Index 2)
-	var params []interface{}
-	for i := 2; i < len(args); i++ {
-		params = append(params, cellToInterface(args[i]))
+	params, err := pgParams("pg-query", args)
+	if err != nil {
+		return nil, err
 	}
 
 	// Führe Query aus
@@ -80,6 +79,17 @@ func fnPgQuery(args []*Cell, ectx evalCtx) (*Cell, error) {
 	columns, err := rows.Columns()
 	if err != nil {
 		return nil, fmt.Errorf("pg-query: %w", err)
+	}
+
+	// json/jsonb über JSONToCell; jsonb[] ("_JSONB") bleibt Text
+	types, err := rows.ColumnTypes()
+	if err != nil {
+		return nil, fmt.Errorf("pg-query: %w", err)
+	}
+	isJSON := make([]bool, len(types))
+	for i, ct := range types {
+		n := ct.DatabaseTypeName()
+		isJSON[i] = n == "JSON" || n == "JSONB"
 	}
 
 	// Ergebniszeilen sammeln
@@ -101,6 +111,13 @@ func fnPgQuery(args []*Cell, ectx evalCtx) (*Cell, error) {
 		var rowCells []*Cell
 		for i, col := range columns {
 			val := interfaceToCell(values[i])
+			if isJSON[i] && values[i] != nil {
+				js, err := JSONToCell([]byte(val.Val))
+				if err != nil {
+					return nil, fmt.Errorf("pg-query: Spalte %q: %v", col, err)
+				}
+				val = js
+			}
 			// Paar: ("column" . value)
 			pair := Cons(MakeAtom(col), val)
 			rowCells = append(rowCells, pair)
@@ -130,10 +147,9 @@ func fnPgExec(args []*Cell, ectx evalCtx) (*Cell, error) {
 	// Extrahiere Query
 	query := args[1].Val
 
-	// Sammle Query-Parameter
-	var params []interface{}
-	for i := 2; i < len(args); i++ {
-		params = append(params, cellToInterface(args[i]))
+	params, err := pgParams("pg-exec", args)
+	if err != nil {
+		return nil, err
 	}
 
 	// Führe Query aus
@@ -187,6 +203,30 @@ func fnPgClose(args []*Cell) (*Cell, error) {
 	// Markiere als geschlossen
 	args[0].Env = nil
 	return MakeAtom("t"), nil
+}
+
+// pgParams: Parameter ab args[2]. Eine Hash-Tabelle wird JSON-Text, ein ()
+// darin ist ein Fehler (false oder []?); alles andere über cellToInterface.
+// Erst CellToJSON (Ring, Tiefe, Schlüssel), dann jsonNilPfad über die
+// damit geprüfte, endliche Struktur.
+func pgParams(name string, args []*Cell) ([]interface{}, error) {
+	var params []interface{}
+	for _, a := range args[2:] {
+		a = Primary(a)
+		if a == nil || a.Type != HASHTABLE {
+			params = append(params, cellToInterface(a))
+			continue
+		}
+		js, err := CellToJSON(a)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %v", name, err)
+		}
+		if pfad, ok := jsonNilPfad(a, ""); ok {
+			return nil, fmt.Errorf("%s: () unter %q ist mehrdeutig: :false, :null oder #() einsetzen", name, pfad)
+		}
+		params = append(params, string(js))
+	}
+	return params, nil
 }
 
 // cellToInterface konvertiert eine Cell zu einem Go-Interface{}

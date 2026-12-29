@@ -739,3 +739,21 @@ Dazu wie CL:
   Ganzzahl, nicht …` statt still 0.
 - Fehlt `~]`, `~}` oder `~)` → `format: schließendes ~] fehlt` (`findBlock`).
 - `~&` am Zeilenanfang schrieb trotzdem einen Umbruch (`"a~%~&b"` → `a\n\nb`).
+
+## T. JSON-Kodierung von Ringlisten (20261229, 0.49.0)
+
+### T1. `json-encode` lief bei einer Cdr-Ringliste endlos  [FIXED 0.49.0]
+**Symptom:** `(let ((l (list 1 2))) (nconc l l) (json-encode l))` kehrte nie
+zurück und füllte den Speicher, auch in `sandbox-eval`; ebenso eine
+Hash-Tabelle mit Ringliste als Parameter von `pg-query`/`pg-exec`, `ws-emit`,
+Rückgaben von `ws-export`-Handlern.
+**Ursache:** `cellToJSONValue` (`jsoncell.go`) lief im Fall LIST ohne
+Ringprüfung über die Cdr-Kette. Die Tiefengrenze 64 fängt nur Ringe über
+Car, Hash-Tabelle und Vektor.
+**Fix:** derselbe Brent-Wächter wie `properList`/`CellToSlice`
+(`neuerRing`/`errZirkulaer`, O(1) Speicher, ohne messbare Bremse) →
+`CellToJSON: zirkuläre Liste`. `pgParams` ruft jetzt zuerst `CellToJSON` und
+sucht erst danach mit `jsonNilPfad` nach `()`: die Suche läuft nur noch über
+endliche, gültige Strukturen. Vorher hätte sie bei einer Liste, deren beide
+Elemente auf sie selbst zeigen, an der Tiefengrenze in den Nachbarn
+weitergesucht (2^64 Wege).

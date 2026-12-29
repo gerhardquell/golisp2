@@ -23,6 +23,7 @@ type Reader struct {
   pos  int
   line  int
   tiefe int     // offene Listen; ')' bei 0 ist überzählig
+  ebene int     // laufende readExpr-Aufrufe, begrenzt auf maxTiefe
   file  *string // Quelldatei für die Stempelung, nil = keine (REPL, -e)
 }
 
@@ -110,7 +111,19 @@ func (r *Reader) skipWS() {
   }
 }
 
+// readExpr begrenzt die Verschachtelung (Listen, ' ` , ,@ #' #( ) auf maxTiefe:
+// ein lauter Fehler statt unbegrenzter Go-Rekursion. Die Länge zählt nicht.
 func (r *Reader) readExpr() (*Cell, error) {
+  if r.ebene >= maxTiefe {
+    return nil, fmt.Errorf("reader: Verschachtelung über %d Ebenen in Zeile %d", maxTiefe, r.line)
+  }
+  r.ebene++
+  c, err := r.readEbene()
+  r.ebene--
+  return c, err
+}
+
+func (r *Reader) readEbene() (*Cell, error) {
   r.skipWS()
   ch, ok := r.peek()
   if !ok { return MakeNil(), nil }

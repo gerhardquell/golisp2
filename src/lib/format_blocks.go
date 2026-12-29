@@ -83,7 +83,7 @@ func emitRecursive(st *fmtState, ctrl []rune, pos int, at bool) int {
     lst := st.consume()
     subArgs = cellToSlice(lst)
   }
-  sub := &fmtState{out: &strings.Builder{}, args: subArgs, ectx: st.ectx, env: st.env}
+  sub := st.kind(subArgs, 0)
   formatRun(sub, []rune(cstr.Val), 0)
   if sub.err != nil {
     st.err = sub.err
@@ -172,13 +172,16 @@ func ganzzahlIndex(st *fmtState, c *Cell) int {
 
 // ---- ~{ ~} Iteration ----
 
-func emitIteration(st *fmtState, ctrl []rune, pos int, colon, at bool) (int, bool) {
+// emitIteration: ~n{ läuft höchstens n-mal (CL); ~^ endet nie über den Block hinaus.
+func emitIteration(st *fmtState, ctrl []rune, pos int, params []pval, colon, at bool) (int, bool) {
   body, npos, err := findBlock(ctrl, pos, '{', '}')
   if err != nil {
     st.err = err
     return npos, false
   }
   bodyRunes := ctrlSlice(ctrl, body)
+  hoechstens := resolveInt(st, paramGet(params, 0), -1) // ~v{: Wert vor der Liste (CL 22.3)
+  weiter := func(i int) bool { return hoechstens < 0 || i < hoechstens }
 
   var items []*Cell
   if at {
@@ -189,55 +192,46 @@ func emitIteration(st *fmtState, ctrl []rune, pos int, colon, at bool) (int, boo
     items = cellToSlice(lst)
   }
 
-  // step führt Body einmal auf args aus; liefert verbleibende args + esc.
-  step := func(args []*Cell) ([]*Cell, bool) {
-    sub := &fmtState{out: st.out, args: args, idx: 0, ectx: st.ectx, env: st.env}
-    _, esc := formatRun(sub, bodyRunes, 0)
-    if sub.err != nil {
-      st.err = sub.err
-      return nil, true
-    }
-    if sub.idx == 0 {
-      // Body verbraucht nichts → Endlosschleifen-Schutz
-      return nil, esc
-    }
-    return args[sub.idx:], esc
+  if st.err != nil {
+    return npos, false
+  }
+
+  // sub: Zustand für einen Schritt — derselbe Builder, dieselbe Zeile.
+  sub := func(args []*Cell) *fmtState {
+    return &fmtState{out: st.out, args: args, ectx: st.ectx, env: st.env,
+      vor: st.vor, vorUnbekannt: st.vorUnbekannt}
   }
 
   if colon {
-    // ~:{ — Liste von Listen: jedes Element ist eigene Subliste
-    for _, outer := range items {
-      subArgs := cellToSlice(outer)
-      for len(subArgs) > 0 {
-        rest, esc := step(subArgs)
-        if st.err != nil {
-          return npos, false
-        }
-        if rest == nil && len(subArgs) > 0 {
-          break // Body verbrauchte nichts
-        }
-        subArgs = rest
-        if esc {
-          return npos, true
-        }
+    // ~:{ — jedes Element ist eine Teilliste, Rumpf je Teilliste genau einmal;
+    // ~^ beendet den Schritt, ~:^ die ganze Iteration
+    for i := 0; i < len(items) && weiter(i); i++ {
+      s := sub(cellToSlice(items[i]))
+      s.inTeilliste, s.letzteTeilliste = true, i == len(items)-1
+      formatRun(s, bodyRunes, 0)
+      if s.err != nil {
+        st.err = s.err
+        return npos, false
+      }
+      if s.ganzEnde {
+        break
       }
     }
     return npos, false
   }
 
-  // normal / @: iteriere über items
-  for len(items) > 0 {
-    rest, esc := step(items)
-    if st.err != nil {
+  // normal / @: Rumpf verbraucht items, bis sie alle sind oder ~^ greift
+  for i := 0; len(items) > 0 && weiter(i); i++ {
+    s := sub(items)
+    _, esc := formatRun(s, bodyRunes, 0)
+    if s.err != nil {
+      st.err = s.err
       return npos, false
     }
-    if rest == nil && len(items) > 0 {
+    if esc || s.idx == 0 { // s.idx == 0: Body verbraucht nichts → Endlosschleifen-Schutz
       break
     }
-    items = rest
-    if esc {
-      break
-    }
+    items = items[s.idx:]
   }
   return npos, false
 }
@@ -251,13 +245,15 @@ func emitCase(st *fmtState, ctrl []rune, pos int, colon, at bool) (int, bool) {
     st.err = err
     return npos, false
   }
-  sub := &fmtState{out: &strings.Builder{}, args: st.args, idx: st.idx, ectx: st.ectx, env: st.env}
+  sub := st.kind(st.args, st.idx)
+  sub.inTeilliste, sub.letzteTeilliste = st.inTeilliste, st.letzteTeilliste
   _, esc := formatRun(sub, ctrlSlice(ctrl, body), 0)
   if sub.err != nil {
     st.err = sub.err
     return npos, false
   }
   st.idx = sub.idx
+  st.ganzEnde = sub.ganzEnde
   st.out.WriteString(convertCase(sub.out.String(), colon, at))
   return npos, esc
 }
@@ -305,13 +301,26 @@ func convertCase(s string, colon, at bool) string {
 
 // ---- ~^ Escape ----
 
-// emitEscape: true = Block abbrechen.
+// emitEscape: true = Block abbrechen. ~:^ im Rumpf von ~:{ beendet die ganze
+// Iteration, ohne Parameter nach der letzten Teilliste (CL 22.3.9.2).
 func emitEscape(st *fmtState, params []pval, colon, at bool) bool {
+  ganz := colon && st.inTeilliste
+  if escapeBedingung(st, params, ganz) {
+    st.ganzEnde = ganz
+    return true
+  }
+  return false
+}
+
+func escapeBedingung(st *fmtState, params []pval, ganz bool) bool {
   a := paramGet(params, 0)
   b := paramGet(params, 1)
   c := paramGet(params, 2)
-  // Keine Parameter: abbrechen wenn keine args mehr
+  // Keine Parameter: abbrechen wenn keine args (bei ~:^ keine Teillisten) mehr
   if a.kind == pMissing {
+    if ganz {
+      return st.letzteTeilliste
+    }
     return st.idx >= len(st.args)
   }
   av := resolveInt(st, a, 0)

@@ -29,14 +29,17 @@ func SliceToCell(slice []*Cell) *Cell {
 // Argument wird unverändert als Cdr gesetzt. (append) → nil, (append x) → x.
 // Früher war Append single-element ("snoc"); swank.lisp/flatten nutzen aber
 // CL-Stil, daher diese Semantik. appendCopy kopiert list mit tail als Cdr.
+// Iterativ: Rekursion über die Länge sprengte bei Millionen Elementen den Go-Stack.
+// Ringlisten prüft der Aufrufer (fnAppend über properList), hier liefe es endlos.
 func Append(lists ...*Cell) *Cell {
   if len(lists) == 0 {
     return MakeNil()
   }
-  if len(lists) == 1 {
-    return lists[0]
+  result := lists[len(lists)-1]
+  for i := len(lists) - 2; i >= 0; i-- {
+    result = appendCopy(lists[i], result)
   }
-  return appendCopy(lists[0], Append(lists[1:]...))
+  return result
 }
 
 // appendCopy kopiert list elementweise und setzt tail als Cdr der Kopie.
@@ -48,7 +51,18 @@ func appendCopy(list, tail *Cell) *Cell {
   if list.Type != LIST {
     return Cons(list, tail)
   }
-  return Cons(list.Car, appendCopy(list.Cdr, tail))
+  head := Cons(list.Car, tail)
+  last := head
+  for l := list.Cdr; l != nil && l.Type != NIL; l = l.Cdr {
+    if l.Type != LIST { // Punktpaar: Rest wird Element wie zuvor
+      last.Cdr = Cons(l, tail)
+      break
+    }
+    c := Cons(l.Car, tail)
+    last.Cdr = c
+    last = c
+  }
+  return head
 }
 
 // MakeString erstellt eine STRING-Cell (Alias für MakeStr für Konsistenz)

@@ -59,12 +59,34 @@ func writeN(out *strings.Builder, r rune, n int) {
   }
 }
 
-func freshLine(out *strings.Builder, n int) {
-  s := out.String()
-  if s == "" || s[len(s)-1] != '\n' {
-    out.WriteRune('\n')
+// zeile: Text der laufenden Zeile vor der Schreibstelle, samt äußerem Text
+// (st.vor), und ob die Schreibstelle sicher am Zeilenanfang steht.
+// Die eine Quelle für Spalte (~T) und Zeilenanfang (~&).
+func (st *fmtState) zeile() (string, bool) {
+  s := st.out.String()
+  if i := strings.LastIndexByte(s, '\n'); i >= 0 {
+    return s[i+1:], i == len(s)-1
   }
-  writeN(out, '\n', n-1) // CL: am Zeilenanfang n-1 Zeilenumbrüche
+  rest := st.vor + s
+  return rest, rest == "" && !st.vorUnbekannt
+}
+
+// kind: Unterzustand mit eigenem Builder (~( ~?), der die Zeile des äußeren Textes kennt.
+func (st *fmtState) kind(args []*Cell, idx int) *fmtState {
+  rest, anfang := st.zeile()
+  return &fmtState{out: &strings.Builder{}, args: args, idx: idx, ectx: st.ectx, env: st.env,
+    vor: rest, vorUnbekannt: rest == "" && !anfang}
+}
+
+// freshLine: ~n& — Umbruch, wenn nicht am Zeilenanfang, dann n-1 weitere (CL); ~0& nichts.
+func freshLine(st *fmtState, n int) {
+  if n <= 0 {
+    return
+  }
+  if _, anfang := st.zeile(); !anfang {
+    st.out.WriteRune('\n')
+  }
+  writeN(st.out, '\n', n-1)
 }
 
 // emitPadded: ~A/~S mit mincol,colinc,minpad,padchar. at=rechtsbündig (CL: ~@A füllt links).
@@ -626,7 +648,8 @@ func toFloat(c *Cell) float64 {
 func emitT(st *fmtState, params []pval, colon, at bool) {
   colnum := resolveInt(st, paramGet(params, 0), 1)
   colinc := resolveInt(st, paramGet(params, 1), 1)
-  cur := utf8.RuneCountInString(st.out.String())
+  rest, _ := st.zeile()
+  cur := utf8.RuneCountInString(rest)
   if at {
     // relativ zur aktuellen Position
     writeN(st.out, ' ', colnum)

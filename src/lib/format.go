@@ -53,6 +53,12 @@ func fnFormat(env *Env, args []*Cell, ectx evalCtx) (*Cell, error) {
   }
   ctrl := []rune(args[1].Val)
   st := &fmtState{out: &strings.Builder{}, args: args[2:], ectx: ectx, env: env}
+  switch dest.Type {
+  case ATOM: // t: Spalte des Terminals unbekannt
+    st.vorUnbekannt = true
+  case STRING: // angehängt: dessen letzte Zeile zählt für ~& und ~T mit
+    st.vor = dest.Val[strings.LastIndexByte(dest.Val, '\n')+1:]
+  }
   formatRun(st, ctrl, 0)
   if st.err != nil {
     return nil, st.err
@@ -80,6 +86,10 @@ type fmtState struct {
   err  error
   ectx evalCtx // für ~/fun/ (dynamische Bindungen)
   env  *Env    // für ~/fun/ (Lookup der Funktion); nil bei printf & Co.
+  vor  string  // Zeilentext vor out (äußerer Text, Ziel-String) für ~& und ~T
+  vorUnbekannt bool             // vor out liegt Text unbekannter Spalte (Ziel t)
+  inTeilliste, letzteTeilliste bool // Rumpf von ~:{ (für ~:^)
+  ganzEnde     bool             // ~:^ hat die ganze ~:{-Iteration beendet
 }
 
 // pkind: Art eines Direktiven-Parameters.
@@ -181,7 +191,7 @@ func formatRun(st *fmtState, ctrl []rune, pos int) (int, bool) {
     case '%':
       writeN(st.out, '\n', resolveInt(st, paramGet(params, 0), 1))
     case '&':
-      freshLine(st.out, resolveInt(st, paramGet(params, 0), 1))
+      freshLine(st, resolveInt(st, paramGet(params, 0), 1))
     case '|':
       writeN(st.out, '\f', resolveInt(st, paramGet(params, 0), 1))
     case 'T', 't':
@@ -197,7 +207,7 @@ func formatRun(st *fmtState, ctrl []rune, pos int) (int, bool) {
         return pos, true
       }
     case '{':
-      ipos, esc := emitIteration(st, ctrl, pos, colon, at)
+      ipos, esc := emitIteration(st, ctrl, pos, params, colon, at)
       pos = ipos
       if esc {
         return pos, true

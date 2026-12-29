@@ -13,7 +13,21 @@
 
 package lib
 
-import "testing"
+import (
+  "strings"
+  "testing"
+
+  "golisp2/src/embed"
+)
+
+// BenchmarkReadAllStdlib: Lesetempo, Wächter für die Tiefengrenze (0.50.0).
+func BenchmarkReadAllStdlib(b *testing.B) {
+  for b.Loop() {
+    if _, err := ReadAll(assets.Stdlib); err != nil {
+      b.Fatal(err)
+    }
+  }
+}
 
 // assertRead prüft, dass src zu dem Cell-Baum parst, dessen
 // String-Repräsentation want entspricht. Cell.String() ist die
@@ -195,6 +209,50 @@ func TestReadNestedDeep(t *testing.T) {
   }
   if cur.String() != "x" {
     t.Errorf("Kern = %q, want x", cur.String())
+  }
+}
+
+// TestReadVerschachtelungGrenze: über maxTiefe Ebenen ein lauter Fehler mit
+// Zeile statt unbegrenzter Rekursion — auch für Ketten von ' ` , ,@ #( (0.50.0).
+func TestReadVerschachtelungGrenze(t *testing.T) {
+  n := maxTiefe + 1
+  tief := strings.Repeat("(", n) + "x" + strings.Repeat(")", n)
+  for _, src := range []string{
+    tief,
+    strings.Repeat("'", n) + "x",
+    strings.Repeat("`", n) + "x",
+    strings.Repeat(",", n) + "x",
+    strings.Repeat(",@", n) + "x",
+    strings.Repeat("#'", n) + "x",
+    strings.Repeat("#(", n) + strings.Repeat(")", n),
+    "(a '(b . " + tief + "))",
+  } {
+    _, err := Read("\n\n" + src)
+    if err == nil || !strings.Contains(err.Error(), "Verschachtelung über 10000 Ebenen in Zeile 3") {
+      t.Errorf("%.20s…: got %v", src, err)
+    }
+  }
+  if _, err := ReadAll("1 " + tief); err == nil {
+    t.Error("ReadAll: Fehler erwartet")
+  }
+  evalErrText(t, `(read "`+tief+`")`, "Verschachtelung über")
+  // Grenze selbst und lange flache Listen bleiben lesbar
+  m := maxTiefe - 1
+  c, err := Read(strings.Repeat("'", m) + "x")
+  for i := 0; err == nil && i < m; i++ {
+    c = c.Cdr.Car // (quote …)
+  }
+  if err != nil || c.String() != "x" {
+    t.Errorf("%d Quotes: %v %v", m, err, c)
+  }
+  if _, err := Read(strings.Repeat("(", m) + strings.Repeat(")", m)); err != nil {
+    t.Errorf("%d Ebenen: %v", m, err)
+  }
+  if got, err := Read("(" + strings.Repeat("a ", 200000) + ")"); err != nil || len(CellToSlice(got)) != 200000 {
+    t.Errorf("flache Liste: %v", err)
+  }
+  if got := KlammerTiefe(strings.Repeat("(", n)); got != n {
+    t.Errorf("KlammerTiefe = %d, want %d", got, n)
   }
 }
 

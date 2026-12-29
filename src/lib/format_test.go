@@ -80,7 +80,7 @@ func TestFormatBasic(t *testing.T) {
     {`(format nil "~[zero~;one~;two~]" 1)`, `"one"`},
     {`(format nil "~[zero~;one~;two~]" 0)`, `"zero"`},
     {`(format nil "~[zero~;one~;two~]" 5)`, `""`},
-    {`(format nil "~:{~a~}" (list (list 1 2)))`, `"12"`},
+    {`(format nil "~:{~a~}" (list (list 1 2)))`, `"1"`}, // CL: Rumpf je Teilliste einmal (0.50.0)
     {`(format nil "~{~a~^,~}" (list 1 2 3))`, `"1,2,3"`},
     {`(format nil "~{~a~}" (list 1 2 3))`, `"123"`},
     {`(format nil "~(~a~)" "ABC")`, `"abc"`},
@@ -215,6 +215,101 @@ func TestFormatBedingungFehler(t *testing.T) {
   evalErrText(t, `(format nil "~[a~;b" 0)`, "schließendes ~] fehlt")
   evalErrText(t, `(format nil "~{~a" '(1))`, "schließendes ~} fehlt")
   evalErrText(t, `(format nil "~(abc")`, "schließendes ~) fehlt")
+}
+
+// TestFormatFrischeZeile: ~& kennt den Zeilenanfang auch in ~( und ~? (0.50.0).
+// Sollwerte mit clisp und sbcl geprüft.
+func TestFormatFrischeZeile(t *testing.T) {
+  cases := []struct{ src, want string }{
+    {`(format nil "~&a")`, `"a"`},
+    {`(format nil "~2&a")`, `"\na"`},
+    {`(format nil "a~0&b")`, `"ab"`},
+    {`(format nil "a~%~0&b")`, `"a\nb"`},
+    {`(format nil "~(~&A~)")`, `"a"`},
+    {`(format nil "x~%~(~&A~)")`, `"x\na"`},
+    {`(format nil "x~(~&A~)")`, `"x\na"`},
+    {`(format nil "x~%~?" "~&b" '())`, `"x\nb"`},
+    {`(format nil "x~?" "~&b" '())`, `"x\nb"`},
+    {`(format "abc" "~&x")`, `"abc\nx"`},
+    {`(format "abc
+" "~&x")`, `"abc\nx"`},
+  }
+  for _, c := range cases {
+    evalEq(t, c.src, c.want)
+  }
+}
+
+// TestFormatTFrischeZeile: bei Ziel t ist die Spalte des Terminals unbekannt —
+// ~& am Anfang schreibt deshalb einen Umbruch, ~n& n Umbrüche, ~0& keinen.
+func TestFormatTFrischeZeile(t *testing.T) {
+  for src, want := range map[string]string{
+    `(format t "~&a")`:  "\na",
+    `(format t "~2&a")`: "\n\na",
+    `(format t "~0&a")`: "a",
+    `(format t "a~&b")`: "a\nb",
+  } {
+    old := os.Stdout
+    r, w, _ := os.Pipe()
+    os.Stdout = w
+    _, err := evalStr(src)
+    w.Close()
+    out, _ := io.ReadAll(r)
+    os.Stdout = old
+    if err != nil {
+      t.Fatalf("%s: %v", src, err)
+    }
+    if string(out) != want {
+      t.Errorf("%s: stdout = %q, will %q", src, out, want)
+    }
+  }
+}
+
+// TestFormatTabSpalte: ~T zählt ab dem letzten Zeilenumbruch, auch in ~( und
+// ~?; bei String als Ziel zählt dessen Ende mit (wie sbcl).
+func TestFormatTabSpalte(t *testing.T) {
+  cases := []struct{ src, want string }{
+    {`(format nil "a~%b~10Tx")`, `"a\nb         x"`},
+    {`(format nil "~(x~10Ty~)")`, `"x         y"`},
+    {`(format nil "ab~?" "~5Tc" nil)`, `"ab   c"`},
+    {`(format "abc" "~6Tx")`, `"abc   x"`},
+    {`(format nil "~{~a~5T|~%~}" '(1 22))`, `"1    |\n22   |\n"`},
+  }
+  for _, c := range cases {
+    evalEq(t, c.src, c.want)
+  }
+}
+
+// TestFormatTeillisten: ~:{ führt den Rumpf je Teilliste genau einmal aus;
+// ~^ beendet nur diesen Schritt, ~:^ nach der letzten Teilliste alles (CL).
+func TestFormatTeillisten(t *testing.T) {
+  cases := []struct{ src, want string }{
+    {`(format nil "~:{~a ~}" '((1 2) (3 4)))`, `"1 3 "`},
+    {`(format nil "~:{~a~}|~a" '((1 2) (3)) 9)`, `"13|9"`},
+    {`(format nil "~:{~a~^-~a ~}" '((1 2) (3) (4 5)))`, `"1-2 34-5 "`},
+    {`(format nil "~:{<~a~^,~a>~}!" '((1) (2 3)))`, `"<1<2,3>!"`},
+    {`(format nil "~:@{<~a~^,~a>~}!" '(1) '(2 3))`, `"<1<2,3>!"`},
+    {`(format nil "~:{~a~:^; ~}!" '((1) (2) (3)))`, `"1; 2; 3!"`},
+    {`(format nil "~:{~a~1,1:^;~}!" '((1) (2)))`, `"1!"`},
+    {`(format nil "~:{~(~a~:^; ~)~}!" '((A) (B)))`, `"a; b!"`},
+  }
+  for _, c := range cases {
+    evalEq(t, c.src, c.want)
+  }
+}
+
+// TestFormatIterationHoechstzahl: ~n{ läuft höchstens n-mal, auch ~v{ und ~n:{.
+func TestFormatIterationHoechstzahl(t *testing.T) {
+  cases := []struct{ src, want string }{
+    {`(format nil "~1{~a~}" '(1 2 3))`, `"1"`},
+    {`(format nil "~0{~a~}|" '(1 2 3))`, `"|"`},
+    {`(format nil "~v{~a~}|" 2 '(1 2 3))`, `"12|"`},
+    {`(format nil "~2:{~a~}|" '((1) (2) (3)))`, `"12|"`},
+    {`(format nil "~1@{~a~}|" 1 2)`, `"1|"`},
+    {`(format nil "~5{~a~}" '(1 2))`, `"12"`},
+  }
+  for _, c := range cases {
+    evalEq(t, c.src, c.want)
+  }
 }
 
 // TestFormatVieleKlauseln: jede Klausel gibt ihre Tiefe zurück, ein langer

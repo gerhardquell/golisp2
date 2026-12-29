@@ -708,8 +708,11 @@ Der Tiefenfehler geht ohne Präfix durch `load`, `format`, `error`, `exec`: ein
 Präfix je Ebene wüchse quadratisch.
 **Merke:** Go verdoppelt den Stack und bricht bei 1 GB ab, nutzbar sind 512 MiB,
 also 5368 Byte je Tiefeneinheit; `TestStackJeTiefe` misst jeden Weg.
-**Offen:** Go-Rekursion über *Daten* statt Aufrufe hat weiter keine Grenze:
-`append` mit 12 Mio. Elementen, der Reader bei Millionen offener Klammern.
+**Offen war:** Go-Rekursion über *Daten* statt Aufrufe — `append` mit 12 Mio.
+Elementen und der Reader bei Millionen offener Klammern; beides behoben in 0.50.0
+(U2, U3). Weiter rekursiv über die Länge: `readRest` (flache Liste mit Millionen
+Elementen im Quelltext) und `macroexpand-all` (über cdr, aber tiefengeprüft, also
+fangbar).
 
 ### R2. Letzte Form von `and`/`or` war keine Tail-Position  [FIXED 0.46.2]
 **Symptom:** `(defun ta (n) (and t (if (= n 0) 'ok (ta (- n 1))))) (ta 200000)`
@@ -780,3 +783,29 @@ sucht erst danach mit `jsonNilPfad` nach `()`: die Suche läuft nur noch über
 endliche, gültige Strukturen. Vorher hätte sie bei einer Liste, deren beide
 Elemente auf sie selbst zeigen, an der Tiefengrenze in den Nachbarn
 weitergesucht (2^64 Wege).
+
+## U. FORMAT-Zeile, Teillisten, append, Reader-Tiefe (20261229, 0.50.0)
+
+### U1. FORMAT: `~&`, `~T`, `~:{`, `~n{` wichen von CL ab  [FIXED 0.50.0]
+**Symptom:** `"~&a"` → `\na` statt `a`, `"a~0&b"` → `a\nb`; `~&` in `~( ~)`/`~?`
+sah die äußere Zeile nicht; `"a~%b~10Tx"` zählte die Spalte ab Ausgabebeginn;
+`"~:{~a ~}" '((1 2) (3 4))` → `1 2 3 4 ` statt `1 3 `, `~^` in `~:{` brach die
+ganze Ausgabe ab (Text nach der Schleife fehlte); `~1{` ignorierte die Höchstzahl.
+**Fix:** eine Hilfe `zeile` (`format_dirs.go`) liefert Zeilentext und Zeilenanfang,
+Unterzustände (`kind`) erben die äußere Zeile; Ziel-String zählt mit (wie sbcl).
+`~:{` führt den Rumpf je Teilliste einmal aus, `~^` beendet den Schritt, `~:^` nach
+der letzten Teilliste die Iteration; `~n{`/`~v{` begrenzen die Durchläufe.
+**Merke:** bei Ziel `t` ist die Terminalspalte unbekannt: `~&` am Anfang schreibt
+einen Umbruch, `~2&` zwei, `~0&` keinen. Breaking: `"~:{~a~}" '((1 2))` → `1`.
+
+### U2. `append` lief rekursiv über die Listenlänge  [FIXED 0.50.0]
+**Symptom:** `(append (iota 12000000) (list 1))` → Go-Stacküberlauf, nicht fangbar,
+auch aus `sandbox-eval`.
+**Fix:** `Append`/`appendCopy` (`types_helpers.go`) iterativ; letzte Liste geteilt,
+Punktpaare und Fehler wie zuvor. Nebenbei ~17 % schneller (1000 Elemente).
+
+### U3. Reader-Verschachtelung ohne Grenze  [FIXED 0.50.0]
+**Symptom:** Millionen `(` oder `'` rekursierten unbegrenzt im Go-Stack.
+**Fix:** `readExpr` zählt laufende Ebenen, über `maxTiefe` (10000) →
+`reader: Verschachtelung über 10000 Ebenen in Zeile …`; gilt für `'` `` ` `` `,` `,@` `#'` `#(`.
+Die Listenlänge zählt nicht, `KlammerTiefe` bleibt unverändert.

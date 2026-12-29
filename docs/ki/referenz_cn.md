@@ -20,7 +20,8 @@
 ```
 
 尾调用（`if`、`begin`/`progn`/`locally`、`and`、`or`、`let`、`let*`、`cond`、`case`、
-`flet`、`labels`、`macrolet`、`symbol-macrolet`、`multiple-value-bind` 的主体）
+`flet`、`labels`、`macrolet`、`symbol-macrolet`、`multiple-value-bind` 的主体；
+`funcall`/`apply` 仅当其自身处于尾位置且目标为 lambda 时）
 设置 `expr`/`env` 后在求值循环中 `continue` —— **不创建新栈帧**。
 深度递归只占 O(1) 栈空间。
 
@@ -100,7 +101,8 @@
 
 **尾位置**（设置 `expr`/`env`，在循环中 `continue`）：`if`、
 `begin`/`progn`/`locally`、`and`、`or`、`let`、`let*`、`cond`、`case`、
-`flet`、`labels`、`macrolet`、`symbol-macrolet`、`multiple-value-bind` 的主体。其他所有
+`flet`、`labels`、`macrolet`、`symbol-macrolet`、`multiple-value-bind` 的主体；
+处于尾位置且目标为 lambda 的 `funcall`/`apply`（目标为内置函数时：普通调用）。其他所有
 case 分支立即返回或委托给 `eval*` 辅助函数（例如 `catch`、
 `unwind-protect`、`do`/`do*` —— 没有 TCO，但受 `ectx.child()` 限制）。
 

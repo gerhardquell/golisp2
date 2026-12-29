@@ -169,3 +169,22 @@ func BenchmarkAndOr(b *testing.B) {
     (defun zaehl (n acc) (if (= n 0) acc (zaehl (- n 1) (if (treffer n) (+ acc 1) acc))))`,
     `(zaehl 1000 0)`)
 }
+
+// BenchmarkFuncallLambda, BenchmarkApplyLambda: einstellige Lambda über
+// funcall/apply in Tail-Position einer Hilfsfunktion — der Trampolin-Weg
+// seit 0.49.2 (zielAufloesen).
+func BenchmarkFuncallLambda(b *testing.B) {
+  benchEval(b, `
+    (define plus1 (lambda (x) (+ x 1)))
+    (defun ruf (x) (funcall plus1 x))
+    (defun lauf (n acc) (if (= n 0) acc (lauf (- n 1) (ruf acc))))`,
+    `(lauf 1000 0)`)
+}
+
+func BenchmarkApplyLambda(b *testing.B) {
+  benchEval(b, `
+    (define plus1 (lambda (x) (+ x 1)))
+    (defun ruf (x) (apply plus1 (list x)))
+    (defun lauf (n acc) (if (= n 0) acc (lauf (- n 1) (ruf acc))))`,
+    `(lauf 1000 0)`)
+}

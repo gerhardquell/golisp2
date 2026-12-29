@@ -22,7 +22,8 @@
 ```
 
 Tail calls (`if`, `begin`/`progn`/`locally`, `and`, `or`, `let`, `let*`, `cond`, `case`,
-`flet`, `labels`, `macrolet`, `symbol-macrolet`, `multiple-value-bind` — body)
+`flet`, `labels`, `macrolet`, `symbol-macrolet`, `multiple-value-bind` — body;
+`funcall`/`apply` only when they are themselves in tail position and the target is a lambda)
 set `expr`/`env` and `continue` in the eval loop — **no new stack frame**.
 Deep recursion in O(1) stack.
 
@@ -102,7 +103,8 @@ Counted directly from the `switch expr.Car.Val` in `eval_core.go` (as of
 
 **Tail positions** (set `expr`/`env`, `continue` in the loop): `if`,
 `begin`/`progn`/`locally`, `and`, `or`, `let`, `let*`, `cond`, `case`, body of
-`flet`, `labels`, `macrolet`, `symbol-macrolet`, `multiple-value-bind`. All other case
+`flet`, `labels`, `macrolet`, `symbol-macrolet`, `multiple-value-bind`; `funcall`/`apply`
+in tail position when the target is a lambda (built-in target: normal call). All other case
 branches return immediately or delegate to an `eval*` helper (e.g.
 `catch`, `unwind-protect`, `do`/`do*` — no TCO, but bounded by
 `ectx.child()`).

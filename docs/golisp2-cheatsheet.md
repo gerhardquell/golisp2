@@ -35,7 +35,8 @@ GoLisp2 wertet einen Ausdruck `expr` in Umgebung `env` aus:
    - **FUNC/LAMBDA** → Argumente auswerten, `apply`
 
 Tail-Calls (`if`, `begin`/`progn`/`locally`, `and`, `or`, `let`, `let*`,
-`destructuring-bind`, `cond`, `case`, Rumpf von `flet`, `labels`, `macrolet`, `symbol-macrolet`, `multiple-value-bind`)
+`destructuring-bind`, `cond`, `case`, Rumpf von `flet`, `labels`, `macrolet`, `symbol-macrolet`, `multiple-value-bind`;
+`funcall`/`apply`, wenn sie selbst in Tail-Position stehen und das Ziel eine Lambda ist)
 setzen `expr`/`env` und machen `continue`
 im `for {}-Loop` — **kein neuer Stack-Frame**, O(1) Stack bei beliebig tiefer
 Tail-Rekursion.
@@ -819,6 +820,12 @@ wenn Pointer-Identität *explizit* gemeint ist.
 (defun zaehle (n)
   (if (= n 0) 'ok (flet ((dec (x) (- x 1))) (zaehle (dec n)))))
 (zaehle 300000)                    ; → ok
+
+; funcall/apply in Tail-Position mit einer Lambda als Ziel (seit 0.49.2);
+; ein eingebautes Ziel (funcall '+ …) oder (list (funcall f …)) zählt Tiefe
+(defun cps (n k)
+  (if (= n 0) (funcall k 0) (cps (- n 1) (lambda (v) (funcall k (+ v 1))))))
+(cps 300000 (lambda (v) v))        ; → 300000
 ```
 
 ### Environment

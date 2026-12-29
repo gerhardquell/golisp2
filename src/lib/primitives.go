@@ -62,9 +62,11 @@ func BaseEnv() *Env {
 	_ = env.Set("nil", MakeNil())
 
 	// apply, funcall
-	defCtxPrim(env, "apply", 2, -1, withFnDesignator(env, 0, fnApply))
-	defCtxPrim(env, "funcall", 1, -1, func(args []*Cell, ectx evalCtx) (*Cell, error) {
-		return fnFuncall(env, args, ectx)
+	defZielPrim(env, "apply", 2, -1, func(args []*Cell) (*Cell, []*Cell, error) {
+		return applyZiel(env, args)
+	})
+	defZielPrim(env, "funcall", 1, -1, func(args []*Cell) (*Cell, []*Cell, error) {
+		return funcallZiel(env, args)
 	})
 	defCtxPrim(env, "mapcar", 2, -1, withFnDesignator(env, 0, fnMapcar))
 	defPrim(env, "exit", 0, 1, fnExit)
@@ -427,9 +429,10 @@ func fnWarn(args []*Cell) (*Cell, error) {
 }
 
 // apply: (apply fn arg1 ... liste) → fn auf alle Argumente anwenden
-// Letztes Argument muss LIST sein, wird gespliced
-func fnApply(args []*Cell, ectx evalCtx) (*Cell, error) {
-	fn := args[0]
+// Letztes Argument muss LIST sein, wird gespliced. Liefert Ziel und
+// Argumente; aufgerufen wird in defZielPrim oder im Trampolin.
+func applyZiel(env *Env, args []*Cell) (*Cell, []*Cell, error) {
+	fn := resolveFn(env, args[0])
 	combined := make([]*Cell, 0, len(args))
 	// feste Argumente zwischen fn und der letzten Liste
 	for i := 1; i < len(args)-1; i++ {
@@ -438,19 +441,20 @@ func fnApply(args []*Cell, ectx evalCtx) (*Cell, error) {
 	// letzte Liste entfalten
 	rest, err := properList("apply", args[len(args)-1])
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return applyWithCtx(fn, append(combined, rest...), ectx)
+	return fn, append(combined, rest...), nil
 }
 
 // funcall: (funcall fn arg1 arg2 ...) → fn auf Argumente anwenden.
 // Ein Symbol wird wie in CL global aufgelöst (Root-Env), nicht lexikalisch.
-func fnFuncall(env *Env, args []*Cell, ectx evalCtx) (*Cell, error) {
+// Die Argumente teilen den Slice des Aufrufers (Arg-Pool, siehe Trampolin).
+func funcallZiel(env *Env, args []*Cell) (*Cell, []*Cell, error) {
 	fn := resolveFn(env, args[0])
 	if fn.Type == ATOM {
-		return nil, fmt.Errorf("funcall: '%s' ist keine Funktion", fn)
+		return nil, nil, fmt.Errorf("funcall: '%s' ist keine Funktion", fn)
 	}
-	return applyWithCtx(fn, args[1:], ectx)
+	return fn, args[1:], nil
 }
 
 // exit: (exit [code]) → beendet den Prozess sofort mit Exit-Code (Default 0).

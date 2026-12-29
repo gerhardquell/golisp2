@@ -22,7 +22,8 @@
 ```
 
 Tail-Calls (`if`, `begin`/`progn`/`locally`, `and`, `or`, `let`, `let*`, `cond`, `case`,
-`flet`, `labels`, `macrolet`, `symbol-macrolet`, `multiple-value-bind` — Rumpf)
+`flet`, `labels`, `macrolet`, `symbol-macrolet`, `multiple-value-bind` — Rumpf;
+`funcall`/`apply` nur, wenn sie selbst in Tail-Position stehen und das Ziel eine Lambda ist)
 setzen `expr`/`env` und `continue` im Eval-Loop — **kein neuer Stack-Frame**.
 Tiefe Rekursion O(1) Stack.
 
@@ -102,7 +103,8 @@ Namen, 1 Implementierung), daher 60 Zweige aber 62 Namen.
 
 **Tail-Positionen** (setzen `expr`/`env`, `continue` im Loop): `if`,
 `begin`/`progn`/`locally`, `and`, `or`, `let`, `let*`, `cond`, `case`, Rumpf von
-`flet`, `labels`, `macrolet`, `symbol-macrolet`, `multiple-value-bind`. Alle anderen
+`flet`, `labels`, `macrolet`, `symbol-macrolet`, `multiple-value-bind`; `funcall`/`apply`
+in Tail-Position, wenn das Ziel eine Lambda ist (eingebautes Ziel: normaler Aufruf). Alle anderen
 Case-Zweige geben sofort zurück oder delegieren an einen `eval*`-Helfer
 (z. B. `catch`, `unwind-protect`, `do`/`do*` — kein TCO, aber
 `ectx.child()`-begrenzt).

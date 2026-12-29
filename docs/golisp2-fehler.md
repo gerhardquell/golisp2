@@ -716,7 +716,7 @@ also 5368 Byte je Tiefeneinheit; `TestStackJeTiefe` misst jeden Weg.
 → Tiefengrenze.
 **Fix:** beide laufen im Trampolin von `evalWithCtx`; `evalAnd`/`evalOr` entfallen.
 **Nicht Tail** (bewusst offen): `cond`-Klausel ohne Rumpf, `the`, `eval-when`,
-`eval`, `funcall`/`apply`, Ergebnisform von `do`/`do*` (`flet` & Co. siehe R3).
+`eval`, Ergebnisform von `do`/`do*` (`flet` & Co. siehe R3, `funcall`/`apply` R4).
 
 ### R3. Rumpf von `flet`/`labels`/`macrolet`/`symbol-macrolet`/`multiple-value-bind` war keine Tail-Position  [FIXED 0.49.1]
 **Symptom:** `(defun f (n) (if (= n 0) 'ok (flet ((g (x) (- x 1))) (f (g n))))) (f 300000)`
@@ -728,6 +728,19 @@ statt `in (begin …)`.
 **Merke:** wie bei `if`/`let` nennt die Aufrufkette je Frame nur den ersten und
 letzten Tail-Aufruf; `(flet ((g () (h))) (g))` zeigt `(g)` nicht mehr. Endlose
 Tail-Rekursion darüber endet nur noch per Abbruch/`:zeitlimit`.
+
+### R4. `funcall`/`apply` in Tail-Position verbrauchten Tiefe  [FIXED 0.49.2]
+**Symptom:** `(defun f (n) (if (= n 0) 'ok (funcall f (- n 1)))) (f 300000)` → Tiefengrenze;
+ebenso `apply`, Continuation-Passing.
+**Fix:** `defZielPrim` (`stellenzahl.go`) gibt funcall/apply ein Feld `ziel`, das Ziel und
+Argumente liefert (Env der Registrierung, Stellenzahl geprüft). `evalWithCtx` folgt der
+Kette (`zielAufloesen`, auch `(funcall 'apply f l)`) und bindet eine Lambda über
+`lambdaEnv` wie `applyLambda`, dann `continue`. **Nur** wenn `funcall`/`apply` selbst in
+Tail-Position steht **und** das Ziel eine Lambda ist; ein FUNC-Ziel und `(mapcar funcall …)`
+gehen den alten Weg über `callFunc`. Ein umdefiniertes `funcall` hat kein `ziel`.
+**Merke:** die Aufrufkette nennt jetzt die `funcall`-/`apply`-Form (auch als Argument,
+dort ist sie Tail ihres Frames). Endlose Tail-Rekursion über funcall/apply endet nur noch
+per Abbruch/`:zeitlimit`; `rueckruf_tiefe_test.go` prüft die Tiefe darum über Nicht-Tail-Wege.
 
 ## S. FORMAT-Bedingung (20261229, 0.48.0)
 

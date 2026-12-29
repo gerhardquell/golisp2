@@ -505,9 +505,54 @@ func evalWithCtx(expr *Cell, env *Env, ectx evalCtx) (res *Cell, err error) {
     }
     args, pooled, err := evalArgsPooled(expr.Cdr, env, ectx.child())
     if err != nil { return nil, err }
+    // funcall/apply in Tail-Position: eine Lambda als Ziel läuft im
+    // Trampolin (TCO), alles andere wie in callFunc.
+    if ps, ok := fn.Env.(*primStellen); ok && ps.ziel != nil {
+      var z *Cell
+      var zargs []*Cell
+      var c evalCtx
+      z, zargs, c, err = zielAufloesen(ps, args, ectx)
+      if err == nil && z.Type == LAMBDA {
+        var localEnv *Env
+        ectx = ectx.withoutScript()
+        localEnv, err = lambdaEnv(z, zargs, ectx)
+        if pooled { putArgSlice(args) }
+        if err != nil { return nil, err }
+        if call == nil { first = expr }
+        call = expr
+        expr = z.Cdr
+        env = localEnv
+        continue
+      }
+      if err == nil { res, err = applyWithCtx(z, zargs, c) }
+      if pooled { putArgSlice(args) }
+      return res, err
+    }
     res, err = callFunc(fn, args, ectx)
     if pooled { putArgSlice(args) }
     return res, err
+  }
+}
+
+// zielAufloesen folgt einer funcall/apply-Kette, auch verschachtelt
+// (funcall 'apply f l), bis zum eigentlichen Ziel. Je Ebene ein child wie in
+// callFunc — (apply 'apply l) mit zirkulärem l endet am Tiefenlimit; c ist
+// der Kontext für den Aufruf eines FUNC-Ziels.
+func zielAufloesen(ps *primStellen, args []*Cell, ectx evalCtx) (z *Cell, zargs []*Cell, c evalCtx, err error) {
+  c = ectx.withoutScript()
+  for {
+    c = c.child()
+    if err = c.check(); err != nil {
+      return nil, nil, c, err
+    }
+    if z, zargs, err = ps.ziel(args); err != nil {
+      return nil, nil, c, err
+    }
+    next, ok := z.Env.(*primStellen)
+    if !ok || next.ziel == nil {
+      return z, zargs, c, nil
+    }
+    ps, args = next, zargs
   }
 }
 

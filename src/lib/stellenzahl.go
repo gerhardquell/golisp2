@@ -20,7 +20,12 @@ import "fmt"
 type primStellen struct {
   min, max int // max -1 = variadisch
   ctx      ctxFn
+  ziel     zielFn // nur funcall/apply (defZielPrim), sonst nil
 }
+
+// zielFn: Funktion und Argumente eines funcall/apply, Stellenzahl geprüft.
+// Das Trampolin ruft damit Lambdas in Tail-Position ohne Stack (TCO).
+type zielFn func(args []*Cell) (*Cell, []*Cell, error)
 
 func stellenFehler(name string, min, max, n int) error {
   if n < min {
@@ -48,6 +53,27 @@ func defCtxPrim(env *Env, name string, min, max int, f ctxFn) {
     return f(args, ectx)
   }
   _ = env.Set(name, &Cell{Type: FUNC, Env: &primStellen{min: min, max: max, ctx: g}, Fn: func(args []*Cell) (*Cell, error) {
+    return g(args, evalCtx{})
+  }})
+}
+
+// defZielPrim: defCtxPrim für funcall/apply; f löst Ziel und Argumente auf
+// (im Env der Registrierung), der Aufruf folgt hier oder im Trampolin.
+func defZielPrim(env *Env, name string, min, max int, f zielFn) {
+  ziel := func(args []*Cell) (*Cell, []*Cell, error) {
+    if n := len(args); n < min || max >= 0 && n > max {
+      return nil, nil, stellenFehler(name, min, max, n)
+    }
+    return f(args)
+  }
+  g := func(args []*Cell, ectx evalCtx) (*Cell, error) {
+    fn, a, err := ziel(args)
+    if err != nil {
+      return nil, err
+    }
+    return applyWithCtx(fn, a, ectx)
+  }
+  _ = env.Set(name, &Cell{Type: FUNC, Env: &primStellen{min: min, max: max, ctx: g, ziel: ziel}, Fn: func(args []*Cell) (*Cell, error) {
     return g(args, evalCtx{})
   }})
 }

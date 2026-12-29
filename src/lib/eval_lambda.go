@@ -43,6 +43,16 @@ func makeClosure(typ LispType, who string, params, body *Cell, env *Env) (*Cell,
 // applyLambda wendet eine Lambda/Closure auf Argumente an.
 // Wird auch für Makro-Expansion genutzt (siehe Eval + evalMacroexpand).
 func applyLambda(lambda *Cell, args []*Cell, ectx evalCtx) (*Cell, error) {
+  localEnv, err := lambdaEnv(lambda, args, ectx)
+  if err != nil {
+    return nil, err
+  }
+  return evalWithCtx(lambda.Cdr, localEnv, ectx.child())
+}
+
+// lambdaEnv bindet args an die Parameter, auch für funcall/apply im
+// Trampolin. Danach verweist nichts mehr auf den Slice (&rest kopiert).
+func lambdaEnv(lambda *Cell, args []*Cell, ectx evalCtx) (*Env, error) {
   closureEnv, ok := lambda.Env.(*Env)
   if !ok {
     return nil, fmt.Errorf("applyLambda: Lambda hat keinen Closure-Env")
@@ -51,7 +61,7 @@ func applyLambda(lambda *Cell, args []*Cell, ectx evalCtx) (*Cell, error) {
   if err := bindArgs(lambda.Car, args, nil, localEnv, ectx, lambda.Type == MACRO, "lambda"); err != nil {
     return nil, err
   }
-  return evalWithCtx(lambda.Cdr, localEnv, ectx.child())
+  return localEnv, nil
 }
 
 // IsMacro prüft ob eine Cell ein Makro ist (exportiert für macroexpand).

@@ -1,7 +1,7 @@
 # Retrospektive 2026-12-29 — Go 1.27.5, JSON, FORMAT, jsonb, Endrekursion
 
-**Ergebnis:** 0.47.0 → 0.49.1, alles auf main und gepusht (bis `292fb0e`),
-installiert, CI grün. 842 Go-Testfunktionen, Konformität 300 PASS.
+**Ergebnis:** 0.47.0 → 0.50.0, alles auf main und gepusht (bis `918b91c`),
+installiert, CI grün. 857 Go-Testfunktionen, Konformität 300 PASS.
 Arbeitsweise: ein Teamleiter-Modell prüft und schreibt Aufträge, Opus 5.5
 schreibt den Code.
 
@@ -12,6 +12,11 @@ schreibt den Code.
   `json-encode` einer Ringliste ist ein Fehler statt einer Endlosschleife.
 - **0.49.1:** Rumpf von `flet`, `labels`, `macrolet`, `symbol-macrolet`,
   `multiple-value-bind` ist Tail-Position; Benchmarks unverändert.
+- **0.49.2:** `funcall` und `apply` in Tail-Position mit Lambda-Ziel brauchen keinen Stack:
+  1 Mio. Ebenen statt rund 49.800. Benchmarks im Mittel -0,1 %, `sort` mit Lambda +6 %.
+- **0.50.0:** `format`: `~&`, `~0&`, `~T`, `~:{`, `~n{` wie Common Lisp. `append` läuft
+  iterativ, 12 Mio. Elemente beenden den Prozess nicht mehr. Der Reader meldet mehr als
+  10.000 Ebenen als Fehler.
 
 ## Was gut lief
 - **Versprechen nachgemessen.** Die Release Notes nennen JSON-Lesen „deutlich
@@ -26,6 +31,11 @@ schreibt den Code.
   Ohne den Versuch wäre jsonb mit stiller Datenverfälschung ausgeliefert worden.
 - **Nebenfund ernst genommen.** Die Ringliste stand als letzte Zeile im Bericht und
   konnte den Prozess aus der Sandbox heraus beenden.
+- **Prototyp in einer Kopie.** `funcall`/`apply` wurde außerhalb des Arbeitsbaums gebaut und
+  gemessen, bevor die Entscheidung fiel. Beim Fertigstellen fand Opus 5.5 darin noch einen
+  Fehler: `(funcall)` ohne Argument griff auf nil zu.
+- **Ganze Direktive verglichen statt nur die Notiz.** Notiert waren drei FORMAT-Lücken, der
+  Vergleich mit clisp und sbcl zeigte zusätzlich `~:{`, `~n{` und `~&` in `~( ~)`/`~?`.
 
 ## Was schwierig war / Fehler
 - **Zu früh „alles grün“ notiert.** Der JSON-Rückschritt fiel erst auf, nachdem das
@@ -40,6 +50,10 @@ schreibt den Code.
 - **Modellwahl.** Der Alias `opus` legt die Fassung nicht fest. Wer eine bestimmte
   will, nennt die volle Modell-ID.
 - **Eine Spec angekündigt, die es nicht brauchte.** `case` hatte das Muster schon.
+- **Alte Notiz ungeprüft weitergetragen.** „Reader stürzt bei Millionen Klammern ab“ stand
+  mehrfach auf der Liste. 3 Mio. Klammern liefen durch, und Gerhards Frage, wer so etwas
+  braucht, hatte die Antwort: niemand. Die Grenze blieb nur, weil sie zehn Zeilen kostet
+  und das Lesen nicht messbar bremst (+0,2 %).
 
 ## Lektionen
 1. Nach einem Compilerwechsel die Teile messen, die an umgebauten Bibliotheken
@@ -51,12 +65,18 @@ schreibt den Code.
 4. Eine Kopie des Zustands verliert alles, was man nicht zurückschreibt: Zähler,
    Fehler, Sprünge. Lieber denselben Zustand benutzen und nur zurücksetzen, was muss.
 5. Nach „bitte vereinfachen“ den Diff noch einmal ganz lesen.
+6. Vor dem Beheben einer alten Notiz zwei Fragen: Stimmt sie noch, und kommt der Fall in
+   der Praxis vor?
+7. Ist eine Abweichung vom Vorbild gefunden, die ganze Direktive oder Funktion vergleichen,
+   nicht nur den notierten Fall.
 
 ## Offen
-- `funcall`/`apply`, `block`/`return-from`, Ergebnisform von `do`/`dolist`/`dotimes`
-  sind nicht endrekursiv; `funcall`/`apply` liegt auf einem heißen Pfad, erst messen.
-- FORMAT: `~&` ganz am Anfang, `~0&`, `~^` in `~:{`.
+- `block`/`return-from`, Ergebnisform von `do`/`dolist`/`dotimes` sind nicht endrekursiv.
+- `sort` mit Lambda in 0.49.2 rund 6 % langsamer, Ursache nicht untersucht.
+- FORMAT: `~:T` ist nur vereinfacht umgesetzt.
 - `json-encode` rund 10 % langsamer als mit Go 1.26.
-- `append` mit Millionen Elementen, Reader mit Millionen Klammern (nicht neu geprüft).
+- Der Reader ruft sich je Element einer Liste selbst auf (`readRest`); eine flache Liste mit
+  Millionen Elementen im Quelltext könnte den Stack sprengen (nicht ausprobiert).
+- `docs/lisp-semantik.md` nennt für `~/fun/` noch das veraltete `globalFormatEnv`.
 - Die Tests von `src/lib` dauern am Stück rund 150 s; in vier Teilen parallel unter 60 s.
 - Datenbanktests laufen nur mit `GOLISP2_PG_TEST`, also nicht in der CI.

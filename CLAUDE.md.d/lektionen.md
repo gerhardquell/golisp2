@@ -25,3 +25,7 @@ Vor Arbeit am Projekt und bei jeder Retro lesen; neue Lektionen hier eintragen.
 - Eine Kopie des Zustands verliert alles, was man nicht zurückschreibt: Zähler, Fehler, Sprünge.
   Lieber denselben Zustand benutzen und nur zurücksetzen, was muss.
 - Nach „bitte vereinfachen“ den Diff noch einmal ganz lesen.
+- Vor dem Beheben einer alten Notiz zwei Fragen: Stimmt sie noch, und kommt der Fall in der
+  Praxis vor?
+- Ist eine Abweichung vom Vorbild gefunden, die ganze Direktive oder Funktion vergleichen,
+  nicht nur den notierten Fall.

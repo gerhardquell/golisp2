@@ -4,7 +4,7 @@
 
 > *Ein Lisp-Interpreter in Go mit nativer KI-Anbindung — Code, der sich selbst erweitert.*
 
-[![Go Version](https://img.shields.io/badge/Go-1.26+-00ADD8?logo=go)](https://golang.org)
+[![Go Version](https://img.shields.io/badge/Go-1.27.5+-00ADD8?logo=go)](https://golang.org)
 [![License](https://img.shields.io/badge/License-Unlicense-blue.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/Status-Active-success)](https://github.com/gerhardquell/golisp2)
 
@@ -680,7 +680,7 @@ KIs als Spezialisten. Die Sprache soll sein:
 
 ## 🔧 Voraussetzungen
 
-- Go 1.26 oder neuer
+- Go 1.27.5 oder neuer
 - Optional: [sigoREST](https://github.com/gerhardquell/sigoREST)-Server für die KI-Features — ohne ihn liefert
   `(sigo …)` einen Fehler, alles andere läuft
 - Optional: [`rg`](https://github.com/BurntSushi/ripgrep) für `find-bigfile`, GNU `sort` für `sort-bigfile` und `merge-bigfiles`

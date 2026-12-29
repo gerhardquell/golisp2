@@ -4,7 +4,7 @@
 
 > *A Lisp interpreter in Go with native AI integration — code that extends itself.*
 
-[![Go Version](https://img.shields.io/badge/Go-1.26+-00ADD8?logo=go)](https://golang.org)
+[![Go Version](https://img.shields.io/badge/Go-1.27.5+-00ADD8?logo=go)](https://golang.org)
 [![License](https://img.shields.io/badge/License-Unlicense-blue.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/Status-Active-success)](https://github.com/gerhardquell/golisp2)
 
@@ -666,7 +666,7 @@ GoLisp is built on the **Centaur** concept: humans as meta-deciders, AIs as spec
 
 ## 🔧 Requirements
 
-- Go 1.26 or later
+- Go 1.27.5 or later
 - Optional: [sigoREST](https://github.com/gerhardquell/sigoREST) server for AI features — without it `(sigo …)`
   signals an error, everything else works
 - Optional: [`rg`](https://github.com/BurntSushi/ripgrep) for `find-bigfile`, GNU `sort` for `sort-bigfile` and `merge-bigfiles`

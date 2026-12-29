@@ -4,7 +4,7 @@
 
 > *用 Go 语言实现的现代 Lisp 解释器，原生 AI 集成 — 能够自我扩展的代码。*
 
-[![Go Version](https://img.shields.io/badge/Go-1.26+-00ADD8?logo=go)](https://golang.org)
+[![Go Version](https://img.shields.io/badge/Go-1.27.5+-00ADD8?logo=go)](https://golang.org)
 [![License](https://img.shields.io/badge/License-Unlicense-blue.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/Status-Active-success)](https://github.com/gerhardquell/golisp2)
 
@@ -647,7 +647,7 @@ GoLisp 基于半人马概念构建：人类作为元决策者，AI 作为专家�
 
 ## 🔧 系统要求
 
-- Go 1.26 或更高版本
+- Go 1.27.5 或更高版本
 - 可选：[sigoREST](https://github.com/gerhardquell/sigoREST) 服务器（用于 AI 功能）——没有它时 `(sigo …)` 报错，其余功能照常
 - 可选：PostgreSQL（用于数据库功能）
 - 可选：[`rg`](https://github.com/BurntSushi/ripgrep)（用于 `find-bigfile`）、GNU `sort`（用于 `sort-bigfile` 和 `merge-bigfiles`）

@@ -168,25 +168,90 @@ func hashToJSONObject(ht *HashTable, depth int) (interface{}, error) {
 }
 
 // JSONToCell parst genau einen JSON-Wert (Abbildung siehe Dateikopf).
+// Zellen entstehen direkt aus dec.Token(): Decode in interface{} ist
+// seit Go 1.27 deutlich langsamer.
 func JSONToCell(data []byte) (*Cell, error) {
   // UseNumber: Ganzzahlen jenseits 2^53 kämen über float64 gerundet an.
-  var v interface{}
   dec := json.NewDecoder(bytes.NewReader(data))
   dec.UseNumber()
-  if err := dec.Decode(&v); err != nil {
+  tok, err := dec.Token()
+  if err != nil { // leere Eingabe: "EOF"
     return nil, fmt.Errorf("JSONToCell: %v", err)
+  }
+  c, err := jsonTokenToCell(dec, tok, 0)
+  if err != nil {
+    return nil, err
   }
   if _, err := dec.Token(); err != io.EOF {
     return nil, fmt.Errorf("JSONToCell: Daten nach dem JSON-Wert")
   }
-  return jsonValueToCell(v, 0)
+  return c, nil
 }
 
-func jsonValueToCell(v interface{}, depth int) (*Cell, error) {
+// jsonNextToken: Token innerhalb eines Werts. Token() meldet dort ein
+// Eingabeende als io.EOF — das ist abgeschnittenes JSON.
+func jsonNextToken(dec *json.Decoder) (json.Token, error) {
+  tok, err := dec.Token()
+  if err == io.EOF {
+    err = io.ErrUnexpectedEOF
+  }
+  if err != nil {
+    return nil, fmt.Errorf("JSONToCell: %v", err)
+  }
+  return tok, nil
+}
+
+// jsonTokenToCell baut den Wert, der mit tok beginnt. Die Tiefenprüfung
+// beim Eintritt begrenzt auch die Rekursion. Ein nicht darstellbarer Wert
+// ist ein Fehler, auch wenn ein doppelter Schlüssel ihn später ersetzen würde.
+func jsonTokenToCell(dec *json.Decoder, tok json.Token, depth int) (*Cell, error) {
   if depth > jsonMaxDepth {
     return nil, fmt.Errorf("JSONToCell: Tiefe %d überschritten", jsonMaxDepth)
   }
-  switch x := v.(type) {
+  switch x := tok.(type) {
+  case json.Delim:
+    switch x {
+    case '[':
+      var items []*Cell
+      for {
+        t, err := jsonNextToken(dec)
+        if err != nil {
+          return nil, err
+        }
+        if t == json.Delim(']') {
+          return SliceToCell(items), nil
+        }
+        c, err := jsonTokenToCell(dec, t, depth+1)
+        if err != nil {
+          return nil, err
+        }
+        items = append(items, c)
+      }
+    case '{':
+      obj := newStringHash()
+      for {
+        t, err := jsonNextToken(dec)
+        if err != nil {
+          return nil, err
+        }
+        if t == json.Delim('}') {
+          return obj, nil
+        }
+        k, ok := t.(string)
+        if !ok {
+          return nil, fmt.Errorf("JSONToCell: Objekt-Key %v ist kein String", t)
+        }
+        if t, err = jsonNextToken(dec); err != nil {
+          return nil, err
+        }
+        val, err := jsonTokenToCell(dec, t, depth+1)
+        if err != nil {
+          return nil, err
+        }
+        obj.Ht.putStr(k, val) // doppelter Schlüssel: letzter gewinnt
+      }
+    }
+    return nil, fmt.Errorf("JSONToCell: unerwartetes %v", x)
   case nil:
     return MakeAtom(":null"), nil
   case bool:
@@ -206,27 +271,7 @@ func jsonValueToCell(v interface{}, depth int) (*Cell, error) {
     return MakeNum(f), nil
   case string:
     return MakeStr(x), nil
-  case []interface{}:
-    items := make([]*Cell, 0, len(x))
-    for _, e := range x {
-      c, err := jsonValueToCell(e, depth+1)
-      if err != nil {
-        return nil, err
-      }
-      items = append(items, c)
-    }
-    return SliceToCell(items), nil
-  case map[string]interface{}:
-    obj := newStringHash()
-    for k, raw := range x {
-      val, err := jsonValueToCell(raw, depth+1)
-      if err != nil {
-        return nil, err
-      }
-      obj.Ht.putStr(k, val)
-    }
-    return obj, nil
   default:
-    return nil, fmt.Errorf("JSONToCell: Typ %T nicht darstellbar", v)
+    return nil, fmt.Errorf("JSONToCell: Typ %T nicht darstellbar", tok)
   }
 }

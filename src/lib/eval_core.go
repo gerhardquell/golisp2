@@ -6,10 +6,11 @@
 //  Erstellt : 20260616 (aufgespalten aus eval.go)
 //**********************************************************************
 // Herzstück: der Eval-Trampolin-Loop mit TCO.
-// Die Tail-Spezialformen (if, begin, and, or, let, let*, cond, case) bleiben hier
+// Die Tail-Spezialformen (if, begin, and, or, let, let*, cond, case, flet, labels,
+// macrolet, symbol-macrolet, multiple-value-bind) bleiben hier
 // INLINE – sie setzen expr/env und machen continue im for-Loop. Auslagern
 // würde das Trampolin zerstören (echter Funktionsaufruf statt O(1)-Loop).
-// Nur case delegiert an evalCase (Rückgabe-Tripel) in eval_specialforms.go.
+// case, flet & Co. delegieren an Hilfsfunktionen, die (Form, Env, error) liefern.
 //**********************************************************************
 
 package lib
@@ -210,8 +211,6 @@ func evalWithCtx(expr *Cell, env *Env, ectx evalCtx) (res *Cell, err error) {
       case "defun":        return evalDefun(expr, env, ectx)
       case "defmain":      return evalDefmain(expr, env, ectx)
       case "defmacro":     return evalDefmacro(expr, env, ectx)
-      case "macrolet":     return evalMacrolet(expr.Cdr, env, ectx)
-      case "symbol-macrolet": return evalSymbolMacrolet(expr.Cdr, env, ectx)
       case "progv":        return evalProgv(expr.Cdr, env, ectx)
       case "eval-when":    return evalEvalWhen(expr.Cdr, env, ectx)
       case "lambda":       return evalLambda(expr.Cdr, env, ectx)
@@ -227,7 +226,6 @@ func evalWithCtx(expr *Cell, env *Env, ectx evalCtx) (res *Cell, err error) {
       case "trap":         return evalTrap(expr.Cdr, env, ectx)
       case "unwind-protect": return evalUnwindProtect(expr.Cdr, env, ectx)
       case "multiple-value-list":  return evalMultipleValueList(expr.Cdr, env, ectx)
-      case "multiple-value-bind":  return evalMultipleValueBind(expr.Cdr, env, ectx)
       case "multiple-value-call":  return evalMultipleValueCall(expr.Cdr, env, ectx)
       case "multiple-value-prog1": return evalMultipleValueProg1(expr.Cdr, env, ectx)
       case "multiple-value-setq":  return evalMultipleValueSetq(expr.Cdr, env, ectx)
@@ -239,8 +237,6 @@ func evalWithCtx(expr *Cell, env *Env, ectx evalCtx) (res *Cell, err error) {
       case "prog2":        return evalProg2(expr.Cdr, env, ectx)
       case "quasiquote":   return evalQuasiquote(expr.Cdr, env, ectx)
       case "function":     return evalWithCtx(expr.Cdr.Car, env, ectx.child())
-      case "flet":         return evalFlet(expr.Cdr, env, ectx)
-      case "labels":       return evalLabels(expr.Cdr, env, ectx)
       case "block":        return evalBlock(expr.Cdr, env, ectx)
       case "return-from":  return evalReturnFrom(expr.Cdr, env, ectx)
       case "return":       return evalReturn(expr.Cdr, env, ectx)
@@ -439,6 +435,33 @@ func evalWithCtx(expr *Cell, env *Env, ectx evalCtx) (res *Cell, err error) {
         e, newEnv, err := evalCase(expr.Cdr, env, ectx)
         if err != nil { return nil, err }
         expr, env = e, newEnv
+        continue
+
+      // Bindungen in der Hilfsfunktion, Rumpf wie bei let: der letzte
+      // Ausdruck per continue.
+      case "flet", "labels", "macrolet", "symbol-macrolet", "multiple-value-bind":
+        var body *Cell
+        var localEnv *Env
+        var err error
+        switch expr.Car.Val {
+        case "flet":            body, localEnv, err = evalFlet(expr.Cdr, env, ectx)
+        case "labels":          body, localEnv, err = evalLabels(expr.Cdr, env, ectx)
+        case "macrolet":        body, localEnv, err = evalMacrolet(expr.Cdr, env, ectx)
+        case "symbol-macrolet": body, localEnv, err = evalSymbolMacrolet(expr.Cdr, env, ectx)
+        default:                body, localEnv, err = evalMultipleValueBind(expr.Cdr, env, ectx)
+        }
+        if err != nil { return nil, err }
+        if body == nil || body.Type != LIST { return MakeNil(), nil }
+        for body.Cdr != nil && body.Cdr.Type == LIST {
+          if _, err := evalWithCtx(body.Car, localEnv, ectx.child()); err != nil { return nil, err }
+          body = body.Cdr
+        }
+        // Ein Atom braucht kein Trampolin; so bleibt expr für die Fehlerzeile
+        if body.Car == nil || body.Car.Type != LIST {
+          return evalWithCtx(body.Car, localEnv, ectx.child())
+        }
+        expr = body.Car
+        env = localEnv
         continue
       }
     }

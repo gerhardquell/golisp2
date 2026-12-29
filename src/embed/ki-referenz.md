@@ -21,7 +21,8 @@
    c. FUNC/LAMBDA                        → Args eval, apply
 ```
 
-Tail-Calls (`if`, `begin`/`progn`/`locally`, `and`, `or`, `let`, `let*`, `cond`, `case`)
+Tail-Calls (`if`, `begin`/`progn`/`locally`, `and`, `or`, `let`, `let*`, `cond`, `case`,
+`flet`, `labels`, `macrolet`, `symbol-macrolet`, `multiple-value-bind` — Rumpf)
 setzen `expr`/`env` und `continue` im Eval-Loop — **kein neuer Stack-Frame**.
 Tiefe Rekursion O(1) Stack.
 
@@ -50,10 +51,10 @@ Namen, 1 Implementierung), daher 60 Zweige aber 62 Namen.
 | `(setq v1 val1 v2 val2 ...)` | Sequentielles Setzen (CL) | Mehrere Paare; ungebunden → **global** angelegt + `WARN` auf stderr (wie SBCL; gilt auch für `setq*`, `setf`, `multiple-value-setq`) |
 | `(setq* v1 val1 v2 val2 ...)` | Sequentielles Setzen, ungebunden → global + `WARN` | **Rückgabe:** letztes **Symbol** (nicht dessen Wert) — anders als `setq`, das den letzten **Wert** liefert |
 | `(psetq v1 val1 v2 val2 ...)` | Paralleles Setzen | Erst alle Werte auswerten, dann zuweisen |
-| `(macrolet ((m . spec)) . body)` | Lokales Makro | Nicht-rekursiv |
-| `(symbol-macrolet ((s expansion)) . body)` | Symbol-Macro | |
-| `(flet ((f . spec)) . body)` | Lokale Funktion | Nicht-rekursiv |
-| `(labels ((f . spec)) . body)` | Lokale Funktion | Rekursiv (gegenseitig) |
+| `(macrolet ((m . spec)) . body)` | Lokales Makro | Nicht-rekursiv; Rumpf Tail-fähig |
+| `(symbol-macrolet ((s expansion)) . body)` | Symbol-Macro | Rumpf Tail-fähig |
+| `(flet ((f . spec)) . body)` | Lokale Funktion | Nicht-rekursiv; Rumpf Tail-fähig |
+| `(labels ((f . spec)) . body)` | Lokale Funktion | Rekursiv (gegenseitig); Rumpf Tail-fähig |
 | `(block name . body)` | Named-Block | Lexikalisch |
 | `(return-from name [val])` | Nicht-lokaler Ausstieg | |
 | `(return [val])` | `(return-from nil [val])` | |
@@ -82,7 +83,7 @@ Namen, 1 Implementierung), daher 60 Zweige aber 62 Namen.
 | `(do ((var step) ...) (test result) . body)` | Scheme-Iteration | Parallel step |
 | `(do* ((var step) ...) (test result) . body)` | Scheme-Iteration | Sequentiell step |
 | `(multiple-value-list form)` | Werte→Liste | |
-| `(multiple-value-bind (vars) form . body)` | Werte binden | |
+| `(multiple-value-bind (vars) form . body)` | Werte binden | Rumpf Tail-fähig |
 | `(multiple-value-call fn . forms)` | Werte übergeben | |
 | `(multiple-value-prog1 form . rest)` | Ersten Wert behalten | |
 | `(multiple-value-setq vars form)` | Werte setzen | |
@@ -100,7 +101,8 @@ Namen, 1 Implementierung), daher 60 Zweige aber 62 Namen.
 | `(unquote-splice x)` | nur in Quasiquote | Fehler außerhalb |
 
 **Tail-Positionen** (setzen `expr`/`env`, `continue` im Loop): `if`,
-`begin`/`progn`/`locally`, `and`, `or`, `let`, `let*`, `cond`, `case`. Alle anderen
+`begin`/`progn`/`locally`, `and`, `or`, `let`, `let*`, `cond`, `case`, Rumpf von
+`flet`, `labels`, `macrolet`, `symbol-macrolet`, `multiple-value-bind`. Alle anderen
 Case-Zweige geben sofort zurück oder delegieren an einen `eval*`-Helfer
 (z. B. `catch`, `unwind-protect`, `do`/`do*` — kein TCO, aber
 `ectx.child()`-begrenzt).

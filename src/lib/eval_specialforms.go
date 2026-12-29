@@ -414,23 +414,24 @@ func evalDefmacro(form *Cell, env *Env, ectx evalCtx) (*Cell, error) {
 // Lokale Makros: nur im body sichtbar, Schatten globale Definitionen.
 // Wie in CL nicht-rekursiv: die Makro-Bodies laufen im ÄUSSEREN env
 // (sehen die anderen macrolet-Makros nicht — Gegensatz zu labels).
-func evalMacrolet(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
+// Liefert Rumpf und Env; evalWithCtx wertet den Rumpf als Tail aus.
+func evalMacrolet(args *Cell, env *Env, ectx evalCtx) (*Cell, *Env, error) {
   if args == nil || args.Type != LIST || args.Car == nil ||
      (args.Car.Type != LIST && args.Car.Type != NIL) {
-    return nil, fmt.Errorf("macrolet: Syntax: (macrolet ((name (params...) body...) ...) body...)")
+    return nil, nil, fmt.Errorf("macrolet: Syntax: (macrolet ((name (params...) body...) ...) body...)")
   }
   localEnv := NewEnv(env)
   for b := args.Car; b != nil && b.Type == LIST; b = b.Cdr {
     spec := b.Car
     if spec == nil || spec.Type != LIST || spec.Car == nil || spec.Car.Type != ATOM ||
        spec.Cdr == nil || spec.Cdr.Type != LIST {
-      return nil, fmt.Errorf("macrolet: Bindung muss (name (params...) body...) sein")
+      return nil, nil, fmt.Errorf("macrolet: Bindung muss (name (params...) body...) sein")
     }
     lam, err := makeMacro("macrolet", spec.Cdr.Car, wrapBegin(spec.Cdr.Cdr), env)
-    if err != nil { return nil, err }
+    if err != nil { return nil, nil, err }
     _ = localEnv.Set(spec.Car.Val, lam)
   }
-  return evalWithCtx(wrapBegin(args.Cdr), localEnv, ectx.child())
+  return args.Cdr, localEnv, nil
 }
 
 // symbol-macrolet: (symbol-macrolet ((sym expansion) ...) body...)
@@ -439,21 +440,21 @@ func evalMacrolet(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
 // ATOM-Fall in evalWithCtx wertet bei Marker die Expansion aus,
 // symMacroTarget leitet Zuweisungen um. Shadowing durch echte innere
 // Bindungen (let, lambda, dolist) entsteht gratis aus der Env-Kette.
-func evalSymbolMacrolet(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
+func evalSymbolMacrolet(args *Cell, env *Env, ectx evalCtx) (*Cell, *Env, error) {
   if args == nil || args.Type != LIST || args.Car == nil ||
      (args.Car.Type != LIST && args.Car.Type != NIL) {
-    return nil, fmt.Errorf("symbol-macrolet: Syntax: (symbol-macrolet ((sym expansion) ...) body...)")
+    return nil, nil, fmt.Errorf("symbol-macrolet: Syntax: (symbol-macrolet ((sym expansion) ...) body...)")
   }
   localEnv := NewEnv(env)
   for b := args.Car; b != nil && b.Type == LIST; b = b.Cdr {
     spec := b.Car
     if spec == nil || spec.Type != LIST || spec.Car == nil || spec.Car.Type != ATOM ||
        spec.Cdr == nil || spec.Cdr.Type != LIST || spec.Cdr.Car == nil {
-      return nil, fmt.Errorf("symbol-macrolet: Bindung muss (symbol expansion) sein")
+      return nil, nil, fmt.Errorf("symbol-macrolet: Bindung muss (symbol expansion) sein")
     }
     _ = localEnv.Set(spec.Car.Val, &Cell{Type: SYMMACRO, Car: spec.Cdr.Car})
   }
-  return evalWithCtx(wrapBegin(args.Cdr), localEnv, ectx.child())
+  return args.Cdr, localEnv, nil
 }
 
 // symMacroTarget löst das Zuweisungsziel auf: Ist name aktuell an einen

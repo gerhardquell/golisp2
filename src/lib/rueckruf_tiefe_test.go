@@ -79,8 +79,8 @@ var tiefenWege = []struct{ name, vorher, rumpf string }{
   {"unwind_aufraeumen", "", "(unwind-protect 1 (f x))"},
   {"trap_handler", "", `(trap (error "e") (lambda (e) (f x)))`},
   {"progv", "", "(progv '(*pv*) '(1) (f x))"},
-  {"flet", "", "(flet ((g () (f x))) (g))"},
-  {"labels", "", "(labels ((g () (f x))) (g))"},
+  {"flet", "", "(flet ((g () (f x))) (list (g)))"}, // Rumpf ist seit 0.49.1 Tail
+  {"labels", "", "(labels ((g () (f x))) (list (g)))"},
   {"let", "", "(let ((a (f x))) a)"},
   {"let_stern", "", "(let* ((a (f x))) a)"},
   {"cond_test", "", "(cond ((f x) 1))"},

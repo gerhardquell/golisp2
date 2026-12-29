@@ -35,7 +35,8 @@ GoLisp2 wertet einen Ausdruck `expr` in Umgebung `env` aus:
    - **FUNC/LAMBDA** → Argumente auswerten, `apply`
 
 Tail-Calls (`if`, `begin`/`progn`/`locally`, `and`, `or`, `let`, `let*`,
-`destructuring-bind`, `cond`, `case`) setzen `expr`/`env` und machen `continue`
+`destructuring-bind`, `cond`, `case`, Rumpf von `flet`, `labels`, `macrolet`, `symbol-macrolet`, `multiple-value-bind`)
+setzen `expr`/`env` und machen `continue`
 im `for {}-Loop` — **kein neuer Stack-Frame**, O(1) Stack bei beliebig tiefer
 Tail-Rekursion.
 
@@ -812,6 +813,12 @@ wenn Pointer-Identität *explizit* gemeint ist.
   (if (= n 0) acc (fact-trampoline (- n 1) (* acc n))))
 
 (fact-trampoline 100000 1)         ; O(1) Stack
+
+; auch der Rumpf von flet/labels/macrolet/symbol-macrolet/
+; multiple-value-bind ist Tail-Position (seit 0.49.1)
+(defun zaehle (n)
+  (if (= n 0) 'ok (flet ((dec (x) (- x 1))) (zaehle (dec n)))))
+(zaehle 300000)                    ; → ok
 ```
 
 ### Environment

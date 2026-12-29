@@ -21,7 +21,8 @@
    c. FUNC/LAMBDA                         → eval args, apply
 ```
 
-Tail calls (`if`, `begin`/`progn`/`locally`, `and`, `or`, `let`, `let*`, `cond`, `case`)
+Tail calls (`if`, `begin`/`progn`/`locally`, `and`, `or`, `let`, `let*`, `cond`, `case`,
+`flet`, `labels`, `macrolet`, `symbol-macrolet`, `multiple-value-bind` — body)
 set `expr`/`env` and `continue` in the eval loop — **no new stack frame**.
 Deep recursion in O(1) stack.
 
@@ -50,10 +51,10 @@ Counted directly from the `switch expr.Car.Val` in `eval_core.go` (as of
 | `(setq v1 val1 v2 val2 ...)` | sequential assignment (CL) | several pairs; unbound → created **globally** + `WARN` on stderr (like SBCL; also applies to `setq*`, `setf`, `multiple-value-setq`) |
 | `(setq* v1 val1 v2 val2 ...)` | sequential assignment, unbound → global + `WARN` | **returns:** the last **symbol** (not its value) — unlike `setq`, which returns the last **value** |
 | `(psetq v1 val1 v2 val2 ...)` | parallel assignment | evaluate all values first, then assign |
-| `(macrolet ((m . spec)) . body)` | local macro | non-recursive |
-| `(symbol-macrolet ((s expansion)) . body)` | symbol macro | |
-| `(flet ((f . spec)) . body)` | local function | non-recursive |
-| `(labels ((f . spec)) . body)` | local function | recursive (mutually) |
+| `(macrolet ((m . spec)) . body)` | local macro | non-recursive; body tail-capable |
+| `(symbol-macrolet ((s expansion)) . body)` | symbol macro | body tail-capable |
+| `(flet ((f . spec)) . body)` | local function | non-recursive; body tail-capable |
+| `(labels ((f . spec)) . body)` | local function | recursive (mutually); body tail-capable |
 | `(block name . body)` | named block | lexical |
 | `(return-from name [val])` | non-local exit | |
 | `(return [val])` | `(return-from nil [val])` | |
@@ -82,7 +83,7 @@ Counted directly from the `switch expr.Car.Val` in `eval_core.go` (as of
 | `(do ((var step) ...) (test result) . body)` | Scheme iteration | parallel step |
 | `(do* ((var step) ...) (test result) . body)` | Scheme iteration | sequential step |
 | `(multiple-value-list form)` | values → list | |
-| `(multiple-value-bind (vars) form . body)` | bind values | |
+| `(multiple-value-bind (vars) form . body)` | bind values | body tail-capable |
 | `(multiple-value-call fn . forms)` | pass values on | |
 | `(multiple-value-prog1 form . rest)` | keep first value | |
 | `(multiple-value-setq vars form)` | assign values | |
@@ -100,7 +101,8 @@ Counted directly from the `switch expr.Car.Val` in `eval_core.go` (as of
 | `(unquote-splice x)` | only inside quasiquote | error outside |
 
 **Tail positions** (set `expr`/`env`, `continue` in the loop): `if`,
-`begin`/`progn`/`locally`, `and`, `or`, `let`, `let*`, `cond`, `case`. All other case
+`begin`/`progn`/`locally`, `and`, `or`, `let`, `let*`, `cond`, `case`, body of
+`flet`, `labels`, `macrolet`, `symbol-macrolet`, `multiple-value-bind`. All other case
 branches return immediately or delegate to an `eval*` helper (e.g.
 `catch`, `unwind-protect`, `do`/`do*` — no TCO, but bounded by
 `ectx.child()`).

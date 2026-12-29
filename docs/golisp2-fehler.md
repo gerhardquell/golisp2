@@ -715,9 +715,19 @@ also 5368 Byte je Tiefeneinheit; `TestStackJeTiefe` misst jeden Weg.
 **Symptom:** `(defun ta (n) (and t (if (= n 0) 'ok (ta (- n 1))))) (ta 200000)`
 → Tiefengrenze.
 **Fix:** beide laufen im Trampolin von `evalWithCtx`; `evalAnd`/`evalOr` entfallen.
-**Nicht Tail** (bewusst offen): `cond`-Klausel ohne Rumpf, `flet`, `labels`,
-`macrolet`, `symbol-macrolet`, `multiple-value-bind`, `the`, `eval-when`,
-`eval`, `funcall`/`apply`, Ergebnisform von `do`/`do*`.
+**Nicht Tail** (bewusst offen): `cond`-Klausel ohne Rumpf, `the`, `eval-when`,
+`eval`, `funcall`/`apply`, Ergebnisform von `do`/`do*` (`flet` & Co. siehe R3).
+
+### R3. Rumpf von `flet`/`labels`/`macrolet`/`symbol-macrolet`/`multiple-value-bind` war keine Tail-Position  [FIXED 0.49.1]
+**Symptom:** `(defun f (n) (if (= n 0) 'ok (flet ((g (x) (- x 1))) (f (g n))))) (f 300000)`
+→ Tiefengrenze.
+**Fix:** die Hilfsfunktionen liefern Rumpf und Env, `evalWithCtx` wertet den Rumpf
+wie bei `let` aus (letzte Form per `continue`, ein Atom direkt, damit die Fehlerzeile
+bleibt). Ohne `wrapBegin`-Zelle zeigt ein Fehler im Rumpf jetzt die Zeile der Form
+statt `in (begin …)`.
+**Merke:** wie bei `if`/`let` nennt die Aufrufkette je Frame nur den ersten und
+letzten Tail-Aufruf; `(flet ((g () (h))) (g))` zeigt `(g)` nicht mehr. Endlose
+Tail-Rekursion darüber endet nur noch per Abbruch/`:zeitlimit`.
 
 ## S. FORMAT-Bedingung (20261229, 0.48.0)
 

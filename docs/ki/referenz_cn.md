@@ -19,7 +19,8 @@
    c. FUNC/LAMBDA                        → 求值参数，apply
 ```
 
-尾调用（`if`、`begin`/`progn`/`locally`、`and`、`or`、`let`、`let*`、`cond`、`case`）
+尾调用（`if`、`begin`/`progn`/`locally`、`and`、`or`、`let`、`let*`、`cond`、`case`、
+`flet`、`labels`、`macrolet`、`symbol-macrolet`、`multiple-value-bind` 的主体）
 设置 `expr`/`env` 后在求值循环中 `continue` —— **不创建新栈帧**。
 深度递归只占 O(1) 栈空间。
 
@@ -48,10 +49,10 @@
 | `(setq v1 val1 v2 val2 ...)` | 顺序赋值（CL） | 可多对；未绑定 → **全局**创建 + 向 stderr 输出 `WARN`（同 SBCL；也适用于 `setq*`、`setf`、`multiple-value-setq`） |
 | `(setq* v1 val1 v2 val2 ...)` | 顺序赋值，未绑定 → 全局 + `WARN` | **返回值：** 最后一个**符号**（而非其值）——与返回最后一个**值**的 `setq` 不同 |
 | `(psetq v1 val1 v2 val2 ...)` | 并行赋值 | 先求值所有值，再赋值 |
-| `(macrolet ((m . spec)) . body)` | 局部宏 | 非递归 |
-| `(symbol-macrolet ((s expansion)) . body)` | 符号宏 | |
-| `(flet ((f . spec)) . body)` | 局部函数 | 非递归 |
-| `(labels ((f . spec)) . body)` | 局部函数 | 递归（可相互递归） |
+| `(macrolet ((m . spec)) . body)` | 局部宏 | 非递归；主体可尾调用 |
+| `(symbol-macrolet ((s expansion)) . body)` | 符号宏 | 主体可尾调用 |
+| `(flet ((f . spec)) . body)` | 局部函数 | 非递归；主体可尾调用 |
+| `(labels ((f . spec)) . body)` | 局部函数 | 递归（可相互递归）；主体可尾调用 |
 | `(block name . body)` | 命名块 | 词法作用域 |
 | `(return-from name [val])` | 非局部退出 | |
 | `(return [val])` | `(return-from nil [val])` | |
@@ -80,7 +81,7 @@
 | `(do ((var step) ...) (test result) . body)` | Scheme 式迭代 | 并行 step |
 | `(do* ((var step) ...) (test result) . body)` | Scheme 式迭代 | 顺序 step |
 | `(multiple-value-list form)` | 多值 → 列表 | |
-| `(multiple-value-bind (vars) form . body)` | 绑定多值 | |
+| `(multiple-value-bind (vars) form . body)` | 绑定多值 | 主体可尾调用 |
 | `(multiple-value-call fn . forms)` | 传递多值 | |
 | `(multiple-value-prog1 form . rest)` | 保留第一个值 | |
 | `(multiple-value-setq vars form)` | 赋值多值 | |
@@ -98,7 +99,8 @@
 | `(unquote-splice x)` | 只能在准引用内 | 在外部使用报错 |
 
 **尾位置**（设置 `expr`/`env`，在循环中 `continue`）：`if`、
-`begin`/`progn`/`locally`、`and`、`or`、`let`、`let*`、`cond`、`case`。其他所有
+`begin`/`progn`/`locally`、`and`、`or`、`let`、`let*`、`cond`、`case`、
+`flet`、`labels`、`macrolet`、`symbol-macrolet`、`multiple-value-bind` 的主体。其他所有
 case 分支立即返回或委托给 `eval*` 辅助函数（例如 `catch`、
 `unwind-protect`、`do`/`do*` —— 没有 TCO，但受 `ectx.child()` 限制）。
 

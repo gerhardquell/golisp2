@@ -225,41 +225,42 @@ func (b *blockReturn) Error() string { return "return-from: " + b.name }
 
 // flet: (flet ((name (params) body...) ...) body...)
 // Lokale Funktionen schließen über die äußere Umgebung (keine Gegenseitigkeit).
-func evalFlet(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
+// Liefert Rumpf und Env; evalWithCtx wertet den Rumpf als Tail aus.
+func evalFlet(args *Cell, env *Env, ectx evalCtx) (*Cell, *Env, error) {
   if args == nil || args.Type != LIST {
-    return nil, fmt.Errorf("flet: Syntax: (flet ((name params body...) ...) body...)")
+    return nil, nil, fmt.Errorf("flet: Syntax: (flet ((name params body...) ...) body...)")
   }
   localEnv := NewEnv(env)
   for defs := args.Car; defs != nil && defs.Type == LIST; defs = defs.Cdr {
     def  := defs.Car
     if def == nil || def.Type != LIST || def.Car == nil || def.Car.Type != ATOM {
-      return nil, fmt.Errorf("flet: Definition muss (name (params...) body...) sein")
+      return nil, nil, fmt.Errorf("flet: Definition muss (name (params...) body...) sein")
     }
     name := def.Car.Val
     lam, err := makeLambda("flet", def.Cdr.Car, wrapBegin(def.Cdr.Cdr), env)
-    if err != nil { return nil, err }
+    if err != nil { return nil, nil, err }
     _ = localEnv.Set(name, lam)
   }
-  return evalWithCtx(wrapBegin(args.Cdr), localEnv, ectx.child())
+  return args.Cdr, localEnv, nil
 }
 
 // labels: wie flet, aber Funktionen sehen die gemeinsame Umgebung (Rekursion).
-func evalLabels(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
+func evalLabels(args *Cell, env *Env, ectx evalCtx) (*Cell, *Env, error) {
   if args == nil || args.Type != LIST {
-    return nil, fmt.Errorf("labels: Syntax: (labels ((name params body...) ...) body...)")
+    return nil, nil, fmt.Errorf("labels: Syntax: (labels ((name params body...) ...) body...)")
   }
   localEnv := NewEnv(env)
   for defs := args.Car; defs != nil && defs.Type == LIST; defs = defs.Cdr {
     def  := defs.Car
     if def == nil || def.Type != LIST || def.Car == nil || def.Car.Type != ATOM {
-      return nil, fmt.Errorf("labels: Definition muss (name (params...) body...) sein")
+      return nil, nil, fmt.Errorf("labels: Definition muss (name (params...) body...) sein")
     }
     name := def.Car.Val
     lam, err := makeLambda("labels", def.Cdr.Car, wrapBegin(def.Cdr.Cdr), localEnv)
-    if err != nil { return nil, err }
+    if err != nil { return nil, nil, err }
     _ = localEnv.Set(name, lam)
   }
-  return evalWithCtx(wrapBegin(args.Cdr), localEnv, ectx.child())
+  return args.Cdr, localEnv, nil
 }
 
 // block: (block name body...) → benannter Block; return-from verlässt ihn.

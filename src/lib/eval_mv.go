@@ -31,23 +31,23 @@ func evalMultipleValueList(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
 
 // multiple-value-bind: (multiple-value-bind (var...) form body...) →
 // bindet die Werte von form an var (fehlende → nil, überschüssige
-// verworfen) und wertet body aus.
-func evalMultipleValueBind(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
+// verworfen). Liefert Rumpf und Env; evalWithCtx wertet ihn als Tail aus.
+func evalMultipleValueBind(args *Cell, env *Env, ectx evalCtx) (*Cell, *Env, error) {
   if args == nil || args.Type != LIST || args.Car == nil ||
     (args.Car.Type != LIST && args.Car.Type != NIL) ||
     args.Cdr == nil || args.Cdr.Type != LIST {
-    return nil, fmt.Errorf("multiple-value-bind: Syntax: (multiple-value-bind (var...) form body...)")
+    return nil, nil, fmt.Errorf("multiple-value-bind: Syntax: (multiple-value-bind (var...) form body...)")
   }
   // alle Variablen prüfen, bevor die Werte-Form läuft (kein Seiteneffekt bei Fehler)
   for vars := args.Car; vars != nil && vars.Type == LIST; vars = vars.Cdr {
     if vars.Car == nil || vars.Car.Type != ATOM {
-      return nil, fmt.Errorf("multiple-value-bind: Variable muss Symbol sein")
+      return nil, nil, fmt.Errorf("multiple-value-bind: Variable muss Symbol sein")
     }
-    if err := rejectSpecial("multiple-value-bind", "Variable", vars.Car); err != nil { return nil, err }
+    if err := rejectSpecial("multiple-value-bind", "Variable", vars.Car); err != nil { return nil, nil, err }
   }
   v, err := evalWithCtx(args.Cdr.Car, env, ectx.child())
   if err != nil {
-    return nil, err
+    return nil, nil, err
   }
   vals := ValuesToSlice(v)
   localEnv := NewEnv(env)
@@ -60,7 +60,7 @@ func evalMultipleValueBind(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
     _ = localEnv.Set(vars.Car.Val, val)
     i++
   }
-  return evalWithCtx(wrapBegin(args.Cdr.Cdr), localEnv, ectx.child())
+  return args.Cdr.Cdr, localEnv, nil
 }
 
 // multiple-value-call: (multiple-value-call fn form...) → ruft fn mit

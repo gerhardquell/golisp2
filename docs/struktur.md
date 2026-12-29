@@ -47,7 +47,9 @@ golisp2/
                          lookupSym/assignLexOrDyn, %declare-special
 
       eval_core.go       Eval-Trampolin, apply, evalArgs (TCO-Invariante!);
-                         Tail-Formen: if, begin, and, or, let/let*, cond, case
+                         Tail-Formen: if, begin, and, or, let/let*, cond, case,
+                         Rumpf von flet, labels, macrolet, symbol-macrolet,
+                         multiple-value-bind
       eval_lambda.go     Lambda/Closure-Logik: makeLambda, applyLambda,
                          bindArgs (Multi-Body via wrapBegin)
       eval_specialforms.go  Spezialformen (nicht-tail): define/setq, defun,

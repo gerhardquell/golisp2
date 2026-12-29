@@ -191,7 +191,11 @@ func formatRun(st *fmtState, ctrl []rune, pos int) (int, bool) {
     case '?', '!':
       pos = emitRecursive(st, ctrl, pos, at)
     case '[':
-      pos = emitConditional(st, ctrl, pos, colon, at)
+      cpos, esc := emitConditional(st, ctrl, pos, params, colon, at)
+      pos = cpos
+      if esc {
+        return pos, true
+      }
     case '{':
       ipos, esc := emitIteration(st, ctrl, pos, colon, at)
       pos = ipos
@@ -199,7 +203,11 @@ func formatRun(st *fmtState, ctrl []rune, pos int) (int, bool) {
         return pos, true
       }
     case '(':
-      pos = emitCase(st, ctrl, pos, colon, at)
+      cpos, esc := emitCase(st, ctrl, pos, colon, at)
+      pos = cpos
+      if esc {
+        return pos, true
+      }
     case '^':
       if emitEscape(st, params, colon, at) {
         return pos, true

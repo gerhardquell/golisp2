@@ -13,6 +13,7 @@ package lib
 import (
   "io"
   "os"
+  "strings"
   "testing"
 )
 
@@ -172,4 +173,57 @@ func TestFormatRFloat(t *testing.T) {
   evalErr(t, `(format nil "~r" 2.5)`)
   evalErr(t, `(format nil "~@r" 2.0)`)
   evalEq(t, `(format nil "~2r" 2.5)`, `"2.5"`)
+}
+
+// TestFormatBedingungWieCL: ~[ läuft auf demselben Zustand wie der Rest —
+// Argumentindex, Fehler, ~^ und Ausgabespalte gehen nicht verloren (0.48.0).
+func TestFormatBedingungWieCL(t *testing.T) {
+  cases := []struct{ src, want string }{
+    {`(format nil "~[~a~]|~a" 0 5 6)`, `"5|6"`},
+    {`(format nil "~:[nein~;ja ~a~]|~a" t 1 2)`, `"ja 1|2"`},
+    {`(format nil "~@[x=~a~]|~a" 5 6)`, `"x=5|6"`},
+    {`(format nil "~@[x=~a~]|~a" nil 6)`, `"|6"`},
+    {`(format nil "~{~a~[~:;~^, ~]~}" '(1 1 2 1))`, `"1, 2"`},
+    {`(format nil "~{~a~[~:;~^, ~]!~}" '(1 1 2 1))`, `"1, !2"`},
+    {`(format nil "~{~(~a~^, ~)!~}" '(A B))`, `"a, !b"`},
+    {`(format nil "~#[keins~;eins ~a~;zwei ~a ~a~]" 1 2)`, `"zwei 1 2"`},
+    {`(format nil "~1[a~;b~]|~a" 3)`, `"b|3"`},
+    {`(format nil "~v[a~;b~]|~a" 1 3)`, `"b|3"`},
+    {`(format nil "~v[a~;b~]|~a" nil 1 3)`, `"b|3"`},
+    {`(format nil "~[~[i~;j~]~;b~]|~a" 0 1 3)`, `"j|3"`},
+    {`(format nil "~[~{~a~^,~}~;b~]|~a" 0 '(1 2) 3)`, `"1,2|3"`},
+    {`(format nil "~{~[~a~;b~]~^,~}|~a" '(0 x 1) 9)`, `"x,b|9"`},
+    {`(format nil "~(~[ABC~;~a~]~)|~a" 1 'XY 3)`, `"xy|3"`},
+    {`(format nil "~[~a~*~]|~a" 0 1 2 3)`, `"1|3"`},
+    {`(format nil "a~%~[~&b~]" 0)`, `"a\nb"`},
+    {`(format nil "a~%~&b")`, `"a\nb"`},
+    {`(format nil "a~2&b")`, `"a\n\nb"`},
+  }
+  for _, c := range cases {
+    evalEq(t, c.src, c.want)
+  }
+}
+
+func TestFormatBedingungFehler(t *testing.T) {
+  evalErrText(t, `(format nil "~[~a~]" 0)`, "keine Argumente mehr")
+  evalErrText(t, `(format nil "~[~q~]" 0 1)`, "unbekannte Direktive")
+  evalErrText(t, `(format nil "~:[a~;~a~]" t)`, "keine Argumente mehr")
+  evalErrText(t, `(format nil "~@[~a~q~]" 1)`, "unbekannte Direktive")
+  for _, arg := range []string{`'x`, `"a"`, `nil`, `1.5`} {
+    evalErrText(t, `(format nil "~[a~;b~]" `+arg+`)`, "~[ braucht eine Ganzzahl")
+  }
+  evalErrText(t, `(format nil "~[a~;b" 0)`, "schließendes ~] fehlt")
+  evalErrText(t, `(format nil "~{~a" '(1))`, "schließendes ~} fehlt")
+  evalErrText(t, `(format nil "~(abc")`, "schließendes ~) fehlt")
+}
+
+// TestFormatVieleKlauseln: jede Klausel gibt ihre Tiefe zurück, ein langer
+// Kontrollstring scheitert nicht an der Tiefengrenze.
+func TestFormatVieleKlauseln(t *testing.T) {
+  old := GetMaxEvalDepth()
+  SetMaxEvalDepth(60)
+  defer SetMaxEvalDepth(old)
+  ctrl := strings.Repeat("~[a~]", 200)
+  args := strings.Repeat(" 0", 200)
+  evalEq(t, `(format nil "`+ctrl+`"`+args+`)`, `"`+strings.Repeat("a", 200)+`"`)
 }

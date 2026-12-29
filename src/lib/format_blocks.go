@@ -95,46 +95,89 @@ func emitRecursive(st *fmtState, ctrl []rune, pos int, at bool) int {
 
 // ---- ~[ ~] Conditional ----
 
-func emitConditional(st *fmtState, ctrl []rune, pos int, colon, at bool) int {
-  body, npos := findBlock(ctrl, pos, '[', ']')
+// emitConditional liefert neben der Position das ~^-Flag aus der Klausel.
+func emitConditional(st *fmtState, ctrl []rune, pos int, params []pval, colon, at bool) (int, bool) {
+  body, npos, err := findBlock(ctrl, pos, '[', ']')
+  if err != nil {
+    st.err = err
+    return npos, false
+  }
   clauses, defaultIdx := splitClauses(ctrl, body)
   if at {
     // ~@[...]: wenn nächstes arg wahr (≠nil), body ausführen, arg NICHT verbrauchen
-    c := st.peek()
-    if c != nil && c.Type != NIL {
-      st.klausel(ctrl, clauses[0])
-    } else {
-      st.consume()
+    if st.idx < len(st.args) && st.args[st.idx].Type != NIL {
+      return npos, st.klausel(ctrl, clauses[0])
     }
-    return npos
+    st.consume()
+    return npos, false
   }
   if colon {
     // ~:[a~;b]: arg=false→clause0, arg=true→clause1
     c := st.consume()
+    if st.err != nil {
+      return npos, false
+    }
     idx := 0
     if c.Type != NIL {
       idx = 1
     }
     if idx < len(clauses) {
-      st.klausel(ctrl, clauses[idx])
+      return npos, st.klausel(ctrl, clauses[idx])
     }
-    return npos
+    return npos, false
   }
-  // normal: arg = Index; ~:; markiert Default-Klausel (defaultIdx)
-  c := st.consume()
-  idx := int(toInt(c))
+  // normal: Index aus Parameter oder arg; ~:; markiert Default-Klausel (defaultIdx)
+  idx := bedingungsIndex(st, paramGet(params, 0))
+  if st.err != nil {
+    return npos, false
+  }
   if idx >= 0 && idx < len(clauses) && idx != defaultIdx {
-    st.klausel(ctrl, clauses[idx])
-  } else if defaultIdx >= 0 {
-    st.klausel(ctrl, clauses[defaultIdx])
+    return npos, st.klausel(ctrl, clauses[idx])
   }
-  return npos
+  if defaultIdx >= 0 {
+    return npos, st.klausel(ctrl, clauses[defaultIdx])
+  }
+  return npos, false
+}
+
+// bedingungsIndex: ~n[ nimmt n, ~#[ die Zahl der restlichen args, ~v[ das
+// nächste arg; ohne Parameter (oder v-Wert nil) wird ein arg verbraucht (CL).
+func bedingungsIndex(st *fmtState, p pval) int {
+  switch p.kind {
+  case pInt:
+    return p.ival
+  case pHash:
+    return len(st.args) - st.idx
+  case pV:
+    if c := st.consume(); c.Type != NIL {
+      return ganzzahlIndex(st, c)
+    }
+  }
+  if st.err != nil {
+    return 0
+  }
+  return ganzzahlIndex(st, st.consume())
+}
+
+func ganzzahlIndex(st *fmtState, c *Cell) int {
+  if st.err != nil {
+    return 0
+  }
+  if c.Type == NUMBER && c.NumKind == NumInt {
+    return int(c.Int)
+  }
+  st.err = fmt.Errorf("format: ~[ braucht eine Ganzzahl, nicht %s", readable(c))
+  return 0
 }
 
 // ---- ~{ ~} Iteration ----
 
 func emitIteration(st *fmtState, ctrl []rune, pos int, colon, at bool) (int, bool) {
-  body, npos := findBlock(ctrl, pos, '{', '}')
+  body, npos, err := findBlock(ctrl, pos, '{', '}')
+  if err != nil {
+    st.err = err
+    return npos, false
+  }
   bodyRunes := ctrlSlice(ctrl, body)
 
   var items []*Cell
@@ -201,17 +244,22 @@ func emitIteration(st *fmtState, ctrl []rune, pos int, colon, at bool) (int, boo
 
 // ---- ~( ~) Case Conversion ----
 
-func emitCase(st *fmtState, ctrl []rune, pos int, colon, at bool) int {
-  body, npos := findBlock(ctrl, pos, '(', ')')
+// emitCase liefert neben der Position das ~^-Flag; der Text bis dahin bleibt umgewandelt.
+func emitCase(st *fmtState, ctrl []rune, pos int, colon, at bool) (int, bool) {
+  body, npos, err := findBlock(ctrl, pos, '(', ')')
+  if err != nil {
+    st.err = err
+    return npos, false
+  }
   sub := &fmtState{out: &strings.Builder{}, args: st.args, idx: st.idx, ectx: st.ectx, env: st.env}
-  formatRun(sub, ctrlSlice(ctrl, body), 0)
+  _, esc := formatRun(sub, ctrlSlice(ctrl, body), 0)
   if sub.err != nil {
     st.err = sub.err
-    return npos
+    return npos, false
   }
   st.idx = sub.idx
   st.out.WriteString(convertCase(sub.out.String(), colon, at))
-  return npos
+  return npos, esc
 }
 
 func convertCase(s string, colon, at bool) string {
@@ -282,8 +330,8 @@ func emitEscape(st *fmtState, params []pval, colon, at bool) bool {
 
 // findBlock sucht das zur öffnenden Direktiv-Char gehörende schließende ~X.
 // Liefert [start, end) Indizes des Inhalts (zwischen ~{ ... ~}), sowie
-// npos = Position NACH dem schließenden ~}.
-func findBlock(ctrl []rune, pos int, open, close rune) ([2]int, int) {
+// npos = Position NACH dem schließenden ~}. Fehlt es, ein Fehler.
+func findBlock(ctrl []rune, pos int, open, close rune) ([2]int, int, error) {
   depth := 1
   start := pos
   for pos < len(ctrl) {
@@ -312,7 +360,7 @@ func findBlock(ctrl []rune, pos int, open, close rune) ([2]int, int) {
         pos++
         if depth == 0 {
           // Body endet VOR der schließenden Tilde
-          return [2]int{start, tildeStart}, pos
+          return [2]int{start, tildeStart}, pos, nil
         }
       } else {
         pos++
@@ -321,7 +369,7 @@ func findBlock(ctrl []rune, pos int, open, close rune) ([2]int, int) {
       pos++
     }
   }
-  return [2]int{start, pos}, pos
+  return [2]int{start, pos}, pos, fmt.Errorf("format: schließendes ~%c fehlt", close)
 }
 
 // splitClauses teilt Block-Inhalt bei top-level ~; . Liefert Klauseln und
@@ -391,22 +439,13 @@ func ctrlSlice(ctrl []rune, rng [2]int) []rune {
 
 // ---- fmtState-Helper für Sub-Kontexte ----
 
-func (st *fmtState) peek() *Cell {
-  if st.idx >= len(st.args) {
-    return nil
-  }
-  return st.args[st.idx]
-}
-
-// klausel führt eine ~[-Klausel mit eigenem out aus. Ihre Fehler verwirft
-// ~[ seit jeher (z. B. zu wenige Argumente), nur die Tiefengrenze nicht.
-func (st *fmtState) klausel(ctrl []rune, rng [2]int) {
-  sub := &fmtState{out: &strings.Builder{}, args: st.args, idx: st.idx, ectx: st.ectx, env: st.env}
-  formatRun(sub, ctrlSlice(ctrl, rng), 0)
-  if istTiefenFehler(sub.err) {
-    st.err = sub.err
-  }
-  st.out.WriteString(sub.out.String())
+// klausel führt eine ~[-Klausel auf demselben Zustand aus: args, Fehler und
+// out (Spalte für ~& und ~T) gehen durch. Liefert das ~^-Flag.
+func (st *fmtState) klausel(ctrl []rune, rng [2]int) bool {
+  ectx := st.ectx
+  _, esc := formatRun(st, ctrlSlice(ctrl, rng), 0)
+  st.ectx = ectx // formatRun nimmt ein Kind; sonst wüchse die Tiefe je Klausel
+  return esc
 }
 
 // cellToSlice: Liste → []*Cell. Nutzt types_helpers.

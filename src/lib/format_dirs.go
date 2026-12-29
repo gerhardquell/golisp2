@@ -63,9 +63,8 @@ func freshLine(out *strings.Builder, n int) {
   s := out.String()
   if s == "" || s[len(s)-1] != '\n' {
     out.WriteRune('\n')
-    n--
   }
-  writeN(out, '\n', n)
+  writeN(out, '\n', n-1) // CL: am Zeilenanfang n-1 Zeilenumbrüche
 }
 
 // emitPadded: ~A/~S mit mincol,colinc,minpad,padchar. at=rechtsbündig (CL: ~@A füllt links).

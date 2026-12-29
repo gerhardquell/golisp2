@@ -718,3 +718,24 @@ also 5368 Byte je Tiefeneinheit; `TestStackJeTiefe` misst jeden Weg.
 **Nicht Tail** (bewusst offen): `cond`-Klausel ohne Rumpf, `flet`, `labels`,
 `macrolet`, `symbol-macrolet`, `multiple-value-bind`, `the`, `eval-when`,
 `eval`, `funcall`/`apply`, Ergebnisform von `do`/`do*`.
+
+## S. FORMAT-Bedingung (20261229, 0.48.0)
+
+### S1. `~[ ~]` lief auf einer Kopie des Zustands  [FIXED 0.48.0]
+**Symptom:** `(format nil "~[~a~]|~a" 0 5 6)` → `5|5` statt `5|6` (ebenso
+`~:[`, `~@[`); `(format nil "~[~a~]" 0)` → `()` statt Fehler, `~[~q~]` → `""`;
+`~^` in einer Klausel beendete die umgebende `~{` nicht; `~&` in einer Klausel
+sah die Spalte nicht.
+**Ursache:** `klausel` (`format_blocks.go`) baute einen eigenen `fmtState` und
+übernahm nur dessen Ausgabe — Index, Fehler und `~^` gingen verloren. Das
+`~^`-Flag verlor auch `~( ~)`.
+**Fix:** die Klausel läuft auf demselben `st`; danach wird `st.ectx` auf den
+vorigen Wert gesetzt, sonst wüchse die Tiefe mit jeder Klausel. `emitConditional`
+und `emitCase` reichen `~^` nach außen. Breaking: laute statt stiller Fehler.
+Dazu wie CL:
+- `~n[` nimmt n, `~#[` die Zahl der restlichen Argumente, `~v[` das nächste
+  Argument (nil → Argument verbrauchen); keins wird sonst verbraucht.
+- Index keine Ganzzahl (`'x`, `"a"`, nil, 1.5) → `format: ~[ braucht eine
+  Ganzzahl, nicht …` statt still 0.
+- Fehlt `~]`, `~}` oder `~)` → `format: schließendes ~] fehlt` (`findBlock`).
+- `~&` am Zeilenanfang schrieb trotzdem einen Umbruch (`"a~%~&b"` → `a\n\nb`).

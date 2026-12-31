@@ -34,3 +34,9 @@ Vor Arbeit am Projekt und bei jeder Retro lesen; neue Lektionen hier eintragen.
 - Vor einer neuen Funktionsgruppe einen echten Anwendungsfall nennen. Fehlt er, bleibt sie Notiz.
 - Kennt eine Funktion ein Schlüsselwort nicht, das ihre Schwester kennt, legt die Spec fest, was dort
   passiert. Bei beliebig vielen Argumenten wird es sonst still zu Daten.
+
+## 20261231 (Retro install.sh)
+- `install -d -m` setzt auch bei vorhandenen Verzeichnissen die Rechte. Nur anlegen, wenn sie fehlen.
+- Skripte mit `sudo`/`systemctl` über Attrappen im `PATH` und ein Probeziel testen, dann die
+  mitgeschriebenen Befehle einzeln lesen.
+- Zufällige Ausgaben ausdrücklich als variabel eintragen. Mehrere gleiche Läufe beweisen nichts.

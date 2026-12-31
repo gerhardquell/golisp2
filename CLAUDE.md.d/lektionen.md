@@ -29,3 +29,8 @@ Vor Arbeit am Projekt und bei jeder Retro lesen; neue Lektionen hier eintragen.
   Praxis vor?
 - Ist eine Abweichung vom Vorbild gefunden, die ganze Direktive oder Funktion vergleichen,
   nicht nur den notierten Fall.
+
+## 20261231 (Retro Dateifunktionen)
+- Vor einer neuen Funktionsgruppe einen echten Anwendungsfall nennen. Fehlt er, bleibt sie Notiz.
+- Kennt eine Funktion ein Schlüsselwort nicht, das ihre Schwester kennt, legt die Spec fest, was dort
+  passiert. Bei beliebig vielen Argumenten wird es sonst still zu Daten.

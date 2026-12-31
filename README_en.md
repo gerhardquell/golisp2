@@ -520,6 +520,12 @@ with `(file-read (get-file-path "name/data.txt"))`.
 ./installLib.sh ~/mylisp         # or to your own directory (then set GOLISP_PATH)
 ```
 
+`./install.sh [target]` builds golisp2 and installs it (default `/usr/local/sbin`,
+sudo only when needed). The previous version is kept as `golisp2.old`; afterwards
+it lists the feat/fix commits since the old version. With the default target it
+also runs `installLib.sh`, restarts an active `golisp2` service and, on a terminal,
+runs your own executable `./nachInstall.sh` if present.
+
 ### Examples
 
 ```lisp

@@ -510,6 +510,11 @@ GoLisp 的 `load` 函数通过定义的搜索路径列表查找库，类似于 P
 ./installLib.sh ~/mylisp         # 或复制到自己的目录（然后设置 GOLISP_PATH）
 ```
 
+`./install.sh [目标目录]` 编译并安装 golisp2（默认 `/usr/local/sbin`，仅在需要时使用 sudo）。
+旧版本保留为 `golisp2.old`；之后列出自旧版本以来的 feat/fix 提交。使用默认目标时，
+还会运行 `installLib.sh`，重启正在运行的 `golisp2` 服务，并在终端中运行自己的可执行
+`./nachInstall.sh`（如果存在）。
+
 ### 示例
 
 ```lisp

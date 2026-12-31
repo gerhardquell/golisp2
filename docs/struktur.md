@@ -9,6 +9,8 @@ golisp2/
   build.sh               baut golisp2 nach ./build/
   installLib.sh          kopiert test-framework.lisp und konstanten.lisp nach
                          /usr/local/lib/golisp2 (oder in ein angegebenes Ziel)
+  install.sh             baut und installiert golisp2 nach /usr/local/sbin
+                         (oder in ein angegebenes Ziel), Vorversion als golisp2.old
   tmp/                   temporäres Verzeichnis des Projekts (nicht /tmp !)
 
   tools/

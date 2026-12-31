@@ -68,6 +68,7 @@ docs/TODO-20260928-1.md
 docs/superpowers/
 MITSCHRIFT.md.d/
 RESUME.md
+/nachInstall.sh
 
 # Bereinigung 20261224: lokal behalten, nicht im öffentlichen Repo
 /docs/artikel/pn-paip.epub

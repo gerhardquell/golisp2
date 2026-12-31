@@ -533,6 +533,12 @@ liest eine Bibliothek mit `(file-read (get-file-path "name/daten.txt"))`.
 ./installLib.sh ~/mylisp         # oder in ein eigenes Verzeichnis (dann GOLISP_PATH setzen)
 ```
 
+`./install.sh [ziel]` baut golisp2 und installiert es (Default `/usr/local/sbin`,
+sudo nur bei Bedarf). Die Vorversion bleibt als `golisp2.old` liegen; danach
+zeigt es die feat/fix-Commits seit der alten Version. Beim Default-Ziel ruft es
+außerdem `installLib.sh` auf, startet einen aktiven Dienst `golisp2` neu und
+führt am Terminal ein eigenes, ausführbares `./nachInstall.sh` aus, falls vorhanden.
+
 ### Beispiele
 
 ```lisp

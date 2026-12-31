@@ -218,6 +218,7 @@ in `(begin ...)`. Einzelausdruck bleibt unverpackt (kein Overhead).
 
 ```bash
 ./build.sh                                 # alle Binaries → ./build/
+./install.sh [ziel]                        # bauen + installieren (Default /usr/local/sbin, .old bleibt)
 go build ./...                             # Ground Truth für "kompiliert es?"
 go test ./... -count=1                     # bei überraschenden Ergebnissen (Cache!)
 

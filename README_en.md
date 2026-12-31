@@ -595,7 +595,7 @@ my-project/                 # start here
 | **Time** | `now`, `format-time`, `get-universal-time`, `sleep` |
 | **Types** | `type-of`, `typep`, `typecase`, `etypecase`, `check-type`, `deftype`, `subtypep` |
 | **I/O** | `print`, `println`, `read`, `load` (with search path), `exec`, `shell-output` |
-| **Files** | `file-write`, `file-append`, `file-read`, `file-exists?`, `file-delete`, `directory-files` |
+| **Files** | `file-write`, `file-append`, `file-read`, `file-readline`, `file-writeline`, `file-exists?`, `file-delete`, `directory-files` |
 | **Concurrency** | `parfunc`, `spawn`, `chan-make`, `chan-send`, `chan-recv`, `chan-try-recv`, `chan-try-send`, `chan-close`, `chan-closed?`, `chan-select`, `lock-make`, `pool-map` |
 | **AI** | `sigo`, `sigo*`, `sigo-request`, `sigo-models`, `sigo-host`, `sigo-usage`, `sigo-usage-reset`, `sigo-system-prompt`, `sigo-reference`, `sigo-costs`, `sigo-budget`, `sigo-model-info` |
 | **Genetic Algorithms** | `ga-create`, `ga-init`, `ga-cross`, `ga-calc`, `ga-select`, `ga-result`, `ga-mut`, `ga-print`, `ga?` |

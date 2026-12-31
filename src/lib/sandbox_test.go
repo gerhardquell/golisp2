@@ -14,6 +14,7 @@ import (
   "path/filepath"
   "slices"
   "strings"
+  "syscall"
   "testing"
   "time"
 )
@@ -222,7 +223,7 @@ func TestSandboxSperrliste(t *testing.T) {
   slices.Sort(got)
   want := []string{
     "argv", "browser-open", "defmain", "environ", "exec", "exit",
-    "file-append", "file-delete", "file-write", "fprintf",
+    "file-append", "file-delete", "file-write", "file-writeline", "fprintf",
     "ga-calc", "ga-create", "ga-cross", "ga-init", "ga-mut", "ga-print",
     "ga-result", "ga-select", "ga?", "getenv", "gets",
     "http-port", "http-serve", "http-static", "http-stop", "http-upload",
@@ -264,7 +265,7 @@ func TestSandboxErlaubtListe(t *testing.T) {
     "chan-make", "chan-recv", "chan-select", "chan-send", "chan-try-recv", "chan-try-send",
     "clrhash", "concatenate", "cons", "copy-list", "copy-seq", "copy-tree", "count", "count-if", "defined-in",
     "directory-files", "documentation", "drop", "elt", "env-symbols", "eq", "eq?", "eql",
-    "equal?", "err-write", "error", "exp", "expt", "file-exists?", "file-read",
+    "equal?", "err-write", "error", "exp", "expt", "file-exists?", "file-read", "file-readline",
     "file-stat", "find", "find-if", "float", "floatp", "floor", "format", "format-time",
     "funcall", "gensym", "get-file-path", "get-universal-time", "get-working-directory",
     "gethash", "hash-table-count", "hash-table-p", "integerp", "intern", "json-encode",
@@ -392,6 +393,37 @@ func TestSandboxFileReadNurRegulaer(t *testing.T) {
   sbWantErr(t, env, `(sandbox-eval sb '(file-read "/dev/zero"))`, "file-read: in der Sandbox nur reguläre Dateien: /dev/zero")
   sbWantErr(t, env, `(sandbox-eval sb '(file-read "sys-stdin"))`, "file-read: in der Sandbox nur reguläre Dateien: sys-stdin")
   sbWant(t, env, `(sandbox-eval sb '(file-read "`+pfad+`"))`, `"inhalt"`)
+}
+
+func TestSandboxDateiBereichUndZeilen(t *testing.T) {
+  dir := t.TempDir()
+  pfad := filepath.Join(dir, "z.txt")
+  if err := os.WriteFile(pfad, []byte("null\neins\n"), 0644); err != nil {
+    t.Fatal(err)
+  }
+  fifo := filepath.Join(dir, "fifo")
+  if err := syscall.Mkfifo(fifo, 0644); err != nil {
+    t.Fatal(err)
+  }
+  env := sbEnv(t, "(make-sandbox :zeitlimit 2)")
+  sbWant(t, env, `(sandbox-eval sb '(file-read "`+pfad+`" :position 5 :length 4))`, `"eins"`)
+  sbWant(t, env, `(sandbox-eval sb '(file-readline "`+pfad+`" 1))`, `"eins"`)
+  // FIFO würde beim Öffnen blockieren: Fehler vor dem Zeitlimit
+  sbFrist(t, env, `(sandbox-eval sb '(file-read "`+fifo+`" :position 0))`, "nur reguläre Dateien")
+  sbFrist(t, env, `(sandbox-eval sb '(file-read "`+fifo+`"))`, "nur reguläre Dateien")
+  sbFrist(t, env, `(sandbox-eval sb '(file-readline "`+fifo+`"))`, "nur reguläre Dateien")
+  sbWantErr(t, env, `(sandbox-eval sb '(file-readline "sys-stdin"))`, "Pseudodatei")
+  sbWantErr(t, env, `(sandbox-eval sb '(file-read "sys-stdin" :position 0))`, "sys-stdin")
+  sbWantErr(t, env, `(sandbox-eval sb '(file-read "`+pfad+`" :start 0))`, "unbekanntes Schlüsselwort")
+  sbWantErr(t, env, `(sandbox-eval sb '(file-writeline "`+pfad+`" "x"))`, sbGesperrt("file-writeline"))
+  sbWantErr(t, env, `(sandbox-eval sb '(file-write "`+pfad+`" "x" :position 0))`, sbGesperrt("file-write"))
+  b, _ := os.ReadFile(pfad)
+  if string(b) != "null\neins\n" {
+    t.Errorf("Datei in der Sandbox verändert: %q", b)
+  }
+  // Freigabe wie bei file-write
+  frei := sbEnv(t, "(make-sandbox :erlaube '(file-writeline) :zeitlimit 2)")
+  sbWant(t, frei, `(sandbox-eval sb '(file-writeline "`+pfad+`" "x" 1))`, `"`+pfad+`"`)
 }
 
 // Außerhalb der Sandbox: sleep hört auf den Abbruch-Kontext.

@@ -448,7 +448,9 @@ Mit Parametern und den Modifiern `:` und `@`.
   `3.0`: `(format nil "~d" 3.0)` → `"3.0"`. `printf` bleibt C-treu: `%d`, `%x`
   und `%o` drucken einen Float mit ganzzahligem Wert als Ganzzahl
   (`(sprintf "%d" 3.0)` → `"3"`), einen echten Bruch wie `~A` (`3.7`).
-- `~/name/` ruft eine benannte Funktion via `globalFormatEnv`
+- `~/name/` ruft eine benannte Funktion aus dem Root-Env, in dem `format`
+  registriert wurde (in der Sandbox deren eigene Root); lokale Bindungen
+  sieht es nicht
 - `~:;` markiert die Default-Klausel
 - `~,0:F` (golisp-Erweiterung): wie `~,0F`, aber ohne Punkt am Ende —
   `(format nil "~,0:f" 1.5)` → `"2"` statt `"2."`. Dafür übersetzt
@@ -822,7 +824,7 @@ Standard-Freigaben:
 |---|---|
 | Ausgabe | `print`, `println`, `printf`, `format t`, `warn`, `err-write` |
 | Goroutinen | `parfunc`, `spawn`, `chan-*`, `lock-make`, `lock` |
-| Datei lesen | `file-read`, `file-exists?`, `file-stat`, `directory-files`, `get-working-directory`, `get-file-path` |
+| Datei lesen | `file-read`, `file-readline`, `file-exists?`, `file-stat`, `directory-files`, `get-working-directory`, `get-file-path` |
 
 **Gesperrt** (Stand 0.34.0, Wahrheit ist `TestSandboxSperrliste`):
 
@@ -831,7 +833,7 @@ Standard-Freigaben:
 | Spezialformen | `exec`, `load`, `defmain` |
 | sigo (KI-Aufrufe) | `sigo`, `sigo*`, `sigo-request`, `sigo-models`, `sigo-model-info`, `sigo-reference`, `sigo-usage`, `sigo-costs`, `sigo-budget` — mit Datei lesen zusammen wäre das ein Weg nach außen; freigeben mit `:erlaube` |
 | Shell | `system` |
-| Datei schreiben | `file-write`, `file-append`, `file-delete`, `fprintf`, `set-working-directory` |
+| Datei schreiben | `file-write`, `file-writeline`, `file-append`, `file-delete`, `fprintf`, `set-working-directory` |
 | Prozess | `exit`, `argv`, `getenv`, `environ`, `lisp-implementation-version` |
 | stdin | `read-line`, `gets`, `slurp` |
 | Redefinition, Trace | `redefine-policy`, `redef-log`, `redef-log-clear`, `trace`, `trace?`, `untrace` |
@@ -887,7 +889,9 @@ wiederverwenden, nicht eine pro Aufruf. Speicher- und CPU-Quoten gibt es nicht.
 **Datei lesen ist erlaubt:** KI-Code kann damit Geheimnisse lesen
 (`~/.netrc`, Schlüsseldateien). `getenv` bleibt gesperrt. `file-read` liest
 in der Sandbox nur reguläre Dateien — `/dev/zero`, FIFOs und `sys-stdin`
-→ `file-read: in der Sandbox nur reguläre Dateien: /dev/zero`.
+→ `file-read: in der Sandbox nur reguläre Dateien: /dev/zero`. Ebenso
+`file-read` mit `:position`/`:length` und `file-readline` — auch außerhalb der
+Sandbox nur reguläre Dateien.
 
 ---
 

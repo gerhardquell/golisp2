@@ -2737,14 +2737,58 @@ Hängt Inhalte an eine Datei an.
 
 ### file-read
 
-**Syntax:** `(file-read "pfad")`
+**Syntax:** `(file-read "pfad" [:position p] [:length l])`
 
-Liest den Inhalt einer Datei als String.
+Liest den Inhalt einer Datei als String. Mit `:position`/`:length` nur den
+verlangten Teil in Bytes; reicht er über das Dateiende → `()`.
 
 ```lisp
 (system "mkdir -p ./tmp")
 (file-write "./tmp/demo.txt" "Hallo")
 (file-read "./tmp/demo.txt")
+(file-write "./tmp/teile.txt" "Hallo Welt")
+(file-read "./tmp/teile.txt" :position 6 :length 4)  ; → "Welt"
+(file-read "./tmp/teile.txt" :position 6 :length 9)  ; → ()
+(file-write "./tmp/teile.txt" "Gerd" :position 6)    ; → "./tmp/teile.txt"
+(file-read "./tmp/teile.txt")                        ; → "Hallo Gerd"
+```
+
+`file-write` mit `:position` (als letztes Paar) überschreibt an Ort und Stelle;
+die Datei wächst nie, reicht der Text über das Ende → `()` und die Datei bleibt
+unverändert.
+
+**Zählung:** Bytes und Zeilen zählen ab 0, anders als `grep -n` und
+Fehlermeldungen (ab 1). Mit Optionen und bei `file-readline`/`file-writeline`
+nur reguläre Dateien, keine `sys-*`-Pseudodateien.
+
+### file-readline
+
+**Syntax:** `(file-readline "pfad" [zeile])`
+
+Liefert eine Zeile ohne Zeilenende (`\n` oder `\r\n`), `()` wenn es sie nicht
+gibt. Zeilen ab 0, Vorgabe 0. Sucht jedes Mal vom Dateianfang — für alle
+Zeilen einmal `file-read` und `string-split`.
+
+```lisp
+(system "mkdir -p ./tmp")
+(file-write "./tmp/zeilen.txt" "eins\nzwei\n")
+(file-readline "./tmp/zeilen.txt" 1)                 ; → "zwei"
+(file-readline "./tmp/zeilen.txt" 2)                 ; → ()
+```
+
+### file-writeline
+
+**Syntax:** `(file-writeline "pfad" "text" [zeile])`
+
+Ersetzt die ganze Zeile, ihr Zeilenende bleibt. Eine Nummer ≥ Zeilenzahl hängt
+den Text als neue letzte Zeile an. Liefert den Dateinamen.
+
+```lisp
+(system "mkdir -p ./tmp")
+(file-write "./tmp/zeilen.txt" "eins\nzwei\n")
+(file-writeline "./tmp/zeilen.txt" "ZWEI" 1)
+(file-writeline "./tmp/zeilen.txt" "drei" 99)        ; angehängt als Zeile 2
+(file-read "./tmp/zeilen.txt")                       ; → "eins\nZWEI\ndrei\n"
 ```
 
 ### file-exists?

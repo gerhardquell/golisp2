@@ -54,7 +54,7 @@ var sandboxEinzeln = []string{
   "spawn", "chan-make", "chan-send", "chan-recv", "chan-try-recv",
   "chan-try-send", "chan-select", "chan-close", "chan-closed?", "lock-make",
   // Datei lesen
-  "file-read", "file-exists?", "file-stat", "directory-files",
+  "file-read", "file-readline", "file-exists?", "file-stat", "directory-files",
   "get-working-directory", "get-file-path",
 }
 
@@ -190,7 +190,7 @@ func fnMakeSandbox(args []*Cell) (*Cell, error) {
   }
   // Unset vor Set: sonst warnt der Redefine-Guard.
   if _, ok := root.UnsetRoot("file-read"); ok {
-    defPrim(root, "file-read", 1, 1, sandboxFileRead)
+    defPrim(root, "file-read", 1, 5, sandboxFileRead)
   }
 
   sandboxMu.Lock()

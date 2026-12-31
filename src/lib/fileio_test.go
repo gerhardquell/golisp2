@@ -219,3 +219,195 @@ func TestSysStreams(t *testing.T) {
     t.Fatalf("err-write akkumuliert = %q erwartet, got %q", "fehler!oops42", errBuf.String())
   }
 }
+
+// fdatei: legt name mit inhalt in dir an und liefert den Pfad.
+func fdatei(t *testing.T, dir, name, inhalt string) string {
+  t.Helper()
+  p := filepath.Join(dir, name)
+  if err := os.WriteFile(p, []byte(inhalt), 0644); err != nil { t.Fatal(err) }
+  return p
+}
+
+func fWant(t *testing.T, env *Env, src, want string) {
+  t.Helper()
+  got, err := LoadString(src, env)
+  if err != nil { t.Fatalf("%s: Fehler %v", src, err) }
+  if got.String() != want { t.Errorf("%s = %s, want %s", src, got, want) }
+}
+
+func fWantErr(t *testing.T, env *Env, src, want string) {
+  t.Helper()
+  _, err := LoadString(src, env)
+  if err == nil || !strings.Contains(err.Error(), want) {
+    t.Errorf("%s: Fehler %v, want …%s…", src, err, want)
+  }
+}
+
+func fInhalt(t *testing.T, p, want string) {
+  t.Helper()
+  b, err := os.ReadFile(p)
+  if err != nil { t.Fatal(err) }
+  if string(b) != want { t.Errorf("%s: Inhalt %q, want %q", p, b, want) }
+}
+
+func TestFileReadBereich(t *testing.T) {
+  env := BaseEnv()
+  dir := t.TempDir()
+  p := fdatei(t, dir, "a.txt", "äbcd") // ä = 2 Bytes, Größe 5
+  leer := fdatei(t, dir, "leer.txt", "")
+  fWant(t, env, `(file-read "`+p+`" :position 0 :length 2)`, `"ä"`)
+  fWant(t, env, `(file-read "`+p+`" :position 2)`, `"bcd"`)
+  fWant(t, env, `(file-read "`+p+`" :length 3)`, `"äb"`)
+  fWant(t, env, `(file-read "`+p+`" :length 3 :position 2)`, `"bcd"`) // genau bis zum Ende
+  fWant(t, env, `(file-read "`+p+`" :position 2 :length 4)`, `()`)    // über das Ende
+  fWant(t, env, `(file-read "`+p+`" :position 5)`, `""`)              // position = Größe
+  fWant(t, env, `(file-read "`+p+`" :position 5 :length 0)`, `""`)
+  fWant(t, env, `(file-read "`+p+`" :position 6)`, `()`)
+  fWant(t, env, `(file-read "`+p+`" :position 1 :length 9223372036854775807)`, `()`) // Überlauf
+  fWant(t, env, `(file-read "`+p+`" :position 9223372036854775807 :length 9223372036854775807)`, `()`)
+  fWant(t, env, `(file-read "`+leer+`" :position 0)`, `""`)
+  fWant(t, env, `(file-read "`+leer+`" :length 1)`, `()`)
+  fWant(t, env, `(file-read "`+p+`")`, `"äbcd"`)
+
+  fWantErr(t, env, `(file-read "`+filepath.Join(dir, "fehlt")+`" :position 0)`, "nicht gefunden")
+  fWantErr(t, env, `(file-read "`+dir+`" :position 0)`, "nur reguläre Dateien")
+  fWantErr(t, env, `(file-read "`+p+`" :position -1)`, "nicht negativ")
+  fWantErr(t, env, `(file-read "`+p+`" :length 1.5)`, "ganze Zahl")
+  fWantErr(t, env, `(file-read "`+p+`" :position "1")`, "ganze Zahl")
+  fWantErr(t, env, `(file-read "`+p+`" :start 1)`, "unbekanntes Schlüsselwort")
+  fWantErr(t, env, `(file-read "`+p+`" :position 1 :position 2)`, "doppelt")
+  fWantErr(t, env, `(file-read "`+p+`" :position)`, "ohne Wert")
+  fWantErr(t, env, `(file-read "`+p+`" 1 2)`, "unbekanntes Schlüsselwort")
+  for _, sys := range []string{"sys-stdin", "sys-stdout", "sys-stderr"} {
+    fWantErr(t, env, `(file-read "`+sys+`" :position 0)`, "Pseudodatei")
+  }
+}
+
+func TestFileWritePosition(t *testing.T) {
+  env := BaseEnv()
+  dir := t.TempDir()
+  p := fdatei(t, dir, "w.txt", "abcdef")
+  fWant(t, env, `(file-write "`+p+`" "XY" :position 2)`, `"`+p+`"`)
+  fInhalt(t, p, "abXYef")
+  fWant(t, env, `(file-write "`+p+`" "1" 2 :position 4)`, `"`+p+`"`) // genau bis zum Ende
+  fInhalt(t, p, "abXY12")
+  fWant(t, env, `(file-write "`+p+`" "ü" :position 0)`, `"`+p+`"`) // 2 Bytes
+  fInhalt(t, p, "üXY12")
+  fWant(t, env, `(file-write "`+p+`" "Z" :position 6)`, `()`) // wächst nie
+  fWant(t, env, `(file-write "`+p+`" "ZZ" :position 5)`, `()`)
+  fWant(t, env, `(file-write "`+p+`" "Z" :position 9223372036854775807)`, `()`)
+  fWant(t, env, `(file-write "`+p+`" "" :position 6)`, `"`+p+`"`)
+  fInhalt(t, p, "üXY12")
+
+  fehlt := filepath.Join(dir, "fehlt.txt")
+  fWantErr(t, env, `(file-write "`+fehlt+`" "x" :position 0)`, "nicht gefunden")
+  if _, err := os.Stat(fehlt); err == nil { t.Errorf("%s angelegt", fehlt) }
+  fWantErr(t, env, `(file-write "`+dir+`" "x" :position 0)`, "nur reguläre Dateien")
+  fWantErr(t, env, `(file-write "`+p+`" :position 0 "x")`, ":position")
+  fWantErr(t, env, `(file-write "`+p+`" :position 0)`, ":position")
+  fWantErr(t, env, `(file-write "`+p+`" "x" :position)`, ":position")
+  fWantErr(t, env, `(file-write "`+p+`" "x" :position 1 "y")`, ":position")
+  fWantErr(t, env, `(file-write "`+p+`" "x" :position -1)`, "nicht negativ")
+  fWantErr(t, env, `(file-write "`+p+`" "x" :position 1.0)`, "ganze Zahl")
+  fInhalt(t, p, "üXY12")
+  for _, sys := range []string{"sys-stdin", "sys-stdout", "sys-stderr"} {
+    fWantErr(t, env, `(file-write "`+sys+`" "x" :position 0)`, "Pseudodatei")
+  }
+  // ohne :position wie bisher; ein String ":position" ist Text
+  fWant(t, env, `(file-write "`+p+`" ":position" " 1")`, `"`+p+`"`)
+  fInhalt(t, p, ":position 1")
+  // :length gibt es bei file-write nicht, auch nicht neben :position
+  for _, rest := range []string{`:length 3`, `:length 3 :position 0`, `:position 0 :length 3`} {
+    fWantErr(t, env, `(file-write "`+p+`" "x" `+rest+`)`, ":length gibt es nicht")
+  }
+  fInhalt(t, p, ":position 1")
+  fWant(t, env, `(file-write "`+p+`" ":length" " 3")`, `"`+p+`"`)
+  fInhalt(t, p, ":length 3")
+}
+
+func TestFileReadline(t *testing.T) {
+  env := BaseEnv()
+  dir := t.TempDir()
+  p := fdatei(t, dir, "z.txt", "null\r\n\nzwei äö\ndrei")
+  fWant(t, env, `(file-readline "`+p+`")`, `"null"`)
+  fWant(t, env, `(file-readline "`+p+`" 0)`, `"null"`)
+  fWant(t, env, `(file-readline "`+p+`" 1)`, `""`)
+  fWant(t, env, `(file-readline "`+p+`" 2)`, `"zwei äö"`)
+  fWant(t, env, `(file-readline "`+p+`" 3)`, `"drei"`) // ohne Zeilenende
+  fWant(t, env, `(file-readline "`+p+`" 4)`, `()`)
+  fWant(t, env, `(file-readline "`+p+`" 9223372036854775807)`, `()`)
+  eins := fdatei(t, dir, "eins.txt", "a\n")
+  fWant(t, env, `(file-readline "`+eins+`" 0)`, `"a"`)
+  fWant(t, env, `(file-readline "`+eins+`" 1)`, `()`)
+  leer := fdatei(t, dir, "leer.txt", "")
+  fWant(t, env, `(file-readline "`+leer+`")`, `()`)
+
+  fWantErr(t, env, `(file-readline "`+filepath.Join(dir, "fehlt")+`")`, "nicht gefunden")
+  fWantErr(t, env, `(file-readline "`+dir+`")`, "nur reguläre Dateien")
+  fWantErr(t, env, `(file-readline "`+p+`" -1)`, "nicht negativ")
+  fWantErr(t, env, `(file-readline "`+p+`" 1.0)`, "ganze Zahl")
+  fWantErr(t, env, `(file-readline 'x)`, "String")
+  fWantErr(t, env, `(file-readline "`+p+`" 1 2)`, "file-readline")
+  for _, sys := range []string{"sys-stdin", "sys-stdout", "sys-stderr"} {
+    fWantErr(t, env, `(file-readline "`+sys+`")`, "Pseudodatei")
+  }
+}
+
+func TestFileWriteline(t *testing.T) {
+  env := BaseEnv()
+  dir := t.TempDir()
+  p := fdatei(t, dir, "z.txt", "null\r\neins\nzwei")
+  fWant(t, env, `(file-writeline "`+p+`" "NULL-LANG")`, `"`+p+`"`) // länger, \r\n bleibt
+  fInhalt(t, p, "NULL-LANG\r\neins\nzwei")
+  fWant(t, env, `(file-writeline "`+p+`" "1" 1)`, `"`+p+`"`) // kürzer
+  fInhalt(t, p, "NULL-LANG\r\n1\nzwei")
+  fWant(t, env, `(file-writeline "`+p+`" "ä" 2)`, `"`+p+`"`) // letzte, ohne Zeilenende
+  fInhalt(t, p, "NULL-LANG\r\n1\nä")
+  fWant(t, env, `(file-writeline "`+p+`" "neu" 7)`, `"`+p+`"`) // anhängen mit \r\n der ersten Zeile
+  fInhalt(t, p, "NULL-LANG\r\n1\nä\r\nneu\r\n")
+  fWant(t, env, `(file-writeline "`+p+`" "" 1)`, `"`+p+`"`)
+  fInhalt(t, p, "NULL-LANG\r\n\nä\r\nneu\r\n")
+
+  q := fdatei(t, dir, "q.txt", "a\n")
+  fWant(t, env, `(file-writeline "`+q+`" "b" 1)`, `"`+q+`"`)
+  fInhalt(t, q, "a\nb\n")
+  einzeln := fdatei(t, dir, "e.txt", "a")
+  fWant(t, env, `(file-writeline "`+einzeln+`" "b" 5)`, `"`+einzeln+`"`)
+  fInhalt(t, einzeln, "a\nb\n")
+  leer := fdatei(t, dir, "leer.txt", "")
+  fWant(t, env, `(file-writeline "`+leer+`" "x" 3)`, `"`+leer+`"`)
+  fInhalt(t, leer, "x\n")
+  fehlt := filepath.Join(dir, "fehlt.txt")
+  fWant(t, env, `(file-writeline "`+fehlt+`" "x")`, `"`+fehlt+`"`)
+  fInhalt(t, fehlt, "x\n")
+
+  // Rechte und Symlink bleiben
+  ziel := fdatei(t, dir, "ziel.txt", "alt\n")
+  if err := os.Chmod(ziel, 0600); err != nil { t.Fatal(err) }
+  link := filepath.Join(dir, "link.txt")
+  if err := os.Symlink(ziel, link); err != nil { t.Fatal(err) }
+  fWant(t, env, `(file-writeline "`+link+`" "neu")`, `"`+link+`"`)
+  fInhalt(t, ziel, "neu\n")
+  if fi, err := os.Lstat(link); err != nil || fi.Mode()&os.ModeSymlink == 0 {
+    t.Errorf("Symlink ersetzt: %v %v", fi, err)
+  }
+  if fi, _ := os.Stat(ziel); fi.Mode().Perm() != 0600 {
+    t.Errorf("Rechte %v, want 0600", fi.Mode().Perm())
+  }
+  fWant(t, env, `(file-write "`+link+`" "xy" :position 0)`, `"`+link+`"`)
+  fInhalt(t, ziel, "xyu\n")
+  if fi, _ := os.Stat(ziel); fi.Mode().Perm() != 0600 {
+    t.Errorf("Rechte nach :position %v, want 0600", fi.Mode().Perm())
+  }
+
+  fWantErr(t, env, `(file-writeline "`+q+`" "a\nb")`, "Zeilenende")
+  fWantErr(t, env, `(file-writeline "`+q+`" 'x)`, "String")
+  fWantErr(t, env, `(file-writeline "`+q+`" 5)`, "String")
+  fWantErr(t, env, `(file-writeline "`+q+`" "x" -1)`, "nicht negativ")
+  fWantErr(t, env, `(file-writeline "`+q+`" "x" "1")`, "ganze Zahl")
+  fWantErr(t, env, `(file-writeline "`+dir+`" "x")`, "nur reguläre Dateien")
+  fInhalt(t, q, "a\nb\n")
+  for _, sys := range []string{"sys-stdin", "sys-stdout", "sys-stderr"} {
+    fWantErr(t, env, `(file-writeline "`+sys+`" "x")`, "Pseudodatei")
+  }
+}

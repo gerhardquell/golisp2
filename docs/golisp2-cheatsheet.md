@@ -347,6 +347,10 @@ Details: `docs/lisp-semantik.md`, Abschnitt „Sandbox“.
 (file-write "f.txt" "inhalt")     ; Schreiben
 (file-append "f.txt" "mehr")      ; Anhängen
 (file-read "f.txt")               ; Lesen
+(file-read "f.txt" :position 100 :length 20) ; Bytes ab 0 → String, () über das Dateiende
+(file-write "f.txt" "neu" :position 100)     ; an Ort und Stelle, () über das Ende (wächst nie)
+(file-readline "f.txt" 2)         ; dritte Zeile ohne Zeilenende, () wenn nicht vorhanden
+(file-writeline "f.txt" "x" 2)    ; ersetzt die Zeile; Nummer ≥ Zeilenzahl → anhängen
 (file-exists? "f.txt")            ; → t ()
 (file-delete "f.txt")             ; Löschen
 (set-working-directory "./projekt") ; Arbeitsverzeichnis setzen
@@ -359,6 +363,9 @@ Details: `docs/lisp-semantik.md`, Abschnitt „Sandbox“.
 (slurp)                           ; stdin bis EOF
 (err-write "text")                ; auf stderr schreiben
 ```
+Bytes und Zeilen zählen ab 0, anders als `grep -n` und Fehlermeldungen (ab 1).
+`file-readline` sucht jedes Mal vom Anfang — für alle Zeilen einmal `file-read` + `string-split`.
+Optionen und Zeilenfunktionen: nur reguläre Dateien, keine `sys-*`.
 
 ### C-Formatierung (printf-Familie)
 ```lisp

@@ -585,7 +585,7 @@ my-project/                 # 从这里启动
 | **时间** | `now`、`format-time`、`get-universal-time`、`sleep` |
 | **类型** | `type-of`、`typep`、`typecase`、`etypecase`、`check-type`、`deftype`、`subtypep` |
 | **输入输出** | `print`、`println`、`read`、`load`（带搜索路径）、`exec`、`shell-output` |
-| **文件操作** | `file-write`、`file-append`、`file-read`、`file-exists?`、`file-delete`、`directory-files` |
+| **文件操作** | `file-write`、`file-append`、`file-read`、`file-readline`、`file-writeline`、`file-exists?`、`file-delete`、`directory-files` |
 | **并发** | `parfunc`、`spawn`、`chan-make`、`chan-send`、`chan-recv`、`chan-try-recv`、`chan-try-send`、`chan-close`、`chan-closed?`、`chan-select`、`lock-make`、`pool-map` |
 | **AI** | `sigo`、`sigo*`、`sigo-request`、`sigo-models`、`sigo-host`、`sigo-usage`、`sigo-usage-reset`、`sigo-system-prompt`、`sigo-reference`、`sigo-costs`、`sigo-budget`、`sigo-model-info` |
 | **遗传算法** | `ga-create`、`ga-init`、`ga-cross`、`ga-calc`、`ga-select`、`ga-result`、`ga-mut`、`ga-print`、`ga?` |

@@ -25,6 +25,8 @@ sudoFuer() {
   [ -w "$d" ] || echo sudo
 }
 
+# Terminals ohne Login-Shell haben /usr/local/go/bin nicht im PATH
+command -v go >/dev/null || PATH="$PATH:/usr/local/go/bin"
 ./build.sh
 neu="$(./build/golisp2 --version)"
 alt=""

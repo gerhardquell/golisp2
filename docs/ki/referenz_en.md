@@ -52,15 +52,15 @@ Counted directly from the `switch expr.Car.Val` in `eval_core.go` (as of
 | `(setq v1 val1 v2 val2 ...)` | sequential assignment (CL) | several pairs; unbound → created **globally** + `WARN` on stderr (like SBCL; also applies to `setq*`, `setf`, `multiple-value-setq`) |
 | `(setq* v1 val1 v2 val2 ...)` | sequential assignment, unbound → global + `WARN` | **returns:** the last **symbol** (not its value) — unlike `setq`, which returns the last **value** |
 | `(psetq v1 val1 v2 val2 ...)` | parallel assignment | evaluate all values first, then assign |
-| `(macrolet ((m . spec)) . body)` | local macro | non-recursive; body tail-capable |
+| `(macrolet ((m . spec)) . body)` | local macro | as in CL; body tail-capable |
 | `(symbol-macrolet ((s expansion)) . body)` | symbol macro | body tail-capable |
 | `(flet ((f . spec)) . body)` | local function | non-recursive; body tail-capable |
 | `(labels ((f . spec)) . body)` | local function | recursive (mutually); body tail-capable |
-| `(block name . body)` | named block | lexical |
+| `(block name . body)` | named block | looked up dynamically (10.7) |
 | `(return-from name [val])` | non-local exit | |
 | `(return [val])` | `(return-from nil [val])` | |
 | `(tagbody stmt ...)` | jump tags | atoms = tags |
-| `(go tag)` | jump | lexical, not evaluated |
+| `(go tag)` | jump | looked up dynamically (10.7), not evaluated |
 | `(catch tag . body)` | dynamic catch | tag IS EVALUATED, compared with `eql` (strings by identity like CL) — use a symbol: `'tag` |
 | `(throw tag val)` | dynamic throw | |
 | `(trap expr handler)` | simple catch | `(trap expr (lambda (e) ...))`, e = message string; with exactly two parameters `(lambda (e where) ...)`, `where` is the error location plus call chain as text |
@@ -89,7 +89,7 @@ Counted directly from the `switch expr.Car.Val` in `eval_core.go` (as of
 | `(multiple-value-prog1 form . rest)` | keep first value | |
 | `(multiple-value-setq vars form)` | assign values | |
 | `(nth-value n form)` | n-th value | |
-| `(function fn)` | function literal | `#'` reader sugar |
+| `(function fn)` | function literal | `#'` reader sugar; `fn` must be a name or `(lambda …)`, otherwise error |
 | `(macroexpand form)` | expand until no macro call is left → `(values form expanded-p)` | non-tail |
 | `(macroexpand-1 form)` | exactly one expansion step → `(values form expanded-p)` | non-tail |
 | `(macroexpand-all form)` | expand fully | non-tail |
@@ -143,7 +143,7 @@ sorted (basis of `tools/gen-reference.lisp`); `(lisp-implementation-version)` �
 - **sigoREST:** `sigo sigo* sigo-request sigo-models sigo-model-info sigo-costs sigo-budget sigo-host sigo-system-prompt sigo-reference sigo-usage sigo-usage-reset` — `(sigo "prompt" [model] [session-id] [host])` → text; `sigo*` → hash table (`text model finish-reason prompt-tokens completion-tokens cached-tokens reasoning-tokens cost-usd elapsed`); `(sigo-request h [host])`: hash with exactly `model messages temperature max_tokens session_id timeout retries system_prompt bare channel` (anything else → error; without `temperature` golisp2 sends 0.2, `0` is an error; without `max_tokens` the model maximum applies), result = full answer as hash plus `elapsed` (s); `(sigo-usage)` totals incl. `calls`/`elapsed`; `(sigo-costs [since [until]])` (Unix seconds like `(now)`), `(sigo-budget)`, `(sigo-model-info [model])` (prices USD/1M tokens, **0 = unknown, not free**); `(sigo-system-prompt "")` → model sees only the prompt (plus session history, if session-id)
 - **Goroutines:** `chan-make chan-send chan-recv chan-try-recv chan-try-send chan-close chan-closed? chan-select spawn lock-make`
   - `(chan-recv ch [:timeout sec])` → `(values x t)`; closed+empty or timeout → `(values nil nil)` (`sec` = seconds, fractions ok). `(chan-try-recv ch)` like `chan-recv`, never blocking
-  - `(chan-send ch x)` blocks; error on a closed channel. `(chan-try-send ch x)` → `t` / `nil` (buffer full); `(chan-close ch)` → `t`, second time error; `(chan-closed? ch)` → `t` only if closed **and** empty
+  - `(chan-send ch x)` blocks; error on a closed channel. `(chan-try-send ch x)` → `t` / `nil` (buffer full), closed → error; `(chan-close ch)` → `t`, second time error; `(chan-closed? ch)` → `t` only if closed **and** empty
   - `(chan-select chans [:timeout sec])` → `(values x t i)` (`i` = index in `chans`, from 0); timeout or all closed+empty → `(values nil nil nil)`
   - `(spawn fn)` → immediately a result channel with exactly one message `(:ok value)` or `(:error "text")`; errors also go to stderr. Counterpart to `parfunc` (which waits)
   - `(pool-map n fn list)` → like `mapcar`, but at most `n` calls at the same time (worker pool, e.g. for many `sigo` calls); results in input order, a failed element becomes `(:error "text")`, the others keep running
@@ -160,7 +160,7 @@ sorted (basis of `tools/gen-reference.lisp`); `(lisp-implementation-version)` �
 - **JSON:** `json-parse json-encode` — object ↔ hash table (`:test 'equal`, string keys), array ↔ list, `true` ↔ `t`, `null` ↔ `:null`, `false` → `()`, `()` → `[]`, `:false` → `false`. Alists are **not** objects (error when encoding). Also applies to `ws-call`/`ws-export`/`ws-emit`
 - **FORMAT:** `format` — CL HyperSpec 22.3, `~A ~S ~D ~B ~O ~X ~R ~P ~C ~F ~E ~G ~$ ~% ~& ~| ~T ~* ~? ~[ ~{ ~( ~; ~^ ~/fun/ ~~`
   - rounding: half-to-even (Go `strconv`), not half-up like C — `%.2f` of `2.25` → `"2.2"`
-- **PostgreSQL:** `pg-connect pg-query pg-exec pg-close` — `(pg-query conn sql param…)` → list of rows as alists `((column . value) …)`, `(pg-exec …)` → number of rows. `json`/`jsonb` columns → hash table like `json-parse` (SQL `NULL` → `()`, text via `column::text`); hash table as parameter → JSON text, `()` inside it is an error `pg-exec: () unter "aktiv" ist mehrdeutig: :false, :null oder #() einsetzen` (ambiguous: use `:false`, `:null` or `#()`). Lists/vectors as parameters stay Lisp text (`json-encode` for a JSON array). Change a field: `(pg-exec conn "UPDATE t SET d = d || $1::jsonb WHERE id = $2" h 7)`
+- **PostgreSQL:** `pg-connect pg-query pg-exec pg-close` — `(pg-query conn sql param…)` → list of rows as alists `((column . value) …)`, column = symbol: `(cdr (assoc 'name row))`, `(pg-exec …)` → number of rows. `json`/`jsonb` columns → hash table like `json-parse` (SQL `NULL` → `()`, text via `column::text`); hash table as parameter → JSON text, `()` inside it is an error `pg-exec: () unter "aktiv" ist mehrdeutig: :false, :null oder #() einsetzen` (ambiguous: use `:false`, `:null` or `#()`). Lists/vectors as parameters stay Lisp text (`json-encode` for a JSON array). Change a field: `(pg-exec conn "UPDATE t SET d = d || $1::jsonb WHERE id = $2" h 7)`
 - **Maxima (CAS, external process):** `(maxima-open)` → session; `(maxima-eval s "integrate(x^2,x)" [timeout-sec])` → result as string (state stays in the session); `(maxima-close s)` → `t`. Needs `maxima` installed
 - **GenAlg:** `ga-create ga-init ga-cross ga-calc ga-select ga-result ga-mut ga-print ga?`
 - **Redefine:** `redefine-policy redef-log redef-log-clear defined-in`
@@ -294,7 +294,6 @@ Typical: `(exit (run-tests))` → exit code = FAILs.
 | `(return-from f x)` in `(defun f …)` | error "kein umgebender block" (trappable) — write `(block f …)` yourself | `defun` creates the block |
 | `the` | type ignored | type checks |
 | `(eval form)` | global | global (ok) |
-| `macrolet` | non-recursive | recursive |
 | `(define (f p) ...)` | shorthand for `(define f (lambda (p) ...))` (Scheme style) | not available — `defun` |
 | structs are lists | `(typep p 'cons)` → `t` | own type, not `cons` |
 | numbers | only `int64` and `float64`; `(/ 7 2)` → `3.5`; overflow = error; `(type-of 3.0)` → `float` | bignum, ratios (`7/2`), `single-float`/`double-float` |
@@ -353,9 +352,8 @@ so it does not guess:
   identical (`fnEqPtr` in `arith_prims.go`).
 - Compare numbers with `=` (by value), never with `eq`. `equal?`/`eql` tell `1` and `1.0` apart.
 
-### 10.7 Macros non-recursive (macrolet)
-- `macrolet` bodies do not see the other macros of the same level.
-- `labels` for functions is recursive — asymmetry compared to CL.
+### 10.7 `block` and `tagbody` are dynamic
+- `return-from`/`go` hit the innermost running block or tag of that name, even the caller's (CL: lexical): `(begin (defun g () (return-from b 1)) (block b (g) 2))` → `1`.
 
 ### 10.8 No continuations, no MOP
 - No `call/cc`.

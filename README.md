@@ -53,7 +53,7 @@ der Go-Runtime und mehreren LLM-Anbietern.
 ### Erweiterte Features
 - **Scheme-`do`**: Iterator mit paralleler Schritt-Auswertung
 - **Common-Lisp-Stil**: `&optional`, `&key`, `&rest`-Parameter
-- **Lexikalische Bindung**: `flet`, `labels`, `block`, `return-from`
+- **Lokale Funktionen und Ausstiege**: `flet`, `labels` (lexikalisch), `block`, `return-from` (dynamisch gesucht)
 - **Strukturelle Gleichheit**: `equal?` für tiefen Vergleich
 
 ### Daten, Text und Zeit
@@ -442,7 +442,7 @@ results  ; => (42 123 11)
 
 ; Ergebnis ansprechen
 (define user (car users))
-(cdr (assoc "name" user))  ; => "Alice"
+(cdr (assoc 'name user))  ; => "Alice"
 
 ; INSERT/UPDATE/DELETE ausführen
 (define affected (pg-exec conn "INSERT INTO users (name) VALUES ($1)" "Bob"))

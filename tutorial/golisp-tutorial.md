@@ -194,7 +194,7 @@ Expandiert Makros rekursiv in allen Subformen.
 
 **Syntax:** `(function f)  bzw.  #'f`
 
-Liefert die Funktion hinter dem Symbol als Wert — nötig, um Funktionen als Argumente zu übergeben. `#'` ist die Reader-Abkürzung.
+Liefert die Funktion hinter dem Symbol als Wert — nötig, um Funktionen als Argumente zu übergeben. `#'` ist die Reader-Abkürzung. Erlaubt ist nur ein Name oder `(lambda …)`, alles andere ist ein Fehler.
 
 ```lisp
 (funcall (function +) 1 2)
@@ -2883,7 +2883,7 @@ Startet fn (ohne Argumente) in einer neuen Goroutine und liefert sofort einen Er
 
 **Syntax:** `(chan-try-send ch x)`, `(chan-try-recv ch)`
 
-Nie blockierend: `chan-try-send` liefert `t` oder `()` (Puffer voll); `chan-try-recv` liefert `(values x t)` oder sofort `(values () ())`.
+Nie blockierend: `chan-try-send` liefert `t` oder `()` (Puffer voll), auf geschlossenem Channel einen Fehler; `chan-try-recv` liefert `(values x t)` oder sofort `(values () ())`.
 
 ```lisp
 (define c (chan-make 1))
@@ -3467,7 +3467,7 @@ Leert den Redefinitions-Log.
 
 **Syntax:** `(pg-query conn "SELECT ..." param ...)`
 
-Führt eine SELECT-Abfrage aus und gibt eine Liste von Zeilen (Assoziationslisten) zurück.
+Führt eine SELECT-Abfrage aus und gibt eine Liste von Zeilen (Assoziationslisten) zurück. Spaltennamen sind Symbole: `(cdr (assoc 'name zeile))`.
 
 ```lisp
 (pg-query conn "SELECT * FROM users WHERE id = $1" 42)

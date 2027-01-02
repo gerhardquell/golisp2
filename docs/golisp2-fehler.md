@@ -809,3 +809,18 @@ Punktpaare und Fehler wie zuvor. Nebenbei ~17 % schneller (1000 Elemente).
 **Fix:** `readExpr` zählt laufende Ebenen, über `maxTiefe` (10000) →
 `reader: Verschachtelung über 10000 Ebenen in Zeile …`; gilt für `'` `` ` `` `,` `,@` `#'` `#(`.
 Die Listenlänge zählt nicht, `KlammerTiefe` bleibt unverändert.
+
+## V. `function`, Referenz (20270102, 0.53.0)
+
+### V1. `function` wertete jeden Ausdruck aus  [FIXED 0.53.0]
+**Symptom:** `(function (+ 1 2))` → `3`, `(function 5)` → `5`, `(function 'car)` →
+`car`, `(function)` → `()`, `(function car cdr)` → Funktion `car`.
+**Fix:** genau ein Argument, ein Name oder `(lambda …)` (`evalFunction`,
+`eval_specialforms.go`); sonst `function: Name oder (lambda …) erwartet, got (+ 1 2)`
+bzw. bei falscher Anzahl `function: Syntax: …`, beides fangbar.
+Breaking: `(function 'f)` → `#'f`, `(function (ausdruck))` → `(ausdruck)`.
+
+### V2. Referenz widersprach dem Programm  [DOKU-FIXED 0.53.0]
+`return-from`/`go` suchen dynamisch, nicht lexikalisch; `macrolet` verhält sich wie CL
+(mit sbcl verglichen), keine Abweichung; `chan-try-send` auf geschlossenem Channel ist
+ein Fehler; Spaltennamen von `pg-query` sind Symbole, keine Strings.

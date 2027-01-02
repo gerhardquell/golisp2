@@ -14,6 +14,7 @@ package lib
 
 import (
   "fmt"
+  "strings"
 )
 
 func evalDefine(form *Cell, env *Env, ectx evalCtx) (*Cell, error) {
@@ -591,4 +592,19 @@ func evalThe(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
     return nil, fmt.Errorf("the: Syntax: (the typ form)")
   }
   return evalWithCtx(args.Cdr.Car, env, ectx.child())
+}
+
+// function: (function name) bzw. (function (lambda ...)) → Funktion, Kurzform #'.
+// Lisp-1: name ist eine gewöhnliche Variable, ihr Wert wird nicht geprüft.
+func evalFunction(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
+  if args == nil || args.Type != LIST || args.Car == nil || (args.Cdr != nil && args.Cdr.Type != NIL) {
+    return nil, fmt.Errorf("function: Syntax: (function name) oder (function (lambda ...))")
+  }
+  fn := args.Car
+  istName := fn.Type == ATOM && !strings.HasPrefix(fn.Val, ":")
+  istLambda := fn.Type == LIST && fn.Car != nil && fn.Car.Type == ATOM && fn.Car.Val == "lambda"
+  if !istName && !istLambda {
+    return nil, fmt.Errorf("function: Name oder (lambda …) erwartet, got %s", fn)
+  }
+  return evalWithCtx(fn, env, ectx.child())
 }

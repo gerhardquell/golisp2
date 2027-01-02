@@ -49,7 +49,7 @@ GoLisp 是一个用 Go 语言实现的现代 Lisp 解释器，集成了原生 AI
 ### 高级功能
 - **Scheme 风格 `do`**：支持并行步骤求值的迭代器
 - **Common Lisp 风格参数**：`&optional`、`&key`、`&rest` 参数支持
-- **词法作用域**：`flet`、`labels`、`block`、`return-from`
+- **局部函数与退出**：`flet`、`labels`（词法）、`block`、`return-from`（动态查找）
 - **结构相等性判断**：`equal?` 支持深度比较
 
 ### 数据、文本与时间
@@ -421,7 +421,7 @@ results  ; => (42 123 7)
 
 ; 访问结果
 (define user (car users))
-(cdr (assoc "name" user))  ; => "Alice"
+(cdr (assoc 'name user))  ; => "Alice"
 
 ; 执行 INSERT/UPDATE/DELETE
 (define affected (pg-exec conn "INSERT INTO users (name) VALUES ($1)" "Bob"))

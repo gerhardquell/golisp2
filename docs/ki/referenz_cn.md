@@ -50,15 +50,15 @@
 | `(setq v1 val1 v2 val2 ...)` | 顺序赋值（CL） | 可多对；未绑定 → **全局**创建 + 向 stderr 输出 `WARN`（同 SBCL；也适用于 `setq*`、`setf`、`multiple-value-setq`） |
 | `(setq* v1 val1 v2 val2 ...)` | 顺序赋值，未绑定 → 全局 + `WARN` | **返回值：** 最后一个**符号**（而非其值）——与返回最后一个**值**的 `setq` 不同 |
 | `(psetq v1 val1 v2 val2 ...)` | 并行赋值 | 先求值所有值，再赋值 |
-| `(macrolet ((m . spec)) . body)` | 局部宏 | 非递归；主体可尾调用 |
+| `(macrolet ((m . spec)) . body)` | 局部宏 | 同 CL；主体可尾调用 |
 | `(symbol-macrolet ((s expansion)) . body)` | 符号宏 | 主体可尾调用 |
 | `(flet ((f . spec)) . body)` | 局部函数 | 非递归；主体可尾调用 |
 | `(labels ((f . spec)) . body)` | 局部函数 | 递归（可相互递归）；主体可尾调用 |
-| `(block name . body)` | 命名块 | 词法作用域 |
+| `(block name . body)` | 命名块 | 动态查找（10.7） |
 | `(return-from name [val])` | 非局部退出 | |
 | `(return [val])` | `(return-from nil [val])` | |
 | `(tagbody stmt ...)` | 跳转标签 | 原子 = 标签 |
-| `(go tag)` | 跳转 | 词法作用域，不求值 |
+| `(go tag)` | 跳转 | 动态查找（10.7），不求值 |
 | `(catch tag . body)` | 动态捕获 | 标签**会被求值**，用 `eql` 比较（字符串按同一性，同 CL）—— 标签请用符号：`'tag` |
 | `(throw tag val)` | 动态抛出 | |
 | `(trap expr handler)` | 简单捕获 | `(trap expr (lambda (e) ...))`，e = 错误信息字符串；若恰有两个参数 `(lambda (e where) ...)`，`where` 为出错位置及调用链的文本 |
@@ -87,7 +87,7 @@
 | `(multiple-value-prog1 form . rest)` | 保留第一个值 | |
 | `(multiple-value-setq vars form)` | 赋值多值 | |
 | `(nth-value n form)` | 第 n 个值 | |
-| `(function fn)` | 函数字面量 | `#'` 读取器语法糖 |
+| `(function fn)` | 函数字面量 | `#'` 读取器语法糖；`fn` 只能是名字或 `(lambda …)`，否则报错 |
 | `(macroexpand form)` | 反复展开，直到不再是宏调用 → `(values form expanded-p)` | 非尾调用 |
 | `(macroexpand-1 form)` | 只展开一层 → `(values form expanded-p)` | 非尾调用 |
 | `(macroexpand-all form)` | 完全展开 | 非尾调用 |
@@ -140,7 +140,7 @@ case 分支立即返回或委托给 `eval*` 辅助函数（例如 `catch`、
 - **sigoREST：** `sigo sigo* sigo-request sigo-models sigo-model-info sigo-costs sigo-budget sigo-host sigo-system-prompt sigo-reference sigo-usage sigo-usage-reset` —— `(sigo "prompt" [model] [session-id] [host])` → 文本；`sigo*` → 哈希表（`text model finish-reason prompt-tokens completion-tokens cached-tokens reasoning-tokens cost-usd elapsed`）；`(sigo-request h [host])`：哈希表的键必须恰好来自 `model messages temperature max_tokens session_id timeout retries system_prompt bare channel`（其他键 → 报错；未给 `temperature` 时 golisp2 发送 0.2，`0` 会报错；未给 `max_tokens` 时使用模型最大值），结果 = 完整响应的哈希表外加 `elapsed`（秒）；`(sigo-usage)` 累计值，含 `calls`/`elapsed`；`(sigo-costs [since [until]])`（Unix 秒，同 `(now)`），`(sigo-budget)`，`(sigo-model-info [model])`（价格为美元/百万 token，**0 = 未知，不是免费**）；`(sigo-system-prompt "")` → 模型只看到提示词（若有 session-id 则加上会话历史）
 - **Goroutine：** `chan-make chan-send chan-recv chan-try-recv chan-try-send chan-close chan-closed? chan-select spawn lock-make`
   - `(chan-recv ch [:timeout sec])` → `(values x t)`；已关闭且为空或超时 → `(values nil nil)`（`sec` = 秒，可用小数）。`(chan-try-recv ch)` 同 `chan-recv`，但从不阻塞
-  - `(chan-send ch x)` 会阻塞；向已关闭通道发送报错。`(chan-try-send ch x)` → `t` / `nil`（缓冲区满）；`(chan-close ch)` → `t`，第二次关闭报错；`(chan-closed? ch)` 仅在已关闭**且**为空时返回 `t`
+  - `(chan-send ch x)` 会阻塞；向已关闭通道发送报错。`(chan-try-send ch x)` → `t` / `nil`（缓冲区满），已关闭则报错；`(chan-close ch)` → `t`，第二次关闭报错；`(chan-closed? ch)` 仅在已关闭**且**为空时返回 `t`
   - `(chan-select chans [:timeout sec])` → `(values x t i)`（`i` = 在 `chans` 中的下标，从 0 开始）；超时或全部已关闭且为空 → `(values nil nil nil)`
   - `(spawn fn)` → 立即返回一个结果通道，其中恰好有一条消息 `(:ok value)` 或 `(:error "text")`；错误同时输出到 stderr。是 `parfunc`（会等待）的对应物
   - `(pool-map n fn list)` → 同 `mapcar`，但同时最多 `n` 个调用（工作池，例如用于大量 `sigo` 调用）；结果按输入顺序，失败的元素变为 `(:error "text")`，其他元素继续运行
@@ -157,7 +157,7 @@ case 分支立即返回或委托给 `eval*` 辅助函数（例如 `catch`、
 - **JSON：** `json-parse json-encode` —— 对象 ↔ 哈希表（`:test 'equal`，字符串键），数组 ↔ 列表，`true` ↔ `t`，`null` ↔ `:null`，`false` → `()`，`()` → `[]`，`:false` → `false`。关联列表**不是**对象（编码时报错）。同样适用于 `ws-call`/`ws-export`/`ws-emit`
 - **FORMAT：** `format` —— CL HyperSpec 22.3，`~A ~S ~D ~B ~O ~X ~R ~P ~C ~F ~E ~G ~$ ~% ~& ~| ~T ~* ~? ~[ ~{ ~( ~; ~^ ~/fun/ ~~`
   - 舍入：四舍六入五成双（Go `strconv`），不是 C 的四舍五入 —— `2.25` 的 `%.2f` → `"2.2"`
-- **PostgreSQL：** `pg-connect pg-query pg-exec pg-close` —— `(pg-query conn sql param…)` → 行列表，每行是关联列表 `((列 . 值) …)`，`(pg-exec …)` → 受影响行数。`json`/`jsonb` 列 → 哈希表，同 `json-parse`（SQL `NULL` → `()`，文本用 `列::text`）；哈希表作参数 → JSON 文本，其中的 `()` 报错 `pg-exec: () unter "aktiv" ist mehrdeutig: :false, :null oder #() einsetzen`（有歧义：改用 `:false`、`:null` 或 `#()`）。列表/向量作参数仍为 Lisp 文本（JSON 数组用 `json-encode`）。修改字段：`(pg-exec conn "UPDATE t SET d = d || $1::jsonb WHERE id = $2" h 7)`
+- **PostgreSQL：** `pg-connect pg-query pg-exec pg-close` —— `(pg-query conn sql param…)` → 行列表，每行是关联列表 `((列 . 值) …)`，列名是符号：`(cdr (assoc 'name row))`，`(pg-exec …)` → 受影响行数。`json`/`jsonb` 列 → 哈希表，同 `json-parse`（SQL `NULL` → `()`，文本用 `列::text`）；哈希表作参数 → JSON 文本，其中的 `()` 报错 `pg-exec: () unter "aktiv" ist mehrdeutig: :false, :null oder #() einsetzen`（有歧义：改用 `:false`、`:null` 或 `#()`）。列表/向量作参数仍为 Lisp 文本（JSON 数组用 `json-encode`）。修改字段：`(pg-exec conn "UPDATE t SET d = d || $1::jsonb WHERE id = $2" h 7)`
 - **Maxima（计算机代数系统，外部进程）：** `(maxima-open)` → 会话；`(maxima-eval s "integrate(x^2,x)" [timeout-sec])` → 结果字符串（状态保留在会话中）；`(maxima-close s)` → `t`。需要已安装 `maxima`
 - **遗传算法：** `ga-create ga-init ga-cross ga-calc ga-select ga-result ga-mut ga-print ga?`
 - **重定义：** `redefine-policy redef-log redef-log-clear defined-in`
@@ -290,7 +290,6 @@ case 分支立即返回或委托给 `eval*` 辅助函数（例如 `catch`、
 | `(defun f …)` 中的 `(return-from f x)` | 报错 “kein umgebender block”（可捕获）—— 需自己写 `(block f …)` | `defun` 自动建立 block |
 | `the` | 忽略类型 | 类型检查 |
 | `(eval form)` | 全局 | 全局（一致） |
-| `macrolet` | 非递归 | 递归 |
 | `(define (f p) ...)` | `(define f (lambda (p) ...))` 的简写（Scheme 风格） | 不存在 —— 用 `defun` |
 | 结构体是列表 | `(typep p 'cons)` → `t` | 独立类型，不是 `cons` |
 | 数字 | 只有 `int64` 和 `float64`；`(/ 7 2)` → `3.5`；溢出 = 报错；`(type-of 3.0)` → `float` | 大整数、分数（`7/2`）、`single-float`/`double-float` |
@@ -348,9 +347,8 @@ case 分支立即返回或委托给 `eval*` 辅助函数（例如 `catch`、
   （`arith_prims.go` 中的 `fnEqPtr`）。
 - 比较数字用 `=`（按值），不要用 `eq`。`equal?`/`eql` 区分 `1` 和 `1.0`。
 
-### 10.7 宏非递归（macrolet）
-- `macrolet` 的定义体看不到同一层的其他宏。
-- 函数的 `labels` 是递归的 —— 与 CL 不对称。
+### 10.7 `block` 与 `tagbody` 是动态的
+- `return-from`/`go` 命中正在运行的最内层同名块或标签，包括调用者的（CL：词法）：`(begin (defun g () (return-from b 1)) (block b (g) 2))` → `1`。
 
 ### 10.8 没有续延，没有 MOP
 - 没有 `call/cc`。

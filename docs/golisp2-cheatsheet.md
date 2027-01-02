@@ -77,7 +77,7 @@ Wichtige:
                                   ; Liste zerlegen wie CL (verschachtelt, &optional/&rest/&key, Punktpaar);
                                   ; falsche Anzahl = Fehler, Muster nur an Pflichtstellen
 
-(macrolet ((m (p) body)) ...)     ; Lokale Makros (nicht-rekursiv)
+(macrolet ((m (p) body)) ...)     ; Lokale Makros (wie CL)
 (symbol-macrolet ((s exp)) ...)   ; Lokale Symbol-Makros
 (flet ((f (p) body)) ...)         ; Lokale Funktionen (nicht-rekursiv)
 (labels ((f (p) body)) ...)       ; Lokale Funktionen (rekursiv, gegenseitig)
@@ -127,7 +127,7 @@ Wichtige:
 (dolist (var lst) body...)        ; Listeniteration (Stdlib)
                                   ; beide in (block nil …): (return x) beendet sie
 
-(block name body...)              ; Named-Block (lexikalisch)
+(block name body...)              ; Named-Block (dynamisch gesucht, s. 10.7)
 (return-from name value)          ; Nicht-lokaler Ausstieg
 (return value)                    ; = (return-from nil value)
 
@@ -172,7 +172,7 @@ Wichtige:
 (bound? sym)                      ; → t wenn gebunden (auch lexikalisch), sonst nil
 (boundp 'sym)                     ; → t bei globalem/dynamischem Wert (CL); Lisp-1: (boundp 'car) → t
 (makunbound sym)                  ; Bindung entfernen
-(function fn)                     ; Function-Literal (#' reader-sugar)
+(function fn)                     ; Function-Literal (#' reader-sugar); fn nur Name oder (lambda …)
 (exec "shell-cmd")                ; Shell-Kommando ausführen
 (parfunc name [:timeout N] e1 ...) ; bindet name an Ergebnisliste; :timeout in s
                                   ; Zweig scheitert → (:error "text") an der Stelle, Zeit um → ()
@@ -331,7 +331,7 @@ Details: `docs/lisp-semantik.md`, Abschnitt „Sandbox“.
 (chan-recv c)                     ; Empfangen -> (values x t); geschlossen+leer -> (values nil nil)
 (chan-recv c :timeout 0.5)        ; wie oben, nach 0.5 s -> (values nil nil)
 (chan-try-recv c)                 ; nie blockierend -> (values x t) / (values nil nil)
-(chan-try-send c "msg")           ; t gesendet / nil (Puffer voll)
+(chan-try-send c "msg")           ; t gesendet / nil (Puffer voll); geschlossen -> Fehler
 (chan-close c)                    ; schliessen -> t; zweites Mal Fehler
 (chan-closed? c)                  ; t nur wenn geschlossen UND leer
 (chan-select (list c1 c2) :timeout 1)  ; -> (values x t i) / (values nil nil nil)
@@ -508,7 +508,7 @@ Direktiven: `~A ~S ~D ~B ~O ~X ~R ~P ~C ~F ~E ~G ~$ ~% ~& ~| ~T ~* ~? ~[ ~{ ~( ~
 ### PostgreSQL
 ```lisp
 (define conn (pg-connect "conninfo"))
-(pg-query conn "SELECT 1")
+(pg-query conn "SELECT 1")         ; Zeilen als Alists, Spalte = Symbol: (cdr (assoc 'name zeile))
 (pg-exec conn "INSERT ...")
 (pg-close conn)
 ```
@@ -749,7 +749,7 @@ wenn Pointer-Identität *explizit* gemeint ist.
 
 ### Makro-Schichten
 ```lisp
-(macrolet ((when (tst . body) ...)) ...)   ; Lokal, nicht-rekursiv
+(macrolet ((when (tst . body) ...)) ...)   ; Lokal, wie CL
 (symbol-macrolet ((x 42)) ...)             ; Symbol-Makros
 ```
 
@@ -862,7 +862,6 @@ wenn Pointer-Identität *explizit* gemeint ist.
 | Lambda-Parameter, `do`, `multiple-value-bind` auf `defvar`-Namen | Fehler „… ist special — mit let binden“ | bindet dynamisch |
 | `declare` | No-op | Type-Checks, Optimierungen |
 | `the` | Typ ignoriert | Type-Checks zur Laufzeit |
-| `(macrolet ...)` | Nicht-rekursiv | Rekursiv |
 | `(eval form)` | Global (ok) | Global — identisch |
 
 ---
@@ -944,13 +943,11 @@ interpretiert.
 **Auswirkung:** Zahlen mit `=` vergleichen (nach Wert), nie mit `eq`.
 `equal?` und `eql` unterscheiden `1` und `1.0`.
 
-### 10.7 Makros nicht-rekursiv (macrolet)
+### 10.7 `block` und `tagbody` dynamisch
 
-- `macrolet`-Bodies sehen nicht die anderen Makros derselben Ebene.
-- `labels` für Funktionen ist rekursiv — Asymmetrie zu CL.
-
-**Auswirkung:** Verschachtelte Makro-Definitionen in `macrolet` können sich nicht
-gegenseitig rekursiv aufrufen.
+- `return-from`/`go` treffen den innersten laufenden Block bzw. Tag dieses Namens,
+  auch beim Aufrufer (CL: lexikalisch):
+  `(begin (defun g () (return-from b 1)) (block b (g) 2))` → `1`.
 
 ### 10.8 Kein Continuations, kein MOP
 

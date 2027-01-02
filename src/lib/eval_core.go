@@ -236,7 +236,7 @@ func evalWithCtx(expr *Cell, env *Env, ectx evalCtx) (res *Cell, err error) {
       case "prog1":        return evalProg1(expr.Cdr, env, ectx)
       case "prog2":        return evalProg2(expr.Cdr, env, ectx)
       case "quasiquote":   return evalQuasiquote(expr.Cdr, env, ectx)
-      case "function":     return evalWithCtx(expr.Cdr.Car, env, ectx.child())
+      case "function":     return evalFunction(expr.Cdr, env, ectx)
       case "block":        return evalBlock(expr.Cdr, env, ectx)
       case "return-from":  return evalReturnFrom(expr.Cdr, env, ectx)
       case "return":       return evalReturn(expr.Cdr, env, ectx)

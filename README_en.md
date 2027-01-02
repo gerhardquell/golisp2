@@ -50,7 +50,7 @@ GoLisp2 is a modern Lisp interpreter built in Go, featuring **tail-call optimiza
 ### Advanced Features
 - **Scheme-style `do`**: Iterator with parallel step evaluation
 - **Common Lisp style**: `&optional`, `&key`, `&rest` parameters
-- **Lexical scoping**: `flet`, `labels`, `block`, `return-from`
+- **Local functions and exits**: `flet`, `labels` (lexical), `block`, `return-from` (looked up dynamically)
 - **Structural equality**: `equal?` for deep comparison
 
 ### Data, Text and Time
@@ -430,7 +430,7 @@ results  ; => (42 123 13)
 
 ; Access result
 (define user (car users))
-(cdr (assoc "name" user))  ; => "Alice"
+(cdr (assoc 'name user))  ; => "Alice"
 
 ; Execute INSERT/UPDATE/DELETE
 (define affected (pg-exec conn "INSERT INTO users (name) VALUES ($1)" "Bob"))

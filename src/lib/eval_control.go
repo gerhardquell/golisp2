@@ -325,8 +325,8 @@ func evalTagbody(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
   return MakeNil(), nil
 }
 
-// go: (go tag) → Sprung zum Tag im lexikalisch umschließenden tagbody.
-// Das Tag wird NICHT evaluiert (lexikalisch, wie return-from).
+// go: (go tag) → Sprung zum Tag im innersten laufenden tagbody (dynamisch gesucht).
+// Das Tag wird NICHT evaluiert (wie bei return-from).
 func evalGo(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
   if args == nil || args.Type != LIST || args.Car == nil || args.Car.Type != ATOM {
     return nil, fmt.Errorf("go: Syntax: (go tag)")
@@ -381,8 +381,8 @@ func evalReturn(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
 }
 
 // catch: (catch tag body...) → CL-Semantik: dynamischer nicht-lokaler
-// Ausstieg. tag wird EVALUIERT (Unterschied zu block/return-from, die
-// lexikalisch sind). Ein passendes (throw tag wert) im Body liefert wert.
+// Ausstieg. tag wird EVALUIERT (Unterschied zu block/return-from, deren
+// Name nicht evaluiert wird). Ein passendes (throw tag wert) im Body liefert wert.
 // Tag-Vergleich per eql: CL verlangt eq, golisp2-eq nennt Zahlen nie
 // gleich; Strings zählen wie in CL nach Identität.
 func evalCatch(args *Cell, env *Env, ectx evalCtx) (*Cell, error) {
